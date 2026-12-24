@@ -26,7 +26,7 @@ object Enrutador {
         if (crudo.isEmpty()) return null
         // El dictado suele oír «pone una alarma» por «pon una alarma».
         val t = Numeros.aCifras(crudo).replace(r("^(?:pone|poner|por|con|von|bon) (?=(?:una? |el |la )?(?:alarma|temporizador|recordatorio|cronometro|musica|volumen))"), "pon ")
-        return control(t) ?: tiempo(t, ahora) ?: listas(t) ?: telefono(t) ?: musica(t) ?: consultas(t) ?: apps(t)
+        return control(t) ?: coloquial(t, ahora) ?: tiempo(t, ahora) ?: listas(t) ?: telefono(t) ?: musica(t) ?: consultas(t) ?: apps(t)
     }
 
     // ------------------------------------------------------------ callarse, dormir
@@ -37,6 +37,18 @@ object Enrutador {
             Fechas.duracion(t)?.let { Orden.PausarEscucha(it.first) }
         t.matches(r("(?:que (?:puedes|sabes) hacer.*|ayuda|que comandos .*|para que sirves|como te uso)")) -> Orden.Ayuda
         else -> null
+    }
+
+    // ------------------------------------------------------------ como se dice de verdad, sin nombrar la función
+    private fun coloquial(t: String, ahora: LocalDateTime): Orden? {
+        if (t.matches(r("(?:no veo nada|echame (?:una )?luz|alumbrame|dame luz|(?:aqui )?(?:esta|esta muy|esta bien) oscuro)(?: .*)?"))) return Orden.Linterna(true)
+        if (t.matches(r("(?:me |le |lo )?(?:puedes )?(?:baja|bajar|bajarle|bajale)\\b.{0,20}\\b(?:a la musica|a la cancion|al video|a eso|al ruido)|se oye (?:muy|bien) (?:fuerte|alto)"))) return Orden.Volumen("bajar")
+        if (t.matches(r("(?:me |le |lo )?(?:puedes )?(?:sube|subir|subirle|subele)\\b.{0,20}\\b(?:a la musica|a la cancion|al video|a eso)|(?:no se oye|se oye (?:muy|bien) (?:bajo|bajito|quedito))(?: .*)?"))) return Orden.Volumen("subir")
+        r("^(?:que )?no se me (?:vaya a olvidar|olvide|va a olvidar) (.+?)(?: (?:apuntalo|anotalo|apuntamelo|anotamelo)\\b.*)?$").find(t)?.let { return Orden.Anotar(it.groupValues[1]) }
+        r("^quiero (?:abrir|usar|entrar a|ver (?:videos|algo|unos videos|una pelicula|una serie) en) (?:el |la )?(.+)$").find(t)?.let { return Orden.AbrirApp(it.groupValues[1]) }
+        if (t.matches(r("(?:me |tengo que |necesito |quiero |hay que )*(?:levantarme|despertarme|despertar|levantar|despiertas|levantas)\\b.*")))
+            Fechas.momento(if (t.contains("temprano") && !t.contains(r("de la (?:mañana|madrugada)"))) t.replace(r("(las? \\d{1,2}(?: \\d{2}| y (?:media|cuarto|\\d{1,2}))?)"), "$1 de la mañana") else t, ahora)?.let { return Orden.Alarma(it.cuando, "") }
+        return null
     }
 
     // ------------------------------------------------------------ alarmas, temporizadores, recordatorios

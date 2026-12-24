@@ -47,7 +47,7 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
         val hilos = Modelos.nucleosRapidos.toString()
         val p = ProcessBuilder("$libs/$EJECUTABLE", "-m", Catalogo.archivo(ctx, m).path, "--host", "127.0.0.1", "--port", "$puerto",
             "-c", "3072", "-np", "1", "-t", hilos, "-tb", hilos, "-b", "256", "-ub", "128", "--cache-ram", "0", "--reasoning", "off",
-            "--no-ui", "--no-slots", "--offline", "--no-warmup", "--threads-http", "2")
+            "--no-ui", "--no-slots", "--slot-save-path", prefijos.path + "/", "--offline", "--no-warmup", "--threads-http", "2")
             .directory(ctx.cacheDir).redirectErrorStream(true)
         p.environment()["LD_LIBRARY_PATH"] = libs
         p.environment()["LLAMA_API_KEY"] = clave // por el entorno: los argumentos los puede ver cualquiera
@@ -57,10 +57,38 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
         while (System.currentTimeMillis() < limite) {
             if (!nuevo.isAlive) throw IllegalStateException("El modelo no pudo abrir (código ${nuevo.exitValue()}).")
             val listo = runCatching { (URL("http://127.0.0.1:$puerto/health").openConnection() as HttpURLConnection).run { connectTimeout = 500; readTimeout = 1500; responseCode == 200 } }.getOrDefault(false)
-            if (listo) { cargado = m.clave; programarCierre(); return }
+            if (listo) { cargado = m.clave; runCatching { prepararPrefijo(m) }.onFailure { Log.w("BarkModelo", "prefijo", it) }; programarCierre(); return }
             Thread.sleep(200)
         }
         cerrar(); throw IllegalStateException("El modelo tardó demasiado en abrir.")
+    }
+
+    private val prefijos get() = File(ctx.cacheDir, "prefijo").apply { mkdirs() }
+
+    /**
+     * Leer las instrucciones y los ejemplos tarda bastante en un teléfono, y siempre son iguales.
+     * La primera vez se guarda el modelo «ya leído»; después se recupera en un momento.
+     */
+    private fun prepararPrefijo(m: Catalogo.Modelo) {
+        val nombre = "${m.clave}-${Integer.toHexString(Cerebro.PREFIJO.hashCode())}.bin"
+        val archivo = File(prefijos, nombre)
+        if (archivo.isFile && pedir("/slots/0?action=restore", JSONObject().put("filename", nombre)) == 200) return
+        prefijos.listFiles()?.forEach { it.delete() }
+        pedir("/v1/chat/completions", JSONObject().put("max_tokens", 1).put("cache_prompt", true).put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
+            .put("messages", mensajes(Cerebro.PREFIJO + ("user" to "hola"))))
+        if (pedir("/slots/0?action=save", JSONObject().put("filename", nombre)) != 200) archivo.delete()
+    }
+
+    private fun mensajes(l: List<Pair<String, String>>) = JSONArray(l.map { JSONObject().put("role", it.first).put("content", it.second) })
+
+    private fun pedir(ruta: String, cuerpo: JSONObject): Int {
+        val c = URL("http://127.0.0.1:$puerto$ruta").openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 3000; c.readTimeout = 120_000
+            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Authorization", "Bearer $clave")
+            c.outputStream.use { it.write(cuerpo.toString().toByteArray()) }
+            return c.responseCode.also { runCatching { c.inputStream.readBytes() } }
+        } finally { c.disconnect() }
     }
 
     @Synchronized
@@ -78,7 +106,7 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
         reloj.removeCallbacks(soltar)
         val cuerpo = JSONObject().put("stream", true).put("max_tokens", 220).put("temperature", 0.3).put("top_p", 0.9).put("repeat_penalty", 1.02)
             .put("cache_prompt", true).put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
-            .put("messages", JSONArray(mensajes.map { JSONObject().put("role", it.first).put("content", it.second) }))
+            .put("messages", mensajes(mensajes))
         val c = URL("http://127.0.0.1:$puerto/v1/chat/completions").openConnection() as HttpURLConnection
         conexion = c
         val todo = StringBuilder()

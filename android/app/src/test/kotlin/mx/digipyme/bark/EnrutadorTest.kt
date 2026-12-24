@@ -143,4 +143,16 @@ class EnrutadorTest {
         assertEquals("cuánta batería tengo", mx.digipyme.bark.texto.Texto.quitarLlamado("Var cuánta batería tengo"))
         for (x in listOf("Barcelona ganó ayer", "Vamos al parque", "El barco zarpó", "Para mañana")) assertEquals(x, false, mx.digipyme.bark.texto.Texto.quizaLlamado(x))
     }
+
+    /** Formas de pedirlo sin nombrar la función: mejor aquí que dejárselo a un modelo chico. */
+    @Test fun coloquial() {
+        assertEquals(Orden.Linterna(true), de("está muy oscuro aquí, échame luz"))
+        assertEquals(Orden.Volumen("bajar"), de("le puedes bajar tantito a la música"))
+        assertEquals(Orden.Volumen("subir"), de("súbele un poco a la música"))
+        assertEquals(Orden.AbrirApp("youtube"), de("quiero ver videos en YouTube"))
+        assertEquals(Orden.Anotar("comprar pilas"), de("no se me vaya a olvidar comprar pilas, apúntalo por ahí"))
+        assertEquals(Orden.Alarma(a(24, 6), ""), de("oye necesito levantarme temprano, como a las seis"))
+        assertEquals(Orden.Alarma(a(24, 7, 30), ""), de("tengo que despertarme mañana a las siete y media"))
+        for (t in listOf("hay que levantar la mesa", "quiero ver una película", "me cuesta despertar", "no me gusta la música")) assertNull(t, de(t))
+    }
 }

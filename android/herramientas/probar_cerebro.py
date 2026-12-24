@@ -10,7 +10,7 @@ import hashlib, json, os, re, subprocess, sys, time, urllib.request
 K = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "kotlin", "mx", "digipyme", "bark", "cerebro")
 leer = lambda n: open(os.path.join(K, n), encoding="utf-8").read()
 SISTEMA = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', re.search(r"const val PERSONALIDAD = (.*?)\n\n", leer("Cerebro.kt"), re.S)[1])).replace("\\n", "\n")
-SISTEMA += "\nLa persona se llama Joshua.\nLo que te ha pedido recordar: mi comida favorita son los tacos.\nHoy es jueves 24 de diciembre de 2026."
+CONTEXTO = "(Datos: me llamo Ana. Te pedí recordar: mi comida favorita son los tacos. Hoy es jueves 24 de diciembre de 2026.)\n"
 EJEMPLOS = [m for a, b in re.findall(r'^            "(.*?)" to "(.*?)",$', leer("Cerebro.kt"), re.M) for m in ({"role": "user", "content": a}, {"role": "assistant", "content": b})]
 MODELOS = {m[0]: (m[1], m[2]) for m in re.findall(r'Modelo\("([^"]+)".*?"\$HF([^"]+)", "([0-9a-f]{64})"', leer("Catalogo.kt"), re.S)}
 PREGUNTAS = [
@@ -27,6 +27,21 @@ def pedir(url, cuerpo=None):
     return json.load(urllib.request.urlopen(r, timeout=300))
 
 
+def abrir(servidor, archivo):
+    p = subprocess.Popen([servidor, "-m", archivo, "--port", "8099", "-c", "3072", "-np", "1", "-t", "4", "-tb", "4", "-b", "256", "-ub", "128", "--cache-ram", "0", "--slot-save-path", os.getcwd() + "/",
+                          "--reasoning", "off", "--no-ui", "--no-slots", "--offline", "--no-warmup"], stdout=subprocess.DEVNULL, stderr=open("servidor.log", "w"))
+    for _ in range(300):
+        try: pedir("http://127.0.0.1:8099/health"); return p
+        except Exception: time.sleep(0.3)
+        if p.poll() is not None: break
+    sys.exit("El servidor no abrió:\n" + open("servidor.log").read()[-3000:])
+
+
+def conversar(q, n=220):
+    return pedir("http://127.0.0.1:8099/v1/chat/completions", {"max_tokens": n, "temperature": 0.3, "top_p": 0.9, "repeat_penalty": 1.02, "seed": 1, "cache_prompt": True,
+        "chat_template_kwargs": {"enable_thinking": False}, "messages": [{"role": "system", "content": SISTEMA}, *EJEMPLOS, {"role": "user", "content": q}]})
+
+
 def main():
     servidor, claves = sys.argv[1], sys.argv[2:] or list(MODELOS)
     for clave in claves:
@@ -39,21 +54,20 @@ def main():
             while b := f.read(1 << 22):
                 h.update(b)
         print(f"\n===== {clave}  {os.path.getsize(archivo) / 1e6:.0f} MB  SHA-256 {'correcto' if h.hexdigest() == sha else 'DISTINTO ' + h.hexdigest()}", flush=True)
-        p = subprocess.Popen([servidor, "-m", archivo, "--port", "8099", "-c", "3072", "-np", "1", "-t", "4", "-tb", "4", "-b", "256", "-ub", "128", "--cache-ram", "0",
-                              "--reasoning", "off", "--no-ui", "--no-slots", "--offline", "--no-warmup"], stdout=subprocess.DEVNULL, stderr=open("servidor.log", "w"))
+        # Igual que la app: la primera vez guarda las instrucciones ya leídas y después solo las recupera.
+        p = abrir(servidor, archivo); t0 = time.time(); r = conversar("hola", 1); t1 = time.time()
+        pedir("http://127.0.0.1:8099/slots/0?action=save", {"filename": "prefijo.bin"}); p.terminate(); p.wait()
+        p = abrir(servidor, archivo); t2 = time.time(); pedir("http://127.0.0.1:8099/slots/0?action=restore", {"filename": "prefijo.bin"})
+        print(f"  Instrucciones: {r['timings']['prompt_n']} piezas en {t1 - t0:.1f} s la primera vez; {time.time() - t2:.2f} s después ({os.path.getsize('prefijo.bin') / 1e6:.0f} MB)", flush=True)
         try:
-            for _ in range(300):
-                try: pedir("http://127.0.0.1:8099/health"); break
-                except Exception: time.sleep(0.3)
-                if p.poll() is not None: sys.exit("El servidor no abrió:\n" + open("servidor.log").read()[-3000:])
             bien = 0
             for tipo, q in PREGUNTAS:
-                r = pedir("http://127.0.0.1:8099/v1/chat/completions", {"max_tokens": 220, "temperature": 0.3, "top_p": 0.9, "repeat_penalty": 1.02, "seed": 1, "cache_prompt": True,
-                    "chat_template_kwargs": {"enable_thinking": False}, "messages": [{"role": "system", "content": SISTEMA}, *EJEMPLOS, {"role": "user", "content": q}]})
+                r = conversar(CONTEXTO + q)
                 t = (r["choices"][0]["message"]["content"] or "").strip(); v = r["timings"]
                 ok = t.startswith("[") == (tipo == "orden"); bien += ok
                 print(f"{'  ' if ok else '✗ '}{q}\n     → {t!r}   ({v['prompt_n']} leídas a {v['prompt_per_second']:.0f}/s, {v['predicted_n']} escritas a {v['predicted_per_second']:.0f}/s)", flush=True)
-            m = [l for l in open(f"/proc/{p.pid}/status") if l.startswith("VmHWM")]
+            pid = subprocess.run(["pgrep", "-n", "-f", "llama-server"], capture_output=True, text=True).stdout.split()[0]
+            m = [l for l in open(f"/proc/{pid}/status") if l.startswith("VmHWM")]
             print(f"  {bien}/{len(PREGUNTAS)} eligió bien entre platicar y ordenar. Memoria del proceso: {int(m[0].split()[1]) // 1024} MB")
         finally:
             p.terminate(); p.wait(); os.remove(archivo)

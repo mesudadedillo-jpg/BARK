@@ -67,6 +67,12 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         return ejecutar(orden)
     }
 
+    /** Lo dedujo el modelo, que a veces se equivoca: primero dice qué entendió. */
+    private fun confirmar(o: Orden, texto: String): Respuesta {
+        porConfirmar = o; Centro.preguntar("¿${texto.trim().mayuscula()}?")
+        return Respuesta("Creo que quieres esto: ${texto.trim()}. ¿Lo hago?", seguir = true)
+    }
+
     private fun privada(o: Orden) = o is Orden.LeerNotas || o is Orden.LeerRecuerdos || o is Orden.LeerPendientes || o is Orden.BorrarNotas || o is Orden.Olvidar || o is Orden.Llamar || o is Orden.Mensaje
 
     /** La pregunta de permiso, con los datos reales de lo que va a pasar. null = no hay nada que hacer. */
@@ -139,10 +145,9 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private fun platicar(t: String, hablar: ((String) -> Unit)?): Respuesta {
         if (!modelo.disponible) return Respuesta("Para platicar de eso necesito mi cerebro sin internet, y todavía no lo bajas. Está en Ajustes. ¿Quieres que lo busque en Google?", seguir = true).also { porConfirmar = Orden.Buscar(t, "google"); Centro.preguntar("¿Lo busco en Google?") }
         val mensajes = buildList {
-            add("system" to sistema(t))
-            EJEMPLOS.forEach { add("user" to it.first); add("assistant" to it.second) }
+            addAll(PREFIJO)
             memoria.ultimosTurnos(6).forEach { add((if (it.first == "bark") "assistant" else "user") to it.second) }
-            add("user" to t)
+            add("user" to contexto() + t)
         }
         if (!modelo.despierto) hablar?.invoke("Déjame pensar.") // cargarlo tarda unos segundos: que no parezca que no te oyó
         val filtro = Filtro { f -> hablar?.invoke(f); Centro.responde((Centro.respuesta + " " + f).trim()) }
@@ -151,7 +156,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         if (todo.isBlank()) return Respuesta("")
         // El modelo pide una acción escribiéndola entre corchetes: pasa por el mismo enrutador y los mismos permisos.
         ORDEN.find(todo)?.let { m ->
-            Enrutador.interpretar(m.groupValues[1])?.let { o -> return proponer(o) }
+            Enrutador.interpretar(m.groupValues[1])?.let { o -> return if (o.delicada || o is Orden.Preguntar) proponer(o) else confirmar(o, m.groupValues[1]) }
             return Respuesta("Eso todavía no lo sé hacer en el teléfono.")
         }
         memoria.guardarTurno("tu", t); memoria.guardarTurno("bark", todo)
@@ -175,14 +180,13 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         private companion object { val CORTE = Regex("[.!?…:]\\s+|\\n+") }
     }
 
-    private fun sistema(t: String): String {
+    /** Lo que cambia (fecha, nombre, recuerdos) va pegado a la pregunta: así lo anterior siempre es igual y ya está leído. */
+    private fun contexto(): String {
         val a = LocalDateTime.now()
         val bloqueado = ajustes.privadoBloqueado && ctx.sistema<KeyguardManager>().isKeyguardLocked
         val r = if (bloqueado) emptyList() else memoria.recuerdos().map { it.texto }.takeLast(12)
-        // Lo que cambia va al final: así el modelo reutiliza lo ya leído y contesta antes.
-        return PERSONALIDAD + (if (ajustes.nombre.isNotBlank()) "\nLa persona se llama ${ajustes.nombre}." else "") +
-            (if (r.isEmpty()) "" else "\nLo que te ha pedido recordar: " + r.joinToString("; ") + ".") +
-            "\nHoy es ${a.dayOfWeek.getDisplayName(TextStyle.FULL, ES)} ${a.dayOfMonth} de ${a.month.getDisplayName(TextStyle.FULL, ES)} de ${a.year}."
+        return "(Datos: " + (if (ajustes.nombre.isNotBlank()) "me llamo ${ajustes.nombre}. " else "") +
+            (if (r.isEmpty()) "" else "Te pedí recordar: " + r.joinToString("; ") + ". ") + "Hoy es ${a.dayOfWeek.getDisplayName(TextStyle.FULL, ES)} ${a.dayOfMonth} de ${a.month.getDisplayName(TextStyle.FULL, ES)} de ${a.year}.)\n"
     }
 
     // ------------------------------------------------------------ ayudas
@@ -233,6 +237,9 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
             "apúntame que hay que pagar la luz" to "[anota pagar la luz]",
             "quiero oír algo de rock" to "[pon rock en spotify]",
         )
+
+        /** Siempre igual: el modelo lo lee una vez y se guarda ya leído (ver ModeloLocal). */
+        val PREFIJO = listOf("system" to PERSONALIDAD) + EJEMPLOS.flatMap { listOf("user" to it.first, "assistant" to it.second) }
 
         fun siONo(t: String): Boolean? {
             val x = Texto.plano(t)
