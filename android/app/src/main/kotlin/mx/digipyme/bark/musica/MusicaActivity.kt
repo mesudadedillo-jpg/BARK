@@ -206,7 +206,7 @@ class MusicaActivity : Activity() {
 
     private fun borrar(l: List<Cancion>) {
         val a = Almacen(this); val papelera = a.hayPapelera
-        val t = l.take(6).joinToString("\n") { "·  ${it.nombre}" } + (if (l.size > 6) "\n·  y ${l.size - 6} más" else "") + "\n\n" + if (papelera) "Van a la papelera y se pueden regresar durante 30 días, en Limpiar." else "Esto es definitivo: no se pueden recuperar."
+        val t = l.take(6).joinToString("\n") { "·  ${it.nombre}" } + (if (l.size > 6) "\n·  y ${l.size - 6} más" else "") + "\n\n" + if (papelera) "${if (l.size == 1) "Va a la papelera y la puedes" else "Van a la papelera y las puedes"} regresar durante 30 días, en Limpiar." else "Esto es definitivo: no se puede recuperar."
         dialogo(if (l.size == 1) "¿Borro esta canción?" else "¿Borro ${l.size} canciones?").setMessage(t).setPositiveButton(if (papelera) "A la papelera" else "Borrar") { _, _ ->
             val fin = { Reproductor.olvidar(l.map { it.id }.toSet()); aviso("Listo."); dejarDeElegir(); leer() }
             runCatching { a.tirar(l.map { it.comoCosa() }) }.onSuccess { r -> if (r.permiso == null) { if (r.hechas > 0) fin() else aviso("Android no me dejó borrarlas.") } else { pendiente = fin; @Suppress("DEPRECATION") startIntentSenderForResult(r.permiso, 3, null, 0, 0, 0) } }.onFailure { aviso("Android no me dejó borrarlas.") }

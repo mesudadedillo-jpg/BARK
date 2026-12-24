@@ -36,7 +36,7 @@ object Buscador {
 
     fun ordenar(que: String, l: List<Cancion>, minimo: Double = 0.68): List<Hallazgo> {
         // «la bikina de luis miguel»: puede ser «La bikina» con artista, o una canción que lleva «de» en el nombre. Se prueban todas.
-        val cortes = Regex(" (?:del?|por|con) ").findAll(que).map { que.substring(0, it.range.first) to que.substring(it.range.last + 1) }.toList()
+        val cortes = Regex(" (?:que cantan?|(?:del?|por) (?:la |el )?(?:artista|cantante|grupo|banda)|del?|por|con) ").findAll(que).map { que.substring(0, it.range.first) to que.substring(it.range.last + 1) }.toList()
         return l.map { c ->
             val entero = parecido(que, c.titulo)
             val partido = cortes.maxOfOrNull { (t, a) -> val n = parecido(t, c.titulo); val q = parecido(a, c.artista); if (n < 0.6) 0.0 else if (c.artista.isBlank()) n * 0.86 else n * (0.72 + 0.28 * q) + (if (q > 0.8) 0.02 else 0.0) } ?: 0.0

@@ -74,7 +74,7 @@ class EnrutadorTest {
         assertEquals(Orden.Bateria, de("Bark, ¿cuánta batería tengo?"))
         assertEquals(Orden.GuardarContacto("mamá", "7751234567"), de("el número de mi mamá es 775 123 4567"))
         assertEquals(Orden.Llamar("mamá"), de("llama a mi mamá"))
-        assertEquals(Orden.Mensaje("mama", "ya voy"), de("mándale un WhatsApp a mamá que diga ya voy"))
+        assertEquals(Orden.Mensaje("mamá", "ya voy"), de("mándale un WhatsApp a mamá que diga ya voy"))
         assertTrue(de("llama a mamá")!!.delicada)
     }
 

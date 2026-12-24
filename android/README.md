@@ -38,7 +38,12 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Volumen | música, alarma, timbre, notificaciones o llamada: «pon el volumen de la alarma a 100»; vibrador, silencio ⚙️ y brillo ⚙️ |
 | Botones | inicio, atrás ⚙️, bloquear ⚙️, captura ⚙️, cámara, linterna |
 | Reloj | alarmas en el reloj del teléfono, temporizadores, recordatorios, «cuánto falta» |
-| Música | «pon Daft Punk», pausa, siguiente. Con Spotify gratis puede sonar otra canción: así lo limita Spotify |
+| Música | «pon La bikina de Luis Miguel» en tu reproductor preferido, pausa, siguiente. Con Spotify gratis puede sonar otra canción: así lo limita Spotify |
+| Tu música | «abre mi música», «pon la lista fiesta», «renombra la canción…»: la del teléfono, sin anuncios, con listas y selección múltiple |
+| Audio | «saca el audio de un video», «descarga» y un enlace directo a un archivo de audio 🌐 |
+| Calendario | «qué tengo mañana», «agenda dentista el viernes a las 5» ⚙️ |
+| Contactos | «llama a mamá», «cuál es el número de Juan» ⚙️ |
+| Conectores | Notion, Linear, GitHub, Zapier o cualquier servicio que hable MCP, a través de la IA externa 🌐 🔒 |
 | Listas | notas, pendientes, «recuerda que…», «¿qué sabes de mí?» |
 | En vivo 🌐 | clima, calidad del aire, dólar y otras monedas, bitcoin, noticias, sismos, «¿quién fue…?» |
 | Plática corta | saludos, chistes, adivinanzas, capitales, unidades, inglés básico, cuentas, fechas |
@@ -64,6 +69,8 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Mostrar sobre otras apps | abrir apps y música desde atrás | Nada; no dibuja encima |
 | No molestar | silencio total | Nada |
 | Modificar ajustes del sistema | brillo | Nada |
+| Calendario | leer y agendar | Tus eventos. Sin él, «agenda…» abre tu calendario con todo escrito |
+| Contactos | llamar y escribir por nombre | Nombres y números, solo al buscar uno |
 | Fotos, videos y audios | Limpiar | Nombre, tamaño, carpeta y miniatura. El contenido solo se lee para comparar repetidos, en el teléfono |
 | Acceso a todos los archivos | Limpiar también documentos, descargas e instaladores | Lo mismo, de esos archivos. Sin él, Limpiar solo ve fotos, videos y audios |
 
@@ -74,6 +81,25 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 El espacio sale del índice de Android. Los repetidos se comparan por tamaño, luego por una parte y al final por el SHA-256 de todo el archivo, así que «iguales» quiere decir idénticos. Siempre queda sin marcar una copia, nada se borra sin enseñar la lista y confirmarla, y en Android 11 o más va a la papelera por 30 días.
 
 Android no deja que una app vea ni cierre los procesos de otras, y Bark lo dice en vez de fingirlo.
+
+### Música
+
+`musica/Tocador.kt` pide la canción a la app elegida, de lo mejor a lo menos bueno: la búsqueda de Android (`MEDIA_PLAY_FROM_SEARCH`), su `MediaBrowserService`, abrir el archivo del teléfono que más se parece, su pantalla de búsqueda, o solo abrirla. Siempre dice cuál de esas pasó. Para que una app propia funcione bien con Bark basta con que acepte `android.media.action.MEDIA_PLAY_FROM_SEARCH` y lea el extra `query`.
+
+`musica/Buscador.kt` compara primero el nombre y usa el artista para desempatar; aguanta errores del dictado («vikina»).
+
+El audio de un video se copia sin convertir (AAC a `.m4a`, Opus a `.ogg`); solo se convierte lo que esos formatos no aceptan. No hay MP3: Android no trae con qué codificarlo y volver a comprimir empeora el sonido.
+
+**No descarga de YouTube, Spotify ni parecidos**, porque sus condiciones no lo permiten. Los enlaces directos se bajan solo si el sitio contesta que es un audio.
+
+### Conectores
+
+`conectores/Mcp.kt` habla MCP por HTTP (2026-07-28, y la anterior con saludo y sesión). Los permisos se piden en la página del servicio con OAuth y PKCE (`conectores/Permiso.kt`) o con una clave, y se guardan cifrados.
+
+- Los usa la IA externa, así que lo que lean pasa por ella.
+- Lo que el servicio no marca como «solo lectura» se pregunta antes, con los datos a la vista.
+- Después de leer algo que escribió otra persona, cualquier cambio se pregunta, y lo leído en un servicio no se lleva a otro sin permiso.
+- Tu calendario y tus contactos no se le mandan a la IA: los dice Bark.
 
 ### La IA externa
 
@@ -166,6 +192,8 @@ android/app/src/main/kotlin/mx/digipyme/bark/
 ├── audio/      micrófono, detector de «Bark», dictado
 ├── voz/        frases grabadas, voz generada y la de Android
 ├── ia/         IA externa y su clave cifrada
+├── musica/     biblioteca, reproductor, app preferida, audio de videos, enlaces
+├── conectores/ calendario, contactos y servicios por MCP
 ├── limpieza/   espacio, repetidos, papelera y revisión de apps
 ├── cerebro/    enrutador, respuestas, datos en vivo, cuentas, modelo local
 ├── acciones/   lo que hace en el teléfono

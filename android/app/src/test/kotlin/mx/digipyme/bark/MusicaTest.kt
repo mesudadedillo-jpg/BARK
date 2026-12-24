@@ -49,7 +49,7 @@ class MusicaTest {
 
     @Test fun laMasParecida() {
         fun es(q: String, t: String, a: String? = null) { n++; val h = Buscador.mejor(q, mias)?.cancion; if (h?.titulo != t || a != null && h.artista != a) fallas += "«$q» → ${h?.nombre}, esperaba $t $a" }
-        es("la bikina", "La Bikina"); es("bikina", "La Bikina"); es("la vikina", "La Bikina"); es("la bikina de luis miguel", "La Bikina", "Luis Miguel"); es("la bikina de mariachi vargas", "La Bikina", "Mariachi Vargas"); es("la bikina del mariachi vargas", "La Bikina")
+        es("la bikina", "La Bikina"); es("bikina", "La Bikina"); es("la vikina", "La Bikina"); es("la bikina de luis miguel", "La Bikina", "Luis Miguel"); es("la bikina de mariachi vargas", "La Bikina", "Mariachi Vargas"); es("la bikina del mariachi vargas", "La Bikina"); es("la chona que cantan los tucanes de tijuana", "La Chona"); es("la bikina del cantante luis miguel", "La Bikina", "Luis Miguel")
         es("cancion de cuna", "Canción de cuna"); es("bohemian rapsodi", "Bohemian Rhapsody"); es("bojemian rapsody de queen", "Bohemian Rhapsody"); es("la chona", "La Chona", "Los Tucanes de Tijuana"); es("titi me pregunto", "Tití Me Preguntó", "Bad Bunny"); es("rata de dos patas", "Rata de dos patas")
         es("amor", "Amor"); es("amor eterno", "Amor eterno"); es("amor eterno de juan gabriel", "Amor eterno"); es("blindin lights", "Blinding Lights"); es("blaindin laits", "Blinding Lights"); es("el rey de vicente fernandez", "El Rey"); es("volver", "Volver volver")
         for (q in listOf("despacito", "la macarena", "un poco de todo", "feliz navidad", "hotel california")) { n++; Buscador.mejor(q, mias)?.let { fallas += "«$q» no la tengo → ${it.cancion.nombre} ${it.puntos}" } }
