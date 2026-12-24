@@ -28,7 +28,9 @@ import mx.digipyme.bark.servicio.BarkInteraccion
 import mx.digipyme.bark.servicio.BarkLimpiador
 import mx.digipyme.bark.texto.Texto
 import mx.digipyme.bark.ui.AjustesActivity
+import mx.digipyme.bark.ui.GuiaActivity
 import mx.digipyme.bark.ui.MainActivity
+import mx.digipyme.bark.ui.Pantallas
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
@@ -38,10 +40,10 @@ class Acciones(private val ctx: Context) {
 
     // ------------------------------------------------------------ abrir pantallas
     /** Android no deja abrir pantallas a una app que está atrás, salvo con uno de estos permisos. */
-    private fun puedeAbrir() = MainActivity.visible || AjustesActivity.visible || BarkInteraccion.esAsistente(ctx) || BarkBotones.actual != null || Settings.canDrawOverlays(ctx)
+    private fun puedeAbrir() = MainActivity.visible || AjustesActivity.visible || Pantallas.visible || BarkInteraccion.esAsistente(ctx) || BarkBotones.actual != null || Settings.canDrawOverlays(ctx)
 
     /** Si no se puede abrir, se deja una notificación para hacerlo con un toque. */
-    private fun abrir(i: Intent, que: String, listo: String): String {
+    fun abrir(i: Intent, que: String, listo: String): String {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!puedeAbrir()) {
             Avisos.tocarParaAbrir(ctx, que, PendingIntent.getActivity(ctx, que.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -55,6 +57,10 @@ class Acciones(private val ctx: Context) {
         if (puedeAbrir()) runCatching { ctx.startActivity(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "permisos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         return "$que Actívalo en mis Ajustes, en «Permisos opcionales»."
     }
+
+    /** Con el teléfono en la mano se ve la guía; desde atrás basta con decirla, sin dejar notificaciones. */
+    fun abrirGuia(tema: String?) { if (puedeAbrir()) runCatching { ctx.startActivity(Intent(ctx, GuiaActivity::class.java).putExtra("tema", tema).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)) } }
+    fun abrirIA() = abrir(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "ia"), "los ajustes de la IA", "Para eso falta conectar una IA. Aquí se pone tu clave.")
 
     data class App(val nombre: String, val plano: String, val componente: ComponentName)
 

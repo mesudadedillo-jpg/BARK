@@ -75,6 +75,7 @@ class MainActivity : Activity(), Centro.Oyente {
         raiz.addView(Hud.fila(this).apply {
             setPadding(dp(20), dp(8), dp(12), dp(4))
             addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(Hud.boton(context, "Guía") { startActivity(Intent(context, GuiaActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
         val o = OrbeView(this).apply { contentDescription = "Orbe de Bark. Toca para hablar o para interrumpir."; setOnClickListener { tocar() } }

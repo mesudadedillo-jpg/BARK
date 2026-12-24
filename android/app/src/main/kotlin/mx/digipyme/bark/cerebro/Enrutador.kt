@@ -30,7 +30,45 @@ object Enrutador {
         if (crudo.isEmpty()) return null
         // El dictado suele oír «pone una alarma» por «pon una alarma».
         val t = Numeros.aCifras(crudo).replace(r("^(?:pone|poner|por|con|von|bon) (?=(?:una? |el |la )?(?:alarma|temporizador|recordatorio|cronometro|musica|volumen))"), "pon ")
-        return control(t) ?: volumen(t) ?: pantalla(t) ?: coloquial(t, ahora) ?: tiempo(t, ahora) ?: listas(t) ?: telefono(t) ?: enVivo(t) ?: musica(t) ?: consultas(t) ?: apps(t) ?: saber(t)
+        return ia(t) ?: guia(t) ?: ensenar(t) ?: control(t) ?: Modulos.entender(t) ?: volumen(t) ?: pantalla(t) ?: coloquial(t, ahora) ?: tiempo(t, ahora) ?: listas(t) ?: telefono(t) ?: enVivo(t) ?: musica(t) ?: consultas(t) ?: apps(t) ?: saber(t)
+    }
+
+    /** Varias órdenes en un mensaje, o null si es una sola. */
+    fun varias(dicho: String, esApp: (String) -> Boolean, ahora: LocalDateTime = LocalDateTime.now()): List<Orden>? {
+        // Una coma también separa: «prende la linterna, sube el volumen».
+        val t = Arreglos.limpiar(Texto.quitarLlamado(dicho).replace(r("\\s*[,;.]\\s+(?!(?:y|e|luego|despu[eé]s|tambi[eé]n|adem[aá]s)\\b)"), " y ").replace(r("\\s*[,;.]\\s+"), " "))
+        return if (t.length > 300) null else Varias({ interpretar(it, ahora) }, esApp).separar(t)
+    }
+
+    // ------------------------------------------------------------ la IA externa, por su nombre
+    private const val IA = "(?:gemini|geminis|chat ?gpt|openai|la ia(?: externa)?|la inteligencia artificial)"
+    private fun ia(t: String): Orden? {
+        r("^(?:preguntale|pregunta|consulta|consultale|dile|pidele)(?: esto)? a $IA(?: que| si)? (.+)$").find(t)?.let { return Orden.PreguntarIA(it.groupValues[1]) }
+        r("^(?:con|usando) $IA (.+)$").find(t)?.let { return Orden.PreguntarIA(it.groupValues[1]) }
+        if (t.matches(r("(?:usa|utiliza|activa|prende|enciende|conecta) $IA"))) return Orden.UsarIA(true)
+        if (t.matches(r("(?:no uses|ya no uses|deja de usar|desactiva|apaga|desconecta) $IA"))) return Orden.UsarIA(false)
+        return null
+    }
+
+    // ------------------------------------------------------------ cómo se usa
+    private fun guia(t: String): Orden? {
+        val m = r("^(?:(?:me )?(?:enseñas?|enseñame|enseñarme|explicame|explicas|dime|muestrame|quiero saber|quiero aprender|no se)(?: a| como)?(?: puedo)? (?:usar|se usan?|uso|utilizar|funcionan?|manejar|hacer|pedirte|hago)|como (?:se )?(?:uso|usan?|utilizo|puedo usar|funcionan?|manejo|te pido|puedo pedirte|se piden?|hago para usar)|para que sirven?|ayuda (?:con|para|de)|guia (?:de|para)|tutorial (?:de|para)|instrucciones (?:de|para)|enseñame(?: a)?) (.+)$").find(t) ?: return null
+        return Guias.buscar(m.groupValues[1])?.let { Orden.ComoSeUsa(it.titulo) }
+    }
+
+    // ------------------------------------------------------------ lo que tú le enseñas
+    private fun ensenar(t: String): Orden? {
+        r("^(?:aprende(?:te)? que |acuerdate (?:de )?que |quiero que |recuerda que )?cuando (?:yo )?(?:te )?(?:diga|digo|pida|pido|escriba) (.+?) (?:que )?(?:haz(?:me)? (?:esto )?|hagas |quiero que |significa(?: que)? |quiere decir(?: que)? |tienes que |debes )(.+)$").find(t)?.let { return Orden.Ensenar(it.groupValues[1].removePrefix("que "), it.groupValues[2]) }
+        // «cuando diga modo estudio activa no molestar y pon lofi»: el paso empieza donde empieza una orden.
+        r("^(?:aprende(?:te)? que |recuerda que )?cuando (?:yo )?(?:te )?(?:diga|digo|pida|pido) (.+)$").find(t)?.let { m ->
+            val p = m.groupValues[1].split(' ')
+            for (i in 1 until p.size) if (p[i].matches(r("abr\\w+|pon\\w*|activ\\w+|desactiv\\w+|prend\\w+|enciend\\w+|apag\\w+|sub\\w+|baj\\w+|cierr\\w+|cierres|reproduc\\w+|busc\\w+|busques|quit\\w+|bloque\\w+|toma\\w*|manda\\w*|llama\\w*|lee\\w*|dime|limpi\\w+|borr\\w+"))) return Orden.Ensenar(p.take(i).joinToString(" "), p.drop(i).joinToString(" "))
+            return Orden.Preguntar("¿Y qué hago cuando digas eso?", "cuando te diga ${m.groupValues[1]} haz ")
+        }
+        r("^(?:te )?(?:voy a )?(?:enseñ(?:ar(?:te)?|ate|o)|aprende(?:te)?)(?: (?:algo|algo nuevo|una orden|una orden nueva|un truco|una cosa|una rutina|esto))$").find(t)?.let { return Orden.Preguntar("Va. ¿Con qué frase me lo vas a pedir?", "cuando te diga ") }
+        if (t.matches(r("(?:que (?:te he enseñado|te enseñe|ordenes (?:propias |mias )?(?:tienes|sabes)|has aprendido|aprendiste)|(?:dime|lee|muestrame|cuales son) (?:las ordenes que te enseñe|mis ordenes|tus trucos|lo que te enseñe))"))) return Orden.LeerEnsenadas
+        r("^(?:olvida|borra|quita|elimina) (?:la orden|el truco|la rutina|lo que te enseñe (?:de|sobre|con)|la frase) (?:de |del )?(.+)$").find(t)?.let { return Orden.OlvidarEnsenada(it.groupValues[1]) }
+        return null
     }
 
     // ------------------------------------------------------------ callarse, dormir

@@ -1,5 +1,6 @@
 package mx.digipyme.bark.voz
 
+import mx.digipyme.bark.cerebro.Modulos
 import mx.digipyme.bark.cerebro.Respuestas
 import mx.digipyme.bark.cerebro.Saber
 import mx.digipyme.bark.texto.Numeros
@@ -78,6 +79,7 @@ object Guion {
         for (f in Saber.NOMBRES_FIESTAS) pon("para $f.")
         pon("Águila."); pon("Sol.")
         respuestas.todas().forEach(::frases)
+        Modulos.TODOS.forEach { it.frases.forEach(::frases) }
         for ((p, c) in saber.capitales) frases(Saber.capital(p, c))
         for ((p, c) in saber.estados) frases(Saber.capital(p, c))
         for ((es, en) in saber.ingles) { val t = Saber.enIngles(es, en); val k = Clips.clave(t); r[k] = Linea(k, Saber.enIngles(es, "").trim().trimEnd('.'), en) }

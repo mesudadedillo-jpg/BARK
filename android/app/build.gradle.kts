@@ -13,16 +13,16 @@ android {
         applicationId = "mx.digipyme.bark"
         minSdk = 28          // Android 9: lo que pide llama.cpp
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Los teléfonos actuales son arm64; x86_64 solo hace falta en el emulador.
         ndk { abiFilters += if (emulador) listOf("x86_64") else listOf("arm64-v8a") }
     }
 
     sourceSets["main"].kotlin.srcDir("src/main/kotlin")
-    sourceSets["test"].kotlin.srcDir("src/test/kotlin")
-    sourceSets["androidTest"].kotlin.srcDir("src/androidTest/kotlin")
+    sourceSets["test"].kotlin.srcDirs("src/test/kotlin", "src/compartido/kotlin")
+    sourceSets["androidTest"].kotlin.srcDirs("src/androidTest/kotlin", "src/compartido/kotlin")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -42,6 +42,7 @@ dependencies {
     // Bark no usa AndroidX ni otras librerías: solo Kotlin y sherpa-onnx (oído, voz y detección de voz).
     implementation(files("libs/sherpa-onnx.jar"))
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.vaadin.external.google:android-json:0.0.20131108.vaadin1") // el mismo org.json de Android, solo para las pruebas en la PC
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

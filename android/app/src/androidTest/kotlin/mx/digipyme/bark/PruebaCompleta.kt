@@ -1,12 +1,8 @@
 package mx.digipyme.bark
 
 import android.app.DownloadManager
-import android.app.UiAutomation
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.media.AudioManager
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,33 +26,13 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
-import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** Recorre Bark de punta a punta en un Android real o emulado, con grabaciones en lugar del micrófono. */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class PruebaCompleta {
-    private val ins = InstrumentationRegistry.getInstrumentation()
-    private val ctx: Context = ins.targetContext
-    private fun wav(n: String): ShortArray { val b = ins.context.assets.open(n).readBytes(); return ShortArray((b.size - 44) / 2) { ((b[45 + it * 2].toInt() shl 8) or (b[44 + it * 2].toInt() and 255)).toShort() } }
-
-    // Sin esta bandera, la prueba apagaría los servicios de accesibilidad, y uno de ellos es el de Bark.
-    private val ua get() = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-    private fun shell(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(c)).use { it.readBytes().decodeToString() }
-
-    private fun foto(nombre: String) {
-        SystemClock.sleep(700)
-        val d = File(ctx.getExternalFilesDir(null), "fotos").apply { mkdirs() }
-        ua.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)?.let { b ->
-            File(d, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
-            File(d, "$nombre.jpg").outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 60, it) }
-        }
-    }
-
-    private fun esperar(ms: Long, que: String, c: () -> Boolean) { val t = SystemClock.uptimeMillis(); while (!c()) { if (SystemClock.uptimeMillis() - t > ms) throw AssertionError("No pasó: $que. Estado ${Centro.estado} (${Centro.detalle}), dijiste «${Centro.dijiste}», respuesta «${Centro.respuesta}»"); SystemClock.sleep(50) } }
-
+class PruebaCompleta : ConBark() {
     @Test fun a_modelosYOido() {
         Modelos.preparar(ctx); assertTrue(Modelos.listos(ctx))
         val o = Oido(ctx); val a = wav("bark_bateria.wav"); val f = FloatArray(a.size) { a[it] / 32768f }
@@ -112,15 +88,6 @@ class PruebaCompleta {
         Escucha.prueba = null
         assertNotNull(ins)
     }
-
-    private fun pedir(t: String, ms: Long = 20_000, contesta: Boolean = false): String {
-        val s = ServicioBark.actual!!; if (!contesta) { s.atender("cállate", null); SystemClock.sleep(150) }; s.atender(t, null)
-        esperar(ms, "contestar «$t»") { Centro.dijiste == t && Centro.respuesta.isNotBlank() }
-        Log.i("BarkPrueba", "«$t» → «${Centro.respuesta.replace("\n", " / ")}» ${Centro.fuente}"); return Centro.respuesta
-    }
-    private fun prender() { Ajustes(ctx).apply { bienvenida = true; pausaBateriaBaja = false }
-        Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
-        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true)); esperar(90_000, "encender") { Centro.estado == Estado.ESPERA } }
 
     /** Las fuentes de verdad, por internet. Una fuente caída no es un error de Bark: basta con que contesten casi todas. */
     @Test fun f_datosEnVivo() {

@@ -2,6 +2,7 @@ package mx.digipyme.bark
 
 import android.content.Context
 import android.content.SharedPreferences
+import mx.digipyme.bark.ia.Proveedor
 
 /** Preferencias de Bark. Todo se queda en el teléfono. */
 class Ajustes(ctx: Context) {
@@ -50,6 +51,17 @@ class Ajustes(ctx: Context) {
     var velocidadModelo get() = datos.getFloat("tps_modelo", 0f); set(v) = datos.edit().putFloat("tps_modelo", v).apply()
     /** Clave del reloj del usuario: cómo quiere que Bark le diga. */
     var nombre: String get() = datos.getString("nombre", "")!!; set(v) = datos.edit().putString("nombre", v.trim().take(40)).apply()
+
+    // IA externa (la clave no va aquí: ver ia/Claves.kt)
+    var iaActiva get() = b("ia_activa", false); set(v) = p("ia_activa", v)
+    var iaProveedor: String get() = datos.getString("ia_proveedor", "gemini")!!; set(v) = datos.edit().putString("ia_proveedor", v).apply()
+    var iaUrl: String get() = datos.getString("ia_url", "")!!; set(v) = datos.edit().putString("ia_url", v.trim().trimEnd('/')).apply()
+    fun iaModelo(p: Proveedor): String = datos.getString("ia_modelo_${p.id}", "")!!
+    fun iaModelo(p: Proveedor, v: String) = datos.edit().putString("ia_modelo_${p.id}", v.trim()).apply()
+    /** Contestar con la IA externa lo que Bark no sabe. */
+    var iaPlatica get() = b("ia_platica", true); set(v) = p("ia_platica", v)
+    /** Mandarle también el nombre y los recuerdos. Apagado de fábrica. */
+    var iaRecuerdos get() = b("ia_recuerdos", false); set(v) = p("ia_recuerdos", v)
 
     companion object { /** La voz con la que se grabaron las respuestas (clips.bin). */ const val VOZ_GRABADA = 7 }
 }

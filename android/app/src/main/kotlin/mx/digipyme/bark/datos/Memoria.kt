@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Notas, pendientes, recuerdos, contactos dictados, avisos e historial. SQLite local; no sale del teléfono. */
-class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db", null, 1) {
+class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db", null, 2) {
     data class Fila(val id: Long, val texto: String, val fecha: Long)
     data class Aviso(val id: Long, val tipo: String, val cuando: Long, val texto: String)
 
@@ -19,9 +19,16 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         db.execSQL("CREATE TABLE contactos(nombre TEXT PRIMARY KEY, numero TEXT NOT NULL)")
         db.execSQL("CREATE TABLE avisos(id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, cuando INTEGER NOT NULL, texto TEXT NOT NULL)")
         db.execSQL("CREATE TABLE turnos(id INTEGER PRIMARY KEY AUTOINCREMENT, rol TEXT NOT NULL, texto TEXT NOT NULL, fecha INTEGER NOT NULL)")
+        db.execSQL(ENSENADAS)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) { if (de < 2) db.execSQL(ENSENADAS) }
+
+    /** Lo que le enseñaste: una frase tuya y las órdenes que hace con ella, separadas por salto de línea. */
+    data class Ensenada(val id: Long, val frase: String, val pasos: List<String>)
+    fun ensenadas(): List<Ensenada> = readableDatabase.rawQuery("SELECT id, frase, pasos FROM ensenadas ORDER BY id", null).use { c -> buildList { while (c.moveToNext()) add(Ensenada(c.getLong(0), c.getString(1), c.getString(2).split('\n'))) } }
+    fun ensenar(frase: String, pasos: List<String>) { writableDatabase.insertWithOnConflict("ensenadas", null, ContentValues().apply { put("frase", frase); put("pasos", pasos.joinToString("\n")) }, SQLiteDatabase.CONFLICT_REPLACE) }
+    fun olvidarEnsenada(id: Long) = borrar("ensenadas", id)
 
     private fun insertar(tabla: String, vararg pares: Pair<String, Any>): Long = writableDatabase.insertOrThrow(tabla, null, ContentValues().apply {
         for ((k, v) in pares) if (v is Long) put(k, v) else put(k, v.toString())
@@ -78,6 +85,7 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         put("version", 1)
         for (t in TABLAS) put(t, JSONArray(filas(t).map { JSONObject().put("texto", it.texto).put("fecha", it.fecha) }))
         put("contactos", JSONObject(contactos()))
+        put("ensenadas", JSONObject(ensenadas().associate { it.frase to it.pasos.joinToString("\n") }))
     }.toString(2)
 
     fun importar(json: String): Int {
@@ -91,8 +99,9 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
             }
         }
         o.optJSONObject("contactos")?.let { c -> for (k in c.keys()) { guardarContacto(k, c.getString(k)); n++ } }
+        o.optJSONObject("ensenadas")?.let { c -> for (k in c.keys()) { ensenar(k, c.getString(k).split('\n')); n++ } }
         return n
     }
 
-    private companion object { val TABLAS = listOf("notas", "pendientes", "recuerdos") }
+    private companion object { val TABLAS = listOf("notas", "pendientes", "recuerdos"); const val ENSENADAS = "CREATE TABLE ensenadas(id INTEGER PRIMARY KEY AUTOINCREMENT, frase TEXT NOT NULL UNIQUE, pasos TEXT NOT NULL)" }
 }

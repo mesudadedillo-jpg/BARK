@@ -4,6 +4,17 @@ import java.time.LocalDateTime
 
 /** Lo que Bark entendió que quieres. [delicada] = pide permiso antes de hacerlo, como el de la PC. */
 sealed class Orden(val delicada: Boolean = false) {
+    /**
+     * De un [Modulo]. [pide]: necesita tu permiso (borrar, mandar, cambiar un archivo). [completa]: ya no hace falta esperar a que siga hablando.
+     * [mira]: solo lee, no cambia nada. [ajena]: trae texto que escribió alguien más.
+     */
+    data class Propia(val modulo: String, val accion: String, val datos: Map<String, String> = emptyMap(), val pide: Boolean = false, val completa: Boolean = true, val mira: Boolean = false, val ajena: Boolean = false) : Orden(pide) {
+        operator fun get(k: String) = datos[k].orEmpty()
+    }
+    data class Ensenar(val frase: String, val pasos: String) : Orden()
+    object LeerEnsenadas : Orden()
+    data class ComoSeUsa(val titulo: String) : Orden()
+    data class OlvidarEnsenada(val frase: String) : Orden(delicada = true)
     data class AbrirApp(val nombre: String) : Orden()
     data class AbrirAjustes(val seccion: String) : Orden()
     data class Volumen(val accion: String, val porcentaje: Int? = null, /** musica, alarma, timbre, notificaciones, llamada o todo */ val canal: String = "musica") : Orden()
@@ -64,16 +75,24 @@ sealed class Orden(val delicada: Boolean = false) {
     data class Noticias(val tema: String = "") : Orden()
     data class Saber(val tema: String) : Orden()
     object Sismos : Orden()
+    data class UsarIA(val encender: Boolean) : Orden()
+    data class PreguntarIA(val pregunta: String) : Orden()
 
     /** Ya está completa: no hace falta esperar a ver si la persona sigue hablando («…a las siete» puede seguir con «y media»). */
     val cerrada get() = when (this) {
-        is Linterna, is Sonido, is NoMolestar, CerrarRecientes, PestanasNavegador, BorrarNotificaciones, is Pantalla, is Camara, is Musica, Hora, Bateria, Espacio, Callar, Dormir, Repetir, Ayuda, ComoMeLlamo, LeerNotas, LeerPendientes, LeerRecuerdos, Sismos, is Fecha, is AbrirAjustes, is Cripto, is CuantoFalta -> true
+        is Linterna, is Sonido, is NoMolestar, CerrarRecientes, PestanasNavegador, BorrarNotificaciones, is Pantalla, is Camara, is Musica, Hora, Bateria, Espacio, Callar, Dormir, Repetir, Ayuda, ComoMeLlamo, LeerNotas, LeerPendientes, LeerRecuerdos, Sismos, is Fecha, is AbrirAjustes, is Cripto, is CuantoFalta, is UsarIA, is ComoSeUsa -> true
         is AbrirApp -> nombre.length >= 3
+        is Propia -> completa
         // «sube el volumen… de la alarma», «ponlo al cinco… cincuenta»: con número ya dicho sí está completa
         is Volumen -> porcentaje != null && porcentaje >= 10 || accion == "silenciar" || canal != "musica"
         is Brillo -> porcentaje != null && porcentaje >= 10
         else -> false
     }
+    /** No cambia nada en el teléfono. */
+    val soloLee get() = when (this) { Hora, is Fecha, Bateria, Espacio, is Calcular, Ayuda, ComoMeLlamo, is Clima, is Aire, is Cambio, is Cripto, is Noticias, is Saber, Sismos, is CuantoFalta, LeerNotas, LeerPendientes, LeerRecuerdos, Repetir, LeerEnsenadas, is ComoSeUsa -> true; is Propia -> mira; else -> false }
+    /** Trae texto que escribió alguien más. */
+    val traeTexto get() = this is Noticias || this is Saber || this is Propia && ajena
+
     /** Falta un dato: Bark pregunta en vez de inventarlo. */
     data class Preguntar(val pregunta: String, val completar: String) : Orden()
 }

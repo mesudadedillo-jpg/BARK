@@ -31,6 +31,10 @@ import mx.digipyme.bark.Tiempos
 import mx.digipyme.bark.audio.Escucha
 import mx.digipyme.bark.cerebro.Catalogo
 import mx.digipyme.bark.datos.Memoria
+import mx.digipyme.bark.ia.Claves
+import mx.digipyme.bark.ia.ErrorIA
+import mx.digipyme.bark.ia.IA
+import mx.digipyme.bark.ia.Proveedor
 import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.servicio.BarkInteraccion
 import mx.digipyme.bark.servicio.BarkLimpiador
@@ -61,11 +65,11 @@ class AjustesActivity : Activity() {
             setPadding(0, 0, 0, dp(12))
             addView(Hud.texto(context, "AJUSTES", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() })
         })
-        val p = permisos()
-        c.addView(rapidez()); c.addView(vivo()); c.addView(p); c.addView(datos()); c.addView(escucha()); c.addView(voz()); c.addView(cerebro()); c.addView(memoria()); c.addView(limites())
+        val p = permisos(); val i = ia()
+        c.addView(rapidez()); c.addView(vivo()); c.addView(p); c.addView(datos()); c.addView(escucha()); c.addView(voz()); c.addView(cerebro()); c.addView(i); c.addView(ensenado()); c.addView(memoria()); c.addView(limites())
         val s = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; addView(c) }
         desplazamiento = s
-        setContentView(s); val ir = intent.getStringExtra("ir") == "permisos"; intent.removeExtra("ir"); s.post { s.scrollTo(0, if (ir) p.top else y) }
+        setContentView(s); val ir = when (intent.getStringExtra("ir")) { "permisos" -> p; "ia" -> i; else -> null }; intent.removeExtra("ir"); s.post { s.scrollTo(0, ir?.top ?: y) }
     }
 
     private fun interruptor(t: String, nota: String, valor: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply {
@@ -145,6 +149,61 @@ class AjustesActivity : Activity() {
             }, 6, WRAP_CONTENT)
         }
     }
+
+    // ------------------------------------------------------------ IA externa
+    /** Lo que va escribiendo, para no perderlo si sale a copiar su clave. Nunca se guarda sin cifrar. */
+    private var claveAMedias = ""
+
+    private fun campo(valor: String, pista: String, tipo: Int, cambia: (String) -> Unit) = EditText(this).apply {
+        setText(valor); hint = pista; contentDescription = pista; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); textSize = 15f; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or tipo
+        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f), false); setPadding(dp(12), dp(10), dp(12), dp(10))
+        addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun afterTextChanged(s: android.text.Editable) = cambia(s.toString()) })
+    }
+
+    private fun ia() = Hud.panel(this, "IA externa (opcional)").apply {
+        val claves = Claves(context); val ia = IA(context); val p = ia.proveedor
+        agregar(Hud.texto(context, "Funciono igual sin esto. Si conectas una, me ayuda cuando no tengo la respuesta, cuando no te entiendo y con tus documentos.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, "Qué sale de tu teléfono: el texto que me pides, lo último que platicamos y los archivos que tú elijas. Nunca el audio, ni tus notas, ni tus contactos. Va directo a ${p.nombre}, con tu cuenta y tus límites.", 13f, Hud.AMBAR))
+        agregar(Hud.fila(context).apply { for (x in Proveedor.entries) addView(Hud.boton(context, x.nombre, if (x == p) Hud.VERDE else Hud.LINEA) { a.iaProveedor = x.id; claveAMedias = ""; armar() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }, 10, WRAP_CONTENT)
+        agregar(Hud.texto(context, when (p) {
+            Proveedor.GEMINI -> "Google tiene un nivel gratis. En ese nivel puede usar lo que mandes para mejorar sus productos; en el de pago dice que no. No le mandes ahí nada delicado."
+            Proveedor.OPENAI -> "OpenAI cobra por uso, aparte de ChatGPT. Pon un límite de gasto en su página."
+            Proveedor.COMPATIBLE -> "Para servicios que hablan como OpenAI, por ejemplo Groq, OpenRouter o Mistral. Escribe su dirección y el modelo tal como los da su página."
+        }, 13f, Hud.SUAVE), 6)
+        if (p == Proveedor.COMPATIBLE) {
+            // Cambiar de servidor borra la clave: así nunca se manda la de un servicio a otro.
+            agregar(campo(a.iaUrl, "https://…/v1", InputType.TYPE_TEXT_VARIATION_URI) { if (it.trim().trimEnd('/') != a.iaUrl) { a.iaUrl = it; claves.borrar(p.id) } }, 8)
+            agregar(campo(a.iaModelo(p), "Nombre del modelo", InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD) { a.iaModelo(p, it) }, 8)
+        }
+        if (!claves.tiene(p.id)) {
+            agregar(campo(claveAMedias, "Pega aquí tu clave", InputType.TYPE_TEXT_VARIATION_PASSWORD) { claveAMedias = it }, 10)
+            agregar(Hud.texto(context, "Se guarda cifrada en este teléfono. No me la digas en voz alta ni la mandes por chat.", 13f, Hud.SUAVE), 4)
+            agregar(Hud.fila(context).apply {
+                addView(Hud.boton(context, "Guardar", Hud.VERDE) {
+                    if (claveAMedias.isBlank()) aviso("Primero pega tu clave.") else try { claves.guardar(p.id, claveAMedias); claveAMedias = ""; a.iaActiva = true; armar(); probarIA() } catch (e: Exception) { aviso("Este teléfono no me dejó guardarla cifrada, así que no la guardé.") }
+                }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+                if (p.paginaClave.isNotEmpty()) addView(Hud.boton(context, "Sacar mi clave") { abrir(Intent(Intent.ACTION_VIEW, Uri.parse(p.paginaClave))) })
+            }, 8, WRAP_CONTENT)
+        } else {
+            agregar(interruptor("Usar ${p.nombre}", "Apagada, nada sale hacia allá.", a.iaActiva) { a.iaActiva = it }, 10)
+            agregar(interruptor("Preguntarle cuando yo no sepa", "También cuando pidas algo con palabras que no reconozco.", a.iaPlatica) { a.iaPlatica = it })
+            agregar(interruptor("Contarle tu nombre y tus recuerdos", "Para que conteste más a tu medida. Sin esto no los recibe.", a.iaRecuerdos) { a.iaRecuerdos = it })
+            agregar(Hud.texto(context, "Modelo: ${a.iaModelo(p).ifBlank { p.modelo }}", 14f), 10)
+            agregar(Hud.fila(context).apply {
+                fun mas(t: String, color: Int = Hud.LINEA, f: () -> Unit) = addView(Hud.boton(context, t, color) { f() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+                mas("Probar") { probarIA() }; mas("Elegir modelo") { elegirModelo(p) }
+                mas("Borrar clave", Hud.ROSA) { preguntar("¿Borro tu clave de ${p.nombre} de este teléfono? Si ya no la vas a usar, bórrala también en su página.") { claves.borrar(p.id); a.iaActiva = false; armar() } }
+            }, 8, WRAP_CONTENT)
+        }
+    }
+
+    private fun probarIA() { aviso("Probando…"); fuera({ IA(this).probar() }) { aviso("Funciona: ${IA(this).proveedor.nombre} contestó.") } }
+    private fun elegirModelo(p: Proveedor) = fuera({ IA(this).modelos() }) { l ->
+        if (l.isEmpty()) aviso("Ese servicio no me dio su lista de modelos.")
+        else AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Modelo de ${p.nombre}").setSingleChoiceItems(l.toTypedArray(), l.indexOf(a.iaModelo(p).ifBlank { p.modelo })) { d, i -> a.iaModelo(p, l[i]); d.dismiss(); armar() }.show()
+    }
+    private fun <T> fuera(hacer: () -> T, listo: (T) -> Unit) { thread { val r = runCatching(hacer); runOnUiThread { if (!isDestroyed) r.fold(listo) { aviso((it as? ErrorIA)?.message ?: "No pude hacerlo.") } } } }
 
     private fun bajar(m: Catalogo.Modelo) {
         val datos = sistema<ConnectivityManager>().isActiveNetworkMetered
@@ -247,6 +306,33 @@ class AjustesActivity : Activity() {
     }
 
     private fun probar() { ServicioBark.actual?.anunciar("Hola, soy Bark. Así sueno en tu teléfono.") ?: aviso("Enciéndeme primero en la pantalla principal.") }
+
+    // ------------------------------------------------------------ lo que le enseñaste
+    private fun ensenado() = Hud.panel(this, "Lo que me enseñaste").apply {
+        agregar(Hud.texto(context, "Tus propias órdenes. Di «cuando te diga modo estudio, activa no molestar y pon lofi», o agrégalas aquí. Lo que borra o manda algo me lo sigues confirmando.", 14f, Hud.SUAVE))
+        for (e in Memoria(context).use { it.ensenadas() }) {
+            agregar(Hud.texto(context, "«${e.frase}»", 16f, Hud.ACENTO), 14); agregar(Hud.texto(context, e.pasos.joinToString("\n") { "·  $it" }, 14f, Hud.SUAVE), 2)
+            agregar(Hud.fila(context).apply {
+                addView(Hud.boton(context, "Cambiar") { editarEnsenada(e) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+                addView(Hud.boton(context, "Borrar", Hud.ROSA) { preguntar("¿Olvido lo que hago con «${e.frase}»?") { Memoria(context).use { it.olvidarEnsenada(e.id) }; armar() } })
+            }, 6, WRAP_CONTENT)
+        }
+        agregar(Hud.boton(context, "Enseñarme algo") { editarEnsenada(null) }, 14, WRAP_CONTENT)
+    }
+
+    private fun editarEnsenada(e: Memoria.Ensenada?) {
+        var frase = e?.frase.orEmpty(); var pasos = e?.pasos?.joinToString("\n").orEmpty()
+        val c = Hud.columna(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0); agregar(Hud.texto(context, "Cuando yo diga", 14f, Hud.SUAVE)); agregar(campo(frase, "modo estudio", 0) { frase = it }, 4)
+            agregar(Hud.texto(context, "Haz esto, una orden por renglón", 14f, Hud.SUAVE), 12)
+            agregar(campo(pasos, "activa no molestar", InputType.TYPE_TEXT_FLAG_MULTI_LINE) { pasos = it }.apply { isSingleLine = false; minLines = 3; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }, 4)
+        }
+        val d = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Tu orden").setView(c).setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).show()
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val l = pasos.lines().map { it.trim() }.filter { it.isNotEmpty() }; val no = l.firstOrNull { mx.digipyme.bark.cerebro.Enrutador.interpretar(it).let { o -> o == null || o is mx.digipyme.bark.cerebro.Orden.Preguntar } }
+            when { frase.isBlank() || l.isEmpty() -> aviso("Falta la frase o lo que hago."); no != null -> aviso("No entiendo «$no». Escríbelo como me lo dirías."); else -> { Memoria(this).use { m -> e?.let { m.olvidarEnsenada(it.id) }; m.ensenar(frase.trim(), l) }; d.dismiss(); armar() } }
+        }
+    }
 
     // ------------------------------------------------------------ memoria
     private fun memoria() = Hud.panel(this, "Memoria").apply {

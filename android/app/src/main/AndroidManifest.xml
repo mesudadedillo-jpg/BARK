@@ -75,6 +75,11 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:screenOrientation="portrait" />
+        <activity
+            android:name="mx.digipyme.bark.ui.GuiaActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
 
         <service
             android:name="mx.digipyme.bark.servicio.ServicioBark"

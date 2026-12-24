@@ -111,6 +111,18 @@ Abre la carpeta `android/` en Android Studio y ejecuta `app`, o desde la termina
 
 Para el emulador agrega `--emulador` a `preparar.py` y `-Pemulador` a `gradlew`; `herramientas/probar_emulador.sh` corre la prueba de punta a punta. En el emulador no hay modelo de plática, porque llama.cpp solo publica la versión arm64.
 
+### Agregar una herramienta
+
+Cada función grande vive en su paquete y se registra con un `object` que implementa `cerebro/Modulos.kt › Modulo`, más una línea en `Modulos.TODOS`. Ahí declara:
+
+- `entender(t)`: qué frases son suyas. Se pregunta antes que las órdenes de siempre, así que debe ser estricto. Devuelve `Orden.Propia` (con `pide = true` si borra, manda o cambia algo) u `Orden.Preguntar` si falta un dato.
+- `ejemplos`: una frase por función. Las aprende la IA y sirven para «¿quisiste decir…?». Una prueba revisa que se entiendan.
+- `guias`: cómo se usa, con pasos y un botón para probar. Salen en «Guía» y con «¿cómo uso…?».
+- `frases`: lo que contesta siempre igual, para grabarlo con la voz de Bark.
+- `hacer(taller, orden)`: lo hace y dice lo que de verdad pasó. `taller.abrir(…)` abre pantallas, `taller.avisar(…)` avisa al terminar algo largo y `taller.ia` es la IA externa.
+
+La IA externa se usa con `IA(ctx).pedir(Pedido(texto, sistema, archivos), cancelacion) { parte -> }`, siempre fuera del hilo de la pantalla y revisando antes `IA(ctx).lista`. Los errores (`ErrorIA`) ya traen un mensaje en español que se puede mostrar. La clave nunca pasa por ahí. Para mandar a la persona a conectarla: `AjustesActivity` con el extra `ir = "ia"`.
+
 ### Cambiar lo que contesta
 
 Edita `app/src/main/assets/respuestas.txt` o `voz/Guion.kt`, corre las pruebas (dejan la lista en `app/build/guion.tsv`) y graba con `herramientas/voces/grabar.py`. Lo que no esté grabado igual se dice, solo que tarda más.
