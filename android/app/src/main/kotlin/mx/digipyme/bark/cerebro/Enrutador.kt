@@ -259,6 +259,9 @@ object Enrutador {
     }
 
     // ------------------------------------------------------------ música
+    /** «Échame la mano», «ponle ganas», «toca la puerta»: empiezan como quien pide una canción. */
+    private val NO_ES_CANCION = r("(?:me )?(?:echa(?:me|te|le)? (?:(?:la|una|tu) man(?:o|ita)|un (?:ojo|ojito|vistazo|grito|cable)|aguas|porras|ganas|la culpa|una siesta|mas ganas)|pon(?:me|te|le|gas|ga|er|erme)? (?:(?:mucha|muchas|mas|unas) )?(?:ganas|cuidado|a trabajar|a hacer|a pensar|las pilas|empeño|interes|en mi lugar|de acuerdo|la mesa|gasolina|una cita|fin a)|toca(?:me|s)? (?:la puerta|el timbre|madera|el tema|base|fondo)|escucha(?:r)? (?:esto|bien|lo que|mi problema|con atencion))(?: .*)?")
+
     private fun musica(t: String): Orden? {
         val cancion = "(?:cancion|musica|pista|rola|video|reproduccion|podcast)"
         return when {
@@ -270,6 +273,7 @@ object Enrutador {
                 r("^(?:busca(?:me)? (?:la |una )?(?:cancion|rola|musica)|pon|ponme|ponle|poner|ponerme|pongas|me pongas|ponga|reproduce|reproduceme|reproducir|reproduzcas|toca|toques|tocame|echame|echate|avientate|quiero (?:oir|escuchar)|escuchar|escucha) (?:(?:en spotify|spotify) (?=.))?(?:(?:la |una |esa )?(?:cancion|rola|canciones|rolas|musica)(?: de| llamada| que se llama)? |una de |algo de |lo nuevo de |lo mejor de |a (?=\\w{3})|el video de |un video de |de )?(.+?)(?: (?:en|por|de) (spotify|youtube|yutub|youtube music))?(?: y reproduce(?:la|lo)?| y ponla| y dale play)?$").find(t)?.let {
                     val que = it.groupValues[1]
                     if (que in setOf("spotify", "youtube music", "la app de spotify")) return Orden.Musica("reproducir")
+                    if (t.matches(NO_ES_CANCION) || que.split(' ').size > 14) return null
                     if (que.contains(r("\\b(?:alarma|temporizador|recordatorio|volumen|brillo|modo|pantalla|atencion|linterna|clima|noticias|chistes?|acertijos?|adivinanzas?|cuentos?|voz|trabalenguas|ejemplos?|captura)\\b")) || que in setOf("otro", "uno", "algo", "eso", "esto")) return null
                     val app = when { it.groupValues[2].isNotEmpty() -> it.groupValues[2].replace("yutub", "youtube"); t.contains("video") -> "youtube"; else -> "" }
                     Orden.PonerMusica(que, app)
