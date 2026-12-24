@@ -1,0 +1,123 @@
+package mx.digipyme.bark
+
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import mx.digipyme.bark.documentos.Archivero
+import mx.digipyme.bark.documentos.Compartido
+import mx.digipyme.bark.documentos.DocumentosActivity
+import mx.digipyme.bark.documentos.Mesa
+import org.json.JSONObject
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Los documentos en el teléfono: abrir desde otra app, editar, ver impreso, guardar una copia y volver a abrirla. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class PruebaDocumentos : ConBark() {
+    private val fallas = ArrayList<String>()
+    private fun paso(n: String, f: () -> Unit) { val t = SystemClock.uptimeMillis(); try { f(); Log.i("BarkPrueba", "bien: $n (${SystemClock.uptimeMillis() - t} ms)") } catch (e: Throwable) { fallas += "$n: ${e.message?.take(600)}"; Log.e("BarkPrueba", "FALLA $n: ${e.message?.take(1500)}"); runCatching { foto("falla_${n.replace(Regex("[^a-z0-9]+"), "_").take(40)}") } } }
+    private fun fin() { assertTrue("\n" + fallas.joinToString("\n"), fallas.isEmpty()) }
+
+    private fun pantalla(): DocumentosActivity? { var a: DocumentosActivity? = null; ins.runOnMainSync { a = Stage.values().filter { it != Stage.DESTROYED }.flatMap { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it) }.filterIsInstance<DocumentosActivity>().lastOrNull() }; return a }
+    private var cuenta = 0
+    /** Corre código en la página y espera su resultado. `app` es la aplicación; `esp(ms)` espera; `q(s)` busca un elemento; `ok(x, m)` comprueba. */
+    private fun js(codigo: String, ms: Long = 40_000): String {
+        val n = "r${++cuenta}"; val a = pantalla() ?: throw AssertionError("no hay pantalla")
+        val c = "(async()=>{const {app}=await import('$ORIGEN/js/app.js');const esp=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s),ok=(x,m)=>{if(!x)throw new Error(m||'no se cumple')},hasta=async(f,m,t=15000)=>{const i=Date.now();for(;;){const v=await f();if(v)return v;if(Date.now()-i>t)throw new Error('esperando '+m+' | aviso: '+(q('#tostada')?.textContent||'')+' | '+(q('#cajon')?.textContent||'').slice(0,160));await esp(60)}},boton=t=>{const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&(b.textContent.trim()===t||b.getAttribute('aria-label')===t)).at(-1)||[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.textContent.includes(t)).at(-1);if(!b)throw new Error('no hay botón '+t);b.click()};$codigo})().then(v=>{window.$n=JSON.stringify({v:v===undefined?null:v})},e=>{window.$n=JSON.stringify({e:String(e?.stack||e)})})"
+        ins.runOnMainSync { a.web!!.evaluateJavascript(c, null) }
+        val t = SystemClock.uptimeMillis(); while (true) {
+            var r: String? = null; val l = java.util.concurrent.CountDownLatch(1); ins.runOnMainSync { a.web?.evaluateJavascript("window.$n") { r = it; l.countDown() } ?: l.countDown() }; l.await(20, java.util.concurrent.TimeUnit.SECONDS)
+            if (r != null && r != "null") { val o = JSONObject(org.json.JSONTokener(r).nextValue() as String); if (o.has("e")) throw AssertionError(o.getString("e")); return o.opt("v").toString() }
+            if (SystemClock.uptimeMillis() - t > ms) throw AssertionError("tardó más de $ms ms: ${codigo.take(120)}"); SystemClock.sleep(80)
+        }
+    }
+    private fun prestar(n: String): Uri { val (f, u) = Compartido.nuevo(ctx, n); ins.context.assets.open("documentos/$n").use { e -> f.outputStream().use { e.copyTo(it) } }; return u }
+    private fun mime(n: String) = Archivero.MIMES.entries.firstOrNull { it.value == n.substringAfterLast('.') }?.key ?: "text/plain"
+    /** Como si otra app dijera «Abrir con Bark». */
+    private fun abrir(n: String, espera: Boolean = true, extra: Intent.() -> Unit = {}) {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(prestar(n), mime(n)).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION).apply(extra))
+        esperar(20_000, "la pantalla de documentos") { pantalla()?.lista == true }
+        if (espera) js("await hasta(()=>app.doc&&app.doc.nombre.startsWith('${n.substringBeforeLast('.')}')&&q('#espera').hidden,'abrir $n',30000);app.sucio=false;await esp(400)", 60_000)
+    }
+    private fun inicio(quien: String = "inicio") { pantalla()?.let { js("app.sucio=false;app.vista=null&&0;return 1") }; ctx.startActivity(Intent(ctx, DocumentosActivity::class.java).putExtra("ver", quien).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); esperar(20_000, "la pantalla de documentos") { pantalla()?.lista == true }; SystemClock.sleep(900) }
+    private fun sinCambios() { js("app.sucio=false;const c=q('#cajon');return 1") }
+
+    @Test fun a_abrirCon() {
+        for ((m, e) in Archivero.MIMES) if (e in listOf("pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "odt", "ods", "odp", "rtf", "txt", "csv", "md", "html", "json")) paso("abrir con $m") {
+            val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://alguien/1"), m); assertTrue("no sale", ctx.packageManager.queryIntentActivities(i, 0).any { it.activityInfo.packageName == ctx.packageName })
+        }
+        paso("inicio") { inicio(); js("await hasta(()=>q('.tarjetas'),'inicio')"); foto("30_inicio") }
+        for (n in listOf("base.docx", "base.pptx", "base.xlsx", "ocho.pdf", "base.doc", "base.odt", "base.rtf", "base.xls", "base.ods", "base.ppt", "base.odp", "notas.txt", "viejo.txt", "datos.csv", "leeme.md", "grande.docx", "grande.pdf")) paso("abrir $n") { val t = SystemClock.uptimeMillis(); abrir(n); Log.i("BarkPrueba", "$n en ${SystemClock.uptimeMillis() - t} ms: ${js("return [app.doc.ext,app.vista.tipo,(await app.vista.texto()).length,q('#aviso').textContent.slice(0,120)]")}"); foto("31_${n.replace('.', '_')}") }
+        for (n in listOf("roto.docx", "roto.pdf", "falso.docx")) paso("dañado $n") { inicio(); abrir(n, false); Log.i("BarkPrueba", "$n: ${js("await hasta(()=>q('#espera').hidden&&(q('.vacio')||app.doc),'respuesta');await esp(300);return [app.doc?.nombre||'',q('#vista').textContent.slice(0,200),q('#aviso').textContent]")}"); foto("32_${n.replace('.', '_')}") }
+        fin()
+    }
+
+    @Test fun b_word() {
+        paso("word abre") { abrir("base.docx") }
+        paso("word escribir") { js("const p=[...document.querySelectorAll('.cuerpo .p')].find(x=>x.textContent.startsWith('Este es un'));p.closest('[contenteditable]').focus();const s=getSelection(),r=document.createRange();r.selectNodeContents(p);r.collapse(true);s.removeAllRanges();s.addRange(r);document.execCommand('insertText',false,'NUEVO ');await esp(300);ok(p.textContent.startsWith('NUEVO Este'),p.textContent.slice(0,50));ok(app.sucio,'sin marcar cambio')"); foto("33_word_teclado") }
+        paso("word formato") { js("const p=[...document.querySelectorAll('.cuerpo .p')].find(x=>x.textContent.startsWith('NUEVO'));const s=getSelection(),r=document.createRange();r.setStart(p.querySelector('[data-r]').firstChild,0);r.setEnd(p.querySelector('[data-r]').firstChild,5);s.removeAllRanges();s.addRange(r);await esp(150);app.vista.r.tamano(24);app.vista.r.formato({color:'C62828'});app.vista.r.alternar('b');await esp(200);const e=app.vista.r.estado();ok(e.sz==24&&e.b,JSON.stringify(e))"); foto("34_word_formato"); for (b in listOf("color", "font", "jc", "tam", "estilo")) { js("document.activeElement;const b=q('#barra .hb[data-id=\"$b\"]')||q('.tam');b.click();await esp(150)"); foto("35_panel_$b") } }
+        paso("word tabla e imagen") { js("app.vista.r.anotar();const {imagenLista}=await import('$ORIGEN/js/imagenes.js');ok(app.vista.cursor(),'sin cursor');app.vista.d.tablaNueva(app.vista.r,2,3);await esp(200);return app.vista.cont.querySelectorAll('table').length") }
+        paso("word impreso") { js("document.activeElement.blur();await app.modo('hojas');await hasta(()=>document.querySelectorAll('#vista .hoja').length>1,'hojas');await esp(800)"); Log.i("BarkPrueba", "hojas: ${js("return document.querySelectorAll('#vista .hoja').length")}"); foto("36_word_impreso") }
+        paso("word a pdf") { Log.i("BarkPrueba", "pdf del word: " + js("const b=await app.bytesPara('pdf');const {abrirPdf}=await import('$ORIGEN/js/v_pdf.js');const p=await abrirPdf(b);const v=(await p.pagina(0)).getViewport({scale:1});return [b.length,p.n,document.querySelectorAll('#vista .hoja').length,v.width,v.height,(await p.texto(0)).slice(0,200)]", 60_000)); js("const b=await app.bytesPara('pdf');await app.abrir({bytes:b,ext:'pdf',nombre:'impreso.pdf',nuevo:true});await esp(900)", 60_000); foto("37_word_en_pdf"); sinCambios() }
+        paso("word guardar copia y volver a abrir") { abrir("base.docx"); js("app.vista.reemplazar('Introducción','INTRO NUEVA');app.toco();const r=await app.guardar({modo:'copia'});ok(r&&r.uri,'no guardó');await esp(300)"); foto("38_guardado"); Log.i("BarkPrueba", js("const u=app.doc.copia,{pedirA}=await import('$ORIGEN/js/puente.js');await app.abrir(await pedirA('reciente',{uri:u}));const t=await app.vista.texto();ok(t.includes('INTRO NUEVA')&&!t.includes('Introducción'),'no está el cambio');return app.doc")) }
+        paso("word menús") { js("app.mas();await esp(300)"); foto("39_menu_mas"); js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();app.preguntaOrden();await esp(400)"); foto("39_pidemelo"); js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();app.vista.buscar();await esp(200);const i=q('.buscador input');i.value='texto';i.dispatchEvent(new Event('input'));await esp(200)"); foto("39_buscar"); sinCambios() }
+        fin()
+    }
+
+    @Test fun c_pdf() {
+        paso("pdf abre") { abrir("ocho.pdf"); foto("40_pdf") }
+        paso("la 6 a la 5") { js("await app.pideme('cambia la página 6 a la posición 5');await hasta(()=>app.m==='paginas','páginas');const t=[];for(let i=0;i<app.vista.p.n;i++)t.push(/número (\\d+)/.exec(await app.vista.p.texto(i))?.[1]);ok(t.join()==='1,2,3,4,6,5,7,8',t.join())"); foto("41_pdf_orden") }
+        paso("más órdenes de páginas") { Log.i("BarkPrueba", js("for(const o of ['elimina la página 3','gira la página 2','duplica la página 1','pon la última al principio','agrega una hoja en blanco al final','numera las páginas','pon marca de agua que diga BORRADOR'])await app.pideme(o);const t=[];for(let i=0;i<app.vista.p.n;i++)t.push(/número (\\d+)/.exec(await app.vista.p.texto(i))?.[1]||'-');return t.join()", 90_000)); js("await esp(700)"); foto("42_pdf_varias") }
+        paso("pdf deshacer") { Log.i("BarkPrueba", js("for(let i=0;i<7;i++)await app.pideme('deshaz');const t=[];for(let i=0;i<app.vista.p.n;i++)t.push(/número (\\d+)/.exec(await app.vista.p.texto(i))?.[1]||'-');ok(t.join()==='1,2,3,4,6,5,7,8',t.join());return t.join()", 60_000)) }
+        paso("pdf corregir palabra") { js("await app.modo('editar');await app.pideme('cambia la palabra pingüino por colibrí');await hasta(async()=>(await app.vista.p.texto(0)).includes('colibrí'),'cambio');ok(!(await app.vista.p.texto(0)).includes('pingüino'),'queda el viejo');await esp(900)", 60_000); foto("43_pdf_corregido") }
+        paso("pdf renglón") { js("app.vista.usar('renglon');await esp(700)"); foto("44_pdf_renglones"); js("const r=(await app.vista.p.renglones(0))[0];app.vista.corregir(0,r);await esp(500)"); foto("45_pdf_corregir"); js("q('#cajon textarea').value='Portada corregida: ñandú';q('#cajon textarea').dispatchEvent(new Event('input'));boton('Cambiar');await hasta(async()=>(await app.vista.p.texto(0)).includes('ñandú'),'renglón');await esp(900)"); foto("46_pdf_renglon_listo") }
+        paso("pdf contraseña") { Log.i("BarkPrueba", js("await app.pideme('ponle contraseña bark123');await esp(300);const b=await app.vista.bytes();const {abrirPdf}=await import('$ORIGEN/js/v_pdf.js');let m='';try{await abrirPdf(b)}catch(e){m=e.clave?'pide clave':String(e)}ok(m==='pide clave',m||'abrió sin clave');const p=await abrirPdf(b,'bark123');return [p.n,m]", 60_000)) }
+        paso("pdf comprimir") { sinCambios(); abrir("tres.pdf"); Log.i("BarkPrueba", "comprimir: " + js("const a=(await app.vista.bytes()).length;await app.pideme('comprime el pdf');await esp(1500);const b=(await app.vista.bytes()).length;return [a,b,q('#tostada').textContent]", 90_000)); foto("47_pdf_comprimido"); sinCambios() }
+        paso("pdf formulario") { abrir("formulario.pdf"); js("app.vista.formulario();await hasta(()=>q('#cajon form'),'campos')"); foto("48_formulario"); js("const f=q('#cajon form');const i=f.querySelector('input[type=text]');i.value='José Ñúñez';i.oninput?.();const c=f.querySelector('input[type=checkbox]');c.checked=true;c.onchange();boton('Llenar');await esp(2500);const l=await app.vista.p.campos();ok(l.some(x=>x.v==='José Ñúñez'),JSON.stringify(l))", 60_000); foto("49_formulario_lleno"); sinCambios() }
+        paso("pdf a word") { abrir("tres.pdf"); Log.i("BarkPrueba", js("const b=await app.bytesPara('docx');await app.abrir({bytes:b,ext:'docx',nombre:'de pdf.docx',nuevo:true});const t=await app.vista.texto();ok(t.includes('Página número 2')&&t.includes('pingüino'),t.slice(0,200));return t.length", 60_000)); foto("50_pdf_a_word"); sinCambios() }
+        paso("pdf grande") { abrir("grande.pdf"); Log.i("BarkPrueba", js("const t0=performance.now();await app.pideme('mueve la página 250 a la posición 2');const t=performance.now()-t0;ok((await app.vista.p.texto(1)).includes('número 250'),'no se movió');return Math.round(t)+' ms'", 90_000)); foto("51_pdf_grande"); sinCambios() }
+        fin()
+    }
+
+    @Test fun d_presentacion() {
+        paso("ppt abre") { abrir("base.pptx"); foto("60_ppt") }
+        paso("ppt editar texto") { js("const f=q('.mesa [contenteditable]')||q('.mesa .fig');const v=app.vista;const t=[...v.zona.querySelectorAll('.p')].find(x=>x.textContent.trim());t.closest('[data-fig],.fig')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return v.zona.innerHTML.slice(0,900)").also { Log.i("BarkPrueba", it.take(900)) } }
+        paso("ppt órdenes") { Log.i("BarkPrueba", js("const n=app.vista.p.dias.length;await app.pideme('duplica la diapositiva 1');await app.pideme('mueve la diapositiva 1 a la 2');await app.pideme('agrega una diapositiva');await esp(500);return [n,app.vista.p.dias.length]")); foto("61_ppt_orden") }
+        paso("ppt presentar") { js("await app.modo('editar');app.vista.presentar();await esp(2500)"); foto("62_ppt_presentar"); js("app.vista.salir?app.vista.salir():app.atras();await esp(1800)"); foto("63_ppt_regreso") }
+        paso("ppt a pdf") { Log.i("BarkPrueba", js("const b=await app.bytesPara('pdf');const {abrirPdf}=await import('$ORIGEN/js/v_pdf.js');const p=await abrirPdf(b);const v=(await p.pagina(0)).getViewport({scale:1});const n=app.vista.p.dias.length;await app.abrir({bytes:b,ext:'pdf',nombre:'dias.pdf',nuevo:true});await esp(900);return [p.n,n,v.width,v.height]", 60_000)); foto("64_ppt_pdf"); sinCambios() }
+        fin()
+    }
+
+    @Test fun e_excel() {
+        paso("excel abre") { abrir("base.xlsx"); foto("70_excel") }
+        paso("excel órdenes") { Log.i("BarkPrueba", js("await app.pideme('pon 250 en B3');await esp(200);const t1=q('#tostada').textContent;await app.pideme('qué hay en B3');await esp(200);const t2=q('#tostada').textContent;await app.pideme('suma la columna B');await esp(300);return [t1,t2,q('#tostada').textContent]")); foto("71_excel_ordenes") }
+        paso("excel impreso") { js("await app.modo('hojas');await hasta(()=>q('#vista .hoja'),'hojas');await esp(600)"); foto("72_excel_impreso"); sinCambios() }
+        paso("csv a excel") { abrir("datos.csv"); foto("73_csv"); Log.i("BarkPrueba", js("const b=await app.bytesPara('xlsx');await app.abrir({bytes:b,ext:'xlsx',nombre:'d.xlsx',nuevo:true});return await app.vista.texto()")); sinCambios() }
+        fin()
+    }
+
+    @Test fun f_crearYEscanear() {
+        paso("crear") { inicio("inicio"); js("window.deAndroid('crear',{tema:'los volcanes',formato:'pptx'});await hasta(()=>q('.muestras'),'crear')"); foto("80_crear"); js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();window.deAndroid('plantillas',{tema:'Mi reporte'});await esp(800)"); foto("81_plantillas") }
+        for (f in listOf("docx" to "reporte", "pptx" to "propuesta", "xlsx" to "cotizacion")) paso("plantilla ${f.second}") { js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();const {hacer}=await import('$ORIGEN/js/crear.js');await hacer(app,'plantilla','Energía solar en México',{clave:'${f.second}',formato:'${f.first}',estilo:'oceano'});await esp(700)"); foto("82_${f.second}"); sinCambios() }
+        paso("wikipedia") { val r = runCatching { js("const {hacer}=await import('$ORIGEN/js/crear.js');const b=await hacer(app,'wiki','Volcán',{formato:'pptx',estilo:'coral',largo:'corto'});await esp(1200);return b?app.vista.p.dias.length:q('#tostada').textContent", 60_000) }; Log.i("BarkPrueba", "wikipedia: $r"); foto("83_wikipedia"); sinCambios() }
+        paso("escanear") { val u = prestar("hoja_torcida.jpg"); ctx.startActivity(Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)); js("await hasta(()=>app.esc,'escáner',30000);await esp(2500)", 45_000); foto("84_escaner") }
+        paso("escanear: texto") { Log.i("BarkPrueba", "escáner: " + js("return [Object.keys(app.esc),[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim()||b.getAttribute('aria-label'))]")) }
+        fin()
+    }
+
+    @Test fun g_porVoz() {
+        paso("orden sin documento") { inicio(); prender(); Log.i("BarkPrueba", pedir("abre mis documentos")) }
+        paso("orden con documento") { abrir("ocho.pdf"); esperar(5000, "documento a la vista") { Mesa.visible && Mesa.conDocumento }; Log.i("BarkPrueba", pedir("elimina la página 3")); js("await hasta(()=>app.vista.p.n===7,'borrar',20000);await esp(2500);return app.doc.copia").also { Log.i("BarkPrueba", "copia: $it"); assertTrue("no guardó la copia", it != "null") }; foto("90_por_voz") }
+        paso("atrás") { js("app.sucio=false;return 1"); ins.runOnMainSync { pantalla()!!.window.decorView.playSoundEffect(android.view.SoundEffectConstants.CLICK) }; shell("input keyevent 4"); SystemClock.sleep(1500); foto("91_atras") }
+        mx.digipyme.bark.servicio.ServicioBark.apagar(ctx); fin()
+    }
+    private companion object { const val ORIGEN = DocumentosActivity.ORIGEN }
+}

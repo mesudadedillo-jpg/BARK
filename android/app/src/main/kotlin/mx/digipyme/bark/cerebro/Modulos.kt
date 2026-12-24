@@ -17,7 +17,7 @@ object Modulos {
         mx.digipyme.bark.limpieza.OrdenesLimpieza,
         mx.digipyme.bark.musica.OrdenesMusica,
         mx.digipyme.bark.conectores.OrdenesConectores,
-        // mx.digipyme.bark.documentos.OrdenesDocumentos,
+        mx.digipyme.bark.documentos.OrdenesDocumentos,
         // mx.digipyme.bark.medios.OrdenesMedios,
     )
 

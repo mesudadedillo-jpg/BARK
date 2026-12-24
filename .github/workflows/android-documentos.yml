@@ -1,0 +1,59 @@
+name: Documentos en Android
+
+on:
+  push:
+    branches: [android-documentos]
+    paths: ["android/**", ".github/workflows/android-documentos.yml"]
+
+permissions: { contents: read }
+concurrency: { group: documentos, cancel-in-progress: true }
+
+jobs:
+  revisar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: android/.descargas, key: "bark-modelos-${{ hashFiles('android/herramientas/preparar.py') }}" }
+      - run: python3 herramientas/preparar.py
+      - run: ./gradlew --no-daemon --continue :app:testDebugUnitTest :app:lintDebug
+      - if: failure()
+        run: cat app/build/reports/lint-results-debug.txt | head -150 || true
+
+  emulador:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ["a_abrirCon", "b_word d_presentacion", "c_pdf", "e_excel f_crearYEscanear g_porVoz"]
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: android/.descargas, key: "bark-modelos-${{ hashFiles('android/herramientas/preparar.py') }}" }
+      - run: python3 herramientas/preparar.py --emulador
+      - run: ./gradlew --no-daemon -Pemulador :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: bash herramientas/probar_documentos.sh ${{ matrix.parte }}
+      - name: Pantallas reducidas en el registro
+        if: always()
+        run: for f in fotos/*.jpg; do [ -f "$f" ] && echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done; true

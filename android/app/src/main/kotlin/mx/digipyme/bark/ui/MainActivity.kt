@@ -78,6 +78,7 @@ class MainActivity : Activity(), Centro.Oyente {
             addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             sonido = Hud.boton(context, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(context, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
             addView(sonido, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+            addView(Hud.boton(context, "Archivos") { startActivity(Intent(context, mx.digipyme.bark.documentos.DocumentosActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Guía") { startActivity(Intent(context, GuiaActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
