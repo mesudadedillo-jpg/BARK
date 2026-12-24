@@ -20,6 +20,7 @@ import { Lector } from './lector.js';
 import { estudiar } from './estudio.js';
 import { portadas, guardarEditado } from './portadas.js';
 import { versiones } from './versiones.js';
+import './bordes.js';
 const MIME = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', docm: 'application/vnd.ms-word.document.macroEnabled.12', dotx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.template', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppsx: 'application/vnd.openxmlformats-officedocument.presentationml.slideshow', pptm: 'application/vnd.ms-powerpoint.presentation.macroEnabled.12', csv: 'text/csv', tsv: 'text/tab-separated-values', html: 'text/html', md: 'text/markdown', json: 'application/json', xml: 'text/xml' };
 const VIEJOS = /^(doc|dot|xls|xlt|ppt|pps|pot|rtf|odt|ott|ods|ots|odp|otp)$/, NOMBRE = { docx: 'Word', docm: 'Word', dotx: 'Word', pptx: 'PowerPoint', ppsx: 'PowerPoint', pptm: 'PowerPoint', xlsx: 'Excel', xlsm: 'Excel', pdf: 'PDF', csv: 'CSV' };
 /** De qué tipo es de verdad, por su contenido y no solo por su nombre. */

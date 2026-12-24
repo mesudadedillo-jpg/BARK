@@ -29,6 +29,8 @@ export function llenar(b, valores) {
     if (v.every(s => !s) && !todos(p, 'drawing').length && !todos(p, 'pict').length && !ruta(p, 'pPr', 'sectPr') && hijos(p.parentNode, 'p').length > 1) { const nx = p.nextElementSibling; p.remove(); hueco(p, nx); continue; }
     for (let i = l.length - 1; i >= 0; i--) { const t = letras(p), largo = v[i].length; let n = 0; for (const x of t) { const r = x.parentNode, sz = ruta(r, 'rPr', 'sz'); if (n + x.textContent.length > l[i].index && n <= l[i].index && sz && +at(sz, 'val') >= 56 && largo > 26) { const k = Math.max(.5, Math.sqrt(26 / largo)); for (const q of [sz, ruta(r, 'rPr', 'szCs')]) if (q) val(q, 'val', String(Math.round(+at(q, 'val') * k))); } n += x.textContent.length; } cambia(p, l[i].index, l[i].index + l[i][0].length, v[i]); }
   }
+  // Una portada no lleva número de hoja.
+  for (const t of ['headerReference', 'footerReference']) for (const x of todos(d.cuerpo, t)) x.remove();
   return cerrar(d);
 }
 /** Al quitar un renglón vacío, su espacio pasa al siguiente para que el diseño no se suba. */
