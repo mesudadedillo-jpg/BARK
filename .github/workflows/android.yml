@@ -35,7 +35,11 @@ jobs:
       - if: failure()
         run: cat app/build/reports/lint-results-debug.txt || true
 
+  # Dos emuladores a la vez, para que acabe antes. Entre los dos corren todas las pruebas.
   emulador:
+    strategy:
+      fail-fast: false
+      matrix: { grupo: [general, documentos] }
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     defaults: { run: { working-directory: android } }
@@ -61,10 +65,10 @@ jobs:
           disk-size: 8G
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: android
-          script: bash herramientas/probar_emulador.sh
+          script: bash herramientas/probar_emulador.sh ${{ matrix.grupo }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: pantallas, path: android/fotos, if-no-files-found: ignore }
+        with: { name: "pantallas-${{ matrix.grupo }}", path: android/fotos, if-no-files-found: ignore }
       - name: Pantallas reducidas en el registro
         if: always()
         run: for f in fotos/*.jpg; do [ -f "$f" ] && echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done; true
