@@ -50,6 +50,8 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Comunicación | deja listos llamadas y WhatsApp; **tú tocas llamar o enviar** 🔒 |
 | Apagarse | «deja de escucharme», «apágate», «duérmete una hora» |
 | Plática larga | con un modelo que se baja una vez desde Ajustes, o con una IA externa si la conectas 🌐 |
+| Acelerar | «por qué está lento mi teléfono», «optimiza mi teléfono», «qué apps no uso» ⚙️: dice qué lo frena, arregla lo que puede y abre la pantalla de lo demás |
+| Con voz o por escrito | «desactiva la voz», «contéstame por escrito», «activa la voz»: sigue escuchando igual |
 | Limpiar | «limpia mi teléfono», «busca archivos repetidos», «qué archivos pesan más»: se ven, se eligen, se confirman 🔒 y van a la papelera de Android |
 | Revisar apps | «revisa si tengo virus»: señala apps con permisos fuertes o de fuera de una tienda, con el motivo. No es un antivirus |
 | Varias a la vez | «prende la linterna y sube el volumen» |
@@ -70,11 +72,32 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | No molestar | silencio total | Nada |
 | Modificar ajustes del sistema | brillo | Nada |
 | Calendario | leer y agendar | Tus eventos. Sin él, «agenda…» abre tu calendario con todo escrito |
+| Acceso al uso | «qué apps no uso» | Qué apps abres y cuándo, y cuánto pesa cada una. No sale del teléfono |
 | Contactos | llamar y escribir por nombre | Nombres y números, solo al buscar uno |
 | Fotos, videos y audios | Limpiar | Nombre, tamaño, carpeta y miniatura. El contenido solo se lee para comparar repetidos, en el teléfono |
 | Acceso a todos los archivos | Limpiar también documentos, descargas e instaladores | Lo mismo, de esos archivos. Sin él, Limpiar solo ve fotos, videos y audios |
 
 «Pestañas» son las apps recientes: es a lo que casi todos les dicen así en un teléfono. Las de Chrome no se pueden cerrar desde otra app; si pides esas, Bark abre Chrome y dice dónde tocar.
+
+### Hacer que vaya más rápido
+
+`limpieza/Diagnostico.kt` lee lo que Android deja leer: espacio, memoria y memoria extendida, temperatura, ahorro de batería, días sin reiniciar, qué apps tienen accesibilidad, animaciones, fondo animado, apps que arrancan solas y, con «Acceso al uso», las que no abres y la caché. También hace siempre la misma cuenta y la compara con la mejor vez en ese teléfono. Sin IA.
+
+| Qué | Quién lo arregla |
+|---|---|
+| Memoria que ocupa Bark (el modelo de plática) | Bark lo suelta |
+| Poca memoria libre | Bark cierra las apps recientes, con accesibilidad ⚙️ |
+| Espacio, apps sin usar, caché | tú eliges; Bark enseña la lista y Android o Bark confirman |
+| Ahorro de batería, animaciones, apps que arrancan solas, fondo animado, accesibilidad, reinicio | tú; Bark abre la pantalla |
+| Calor | nadie: se le pasa al enfriarse |
+
+Después de optimizar mide otra vez y dice cuánta memoria libre había y cuánta hay. Si no cambió, lo dice.
+
+`limpieza/AvisoLimpieza.kt` revisa cada seis horas y avisa como mucho una vez por semana, de 10 a 21 h y solo si hay algo que atender. Se cambia o se apaga en la pantalla de Limpiar y en la misma notificación.
+
+### Frases parecidas
+
+Si ninguna orden reconoce la frase, `Modulo.quiza` busca palabras que apunten a una herramienta, con los errores típicos del dictado. Si además se habla del teléfono, se hace; si es una palabra suelta, Bark pregunta.
 
 ### Limpiar
 
