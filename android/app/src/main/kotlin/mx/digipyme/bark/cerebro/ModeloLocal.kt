@@ -76,7 +76,7 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
         cancelado = false
         abrir()
         reloj.removeCallbacks(soltar)
-        val cuerpo = JSONObject().put("stream", true).put("max_tokens", 220).put("temperature", 0.6).put("top_p", 0.9).put("repeat_penalty", 1.08)
+        val cuerpo = JSONObject().put("stream", true).put("max_tokens", 220).put("temperature", 0.3).put("top_p", 0.9).put("repeat_penalty", 1.02)
             .put("cache_prompt", true).put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
             .put("messages", JSONArray(mensajes.map { JSONObject().put("role", it.first).put("content", it.second) }))
         val c = URL("http://127.0.0.1:$puerto/v1/chat/completions").openConnection() as HttpURLConnection

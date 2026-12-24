@@ -37,7 +37,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
         /** Audio de una orden. [puntaje] es la seguridad del detector; null si se tocó el orbe o era una respuesta. */
         fun orden(audio: FloatArray, puntaje: Float?, huboVoz: Boolean)
         /** Dijeron «Bark»: hay que callarse si estaba hablando. */
-        fun despertar()
+        fun despertar(puntaje: Float)
         val hablando: Boolean
         val ignorarNombre: Boolean
     }
@@ -146,7 +146,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                         val exige = umbral + if (eventos.hablando) 1.5f else 0f
                         if (p >= exige && !(eventos.hablando && eventos.ignorarNombre)) {
                             reposo = 10
-                            eventos.despertar()
+                            eventos.despertar(p)
                             // Escalón 3: la orden, incluida la palabra «Bark» y lo que siga pegado a ella.
                             modo = Modo.ORDEN; orden.empezar(ultimos(HZ * 14 / 10), p, 6f); vad.reset(); enVad = 0
                             Centro.fijar(Estado.ESCUCHANDO)
@@ -177,8 +177,8 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
             val u = muestras.sorted()[min(1, muestras.size - 1)] - 0.7f
             return ((u - UMBRAL_ESTRICTO) / (UMBRAL_FACIL - UMBRAL_ESTRICTO) * 100).toInt().coerceIn(10, 100)
         }
-        const val UMBRAL_ESTRICTO = 4.5f
-        const val UMBRAL_FACIL = 0f
+        const val UMBRAL_ESTRICTO = 1.5f
+        const val UMBRAL_FACIL = -3.5f
     }
 }
 

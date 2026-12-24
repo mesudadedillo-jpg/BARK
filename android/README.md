@@ -7,11 +7,11 @@ Es una app nativa en Kotlin, sin librerías de interfaz. No es el programa de Wi
 
 ```
 micrófono ─► ¿hay sonido? ─► detector de «Bark» ─► dictado en español ─► enrutador ─► acción
-             (casi gratis)    (red de 306 KB)       (FastConformer)       └► modelo local ─► voz
+             (casi gratis)    (dos redes, 0.6 MB)   (FastConformer)       └► modelo local ─► voz
 ```
 
 1. **En silencio** solo mide el volumen.
-2. **Si hay sonido**, una red muy chica busca la palabra «Bark» en el último segundo. Se entrenó para este proyecto solo con voces sintéticas (ver `herramientas/detector/`).
+2. **Si hay sonido**, dos redes muy chicas buscan la palabra «Bark» en el último segundo. Se entrenaron para este proyecto solo con voces sintéticas (ver `herramientas/detector/`).
 3. **Después de «Bark»** graba la orden en memoria, la transcribe y la descarta. Si el detector dudó y el dictado tampoco oyó «Bark», no hace nada.
 
 Nunca escribe audio en disco. Mientras escucha hay una notificación fija con **Apagar** y **Pausar 1 hora**, y un botón para los ajustes rápidos.
@@ -35,7 +35,7 @@ Nunca escribe audio en disco. Mientras escucha hay una notificación fija con **
 
 | Parte | Modelo | Tamaño | Licencia |
 |---|---|---|---|
-| Palabra «Bark» | propio | 0.3 MB | la de este repositorio |
+| Palabra «Bark» | propio | 0.6 MB | la de este repositorio |
 | Voz / silencio | Silero VAD | 0.6 MB | MIT |
 | Dictado | NVIDIA FastConformer CTC es, int8 | 132 MB | CC BY 4.0 |
 | Voz | Supertonic 3, int8 (voz M3, la misma de la PC) | 145 MB | OpenRAIL-M |

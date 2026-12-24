@@ -40,7 +40,7 @@ object Texto {
         return LLAMADO_CLARO.containsMatchIn(base) || PEGADO.containsMatchIn(base)
     }
 
-    /** Empieza con algo parecido a «Bark» («Var, ¿cuánta…»): por sí solo no basta, pero apoya lo que oyó el detector. */
+    /** Empieza con algo parecido a «Bark» («Var, ¿cuánta…»): no es claro, pero apoya lo que oyó el detector. */
     fun quizaLlamado(t: String): Boolean {
         val base = sinAcentos(t.trim().trimStart('¿', '¡', ' '))
         return LLAMADO.containsMatchIn(base) || OYE_MAL.containsMatchIn(base)

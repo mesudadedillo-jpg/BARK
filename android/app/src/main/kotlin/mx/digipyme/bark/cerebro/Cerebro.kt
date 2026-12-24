@@ -140,6 +140,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         if (!modelo.disponible) return Respuesta("Para platicar de eso necesito mi cerebro sin internet, y todavía no lo bajas. Está en Ajustes. ¿Quieres que lo busque en Google?", seguir = true).also { porConfirmar = Orden.Buscar(t, "google"); Centro.preguntar("¿Lo busco en Google?") }
         val mensajes = buildList {
             add("system" to sistema(t))
+            EJEMPLOS.forEach { add("user" to it.first); add("assistant" to it.second) }
             memoria.ultimosTurnos(6).forEach { add((if (it.first == "bark") "assistant" else "user") to it.second) }
             add("user" to t)
         }
@@ -220,6 +221,18 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
             "Si te piden una acción del teléfono, contesta ÚNICAMENTE la orden entre corchetes. Ejemplos: [abre spotify] [pon una alarma a las 7 de la mañana] " +
             "[pon un temporizador de 10 minutos] [recuérdame a las 5 sacar la ropa] [sube el volumen] [prende la linterna] [anota comprar leche] [busca noticias de hoy]. " +
             "Si solo platican, contesta normal, sin corchetes."
+
+        /** A un modelo chico le enseñan más unos ejemplos que las instrucciones. */
+        val EJEMPLOS = listOf(
+            "¿me despiertas mañana a las siete?" to "[pon una alarma a las 7 de la mañana]",
+            "ando medio aburrido" to "¿Te pongo música, o prefieres que platiquemos de algo?",
+            "no veo nada" to "[prende la linterna]",
+            "¿quién escribió Pedro Páramo?" to "Juan Rulfo, un escritor de Jalisco. Es su única novela larga y cambió la literatura mexicana.",
+            "se oye muy fuerte" to "[baja el volumen]",
+            "¿cómo quedó el América anoche?" to "Eso no lo sé, porque no tengo internet. Si quieres, lo busco en Google.",
+            "apúntame que hay que pagar la luz" to "[anota pagar la luz]",
+            "quiero oír algo de rock" to "[pon rock en spotify]",
+        )
 
         fun siONo(t: String): Boolean? {
             val x = Texto.plano(t)

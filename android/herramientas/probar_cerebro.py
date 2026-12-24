@@ -11,6 +11,7 @@ K = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src",
 leer = lambda n: open(os.path.join(K, n), encoding="utf-8").read()
 SISTEMA = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', re.search(r"const val PERSONALIDAD = (.*?)\n\n", leer("Cerebro.kt"), re.S)[1])).replace("\\n", "\n")
 SISTEMA += "\nLa persona se llama Joshua.\nLo que te ha pedido recordar: mi comida favorita son los tacos.\nHoy es jueves 24 de diciembre de 2026."
+EJEMPLOS = [m for a, b in re.findall(r'^            "(.*?)" to "(.*?)",$', leer("Cerebro.kt"), re.M) for m in ({"role": "user", "content": a}, {"role": "assistant", "content": b})]
 MODELOS = {m[0]: (m[1], m[2]) for m in re.findall(r'Modelo\("([^"]+)".*?"\$HF([^"]+)", "([0-9a-f]{64})"', leer("Catalogo.kt"), re.S)}
 PREGUNTAS = [
     ("plática", "hola, ¿cómo estás?"), ("plática", "cuéntame un chiste corto"), ("plática", "¿quién fue Benito Juárez?"),
@@ -47,8 +48,8 @@ def main():
                 if p.poll() is not None: sys.exit("El servidor no abrió:\n" + open("servidor.log").read()[-3000:])
             bien = 0
             for tipo, q in PREGUNTAS:
-                r = pedir("http://127.0.0.1:8099/v1/chat/completions", {"max_tokens": 220, "temperature": 0.6, "top_p": 0.9, "repeat_penalty": 1.08, "seed": 1, "cache_prompt": True,
-                    "chat_template_kwargs": {"enable_thinking": False}, "messages": [{"role": "system", "content": SISTEMA}, {"role": "user", "content": q}]})
+                r = pedir("http://127.0.0.1:8099/v1/chat/completions", {"max_tokens": 220, "temperature": 0.3, "top_p": 0.9, "repeat_penalty": 1.02, "seed": 1, "cache_prompt": True,
+                    "chat_template_kwargs": {"enable_thinking": False}, "messages": [{"role": "system", "content": SISTEMA}, *EJEMPLOS, {"role": "user", "content": q}]})
                 t = (r["choices"][0]["message"]["content"] or "").strip(); v = r["timings"]
                 ok = t.startswith("[") == (tipo == "orden"); bien += ok
                 print(f"{'  ' if ok else '✗ '}{q}\n     → {t!r}   ({v['prompt_n']} leídas a {v['prompt_per_second']:.0f}/s, {v['predicted_n']} escritas a {v['predicted_per_second']:.0f}/s)", flush=True)

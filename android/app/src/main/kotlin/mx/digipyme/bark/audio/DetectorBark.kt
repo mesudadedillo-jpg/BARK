@@ -12,8 +12,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Detector de la palabra «Bark»: una red muy pequeña (unos 77 mil pesos) entrenada con voces
- * sintéticas en español. Está escrita en Kotlin puro porque corre todo el tiempo: gasta mucho
+ * Detector de la palabra «Bark»: el promedio de dos redes muy pequeñas (77 mil pesos cada una)
+ * entrenadas con voces sintéticas en español; juntas se equivocan menos que cualquiera sola. Está escrito en Kotlin puro porque corre todo el tiempo: gasta mucho
  * menos que un reconocedor completo y no depende de ninguna librería.
  *
  * Recibe audio de 16 kHz en bloques de 100 ms y devuelve qué tan segura está de haber oído
@@ -23,9 +23,9 @@ class DetectorBark(entrada: InputStream) {
 
     private class Capa(val ancho: Int, val entra: Int, val sale: Int, val paso: Int, val pesos: FloatArray, val sesgo: FloatArray)
 
-    private val convoluciones: List<Capa>
-    private val densa1: Capa
-    private val densa2: Capa
+    private class Red(val convoluciones: List<Capa>, val densa1: Capa, val densa2: Capa)
+
+    private val redes: List<Red>
 
     init {
         val d = DataInputStream(entrada.buffered())
@@ -35,9 +35,7 @@ class DetectorBark(entrada: InputStream) {
             val ancho = d.readInt(); val entra = d.readInt(); val sale = d.readInt(); val paso = d.readInt()
             return Capa(ancho, entra, sale, paso, flotantes(ancho * entra * sale), flotantes(sale))
         }
-        convoluciones = List(3) { capa() }
-        densa1 = capa()
-        densa2 = capa()
+        redes = List(d.readInt()) { Red(List(3) { capa() }, capa(), capa()) }
         d.close()
     }
 
@@ -69,28 +67,35 @@ class DetectorBark(entrada: InputStream) {
             enResto -= inicio
         }
         if (trama < CONTEXTO) return SILENCIO
-        val ahora = red()
+        val ahora = puntuar()
         val suave = (ahora + anterior) / 2
         anterior = ahora
         return suave
     }
 
-    private fun red(): Float {
+    private fun puntuar(): Float {
         val bandas = RasgosMel.BANDAS
-        var x = FloatArray(CONTEXTO * bandas)
+        val x = FloatArray(CONTEXTO * bandas)
         val inicio = trama % CONTEXTO
         for (t in 0 until CONTEXTO) System.arraycopy(rasgos, ((inicio + t) % CONTEXTO) * bandas, x, t * bandas, bandas)
         // Se resta la media de la ventana: así da igual hablar de cerca o de lejos.
         val media = x.sum() / x.size
         for (k in x.indices) x[k] = (x[k] - media) / 4f
+        var suma = 0f
+        for (r in redes) suma += evaluar(r, x)
+        return suma / redes.size
+    }
+
+    private fun evaluar(red: Red, entrada: FloatArray): Float {
+        var x = entrada
         var largo = CONTEXTO
-        for (c in convoluciones) {
+        for (c in red.convoluciones) {
             val salida = (largo - c.ancho) / c.paso + 1
             x = convolucion(c, x, salida)
             largo = salida
         }
-        x = densa(densa1, x, true)
-        return densa(densa2, x, false)[0]
+        x = densa(red.densa1, x, true)
+        return densa(red.densa2, x, false)[0]
     }
 
     private fun convolucion(c: Capa, x: FloatArray, salida: Int): FloatArray {
@@ -125,7 +130,7 @@ class DetectorBark(entrada: InputStream) {
     }
 
     companion object {
-        const val MAGIA = 0x4241524B // «BARK»
+        const val MAGIA = 0x4241524C
         const val CONTEXTO = 98      // tramas de 10 ms: un segundo de audio
         const val BLOQUE = 1600      // 100 ms a 16 kHz
         const val SILENCIO = -9f
