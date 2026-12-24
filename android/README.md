@@ -39,9 +39,13 @@ Nunca escribe audio en disco. Mientras escucha hay una notificación fija con **
 | Voz / silencio | Silero VAD | 0.6 MB | MIT |
 | Dictado | NVIDIA FastConformer CTC es, int8 | 132 MB | CC BY 4.0 |
 | Voz | Supertonic 3, int8 (voz M3, la misma de la PC) | 145 MB | OpenRAIL-M |
-| Plática (opcional) | Qwen3.5 0.8B / 2B o Qwen3 1.7B, Q4_K_M | 0.5 a 1.3 GB | Apache 2.0 |
+| Plática (opcional) | Qwen3 1.7B (sugerido), Qwen3.5 0.8B o 2B, Q4_K_M | 0.5 a 1.3 GB | Apache 2.0 |
 
 Los tres primeros y la voz vienen dentro del APK. Corren con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) y el modelo de plática con [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) en un proceso aparte.
+
+### Qué esperar de la plática
+
+Un modelo que cabe en un teléfono es chico: sirve para charlar y explicar cosas sencillas, pero **inventa datos** (al probarlo se equivocó con Benito Juárez). Por eso las órdenes comunes no pasan por él, y cuando él deduce una acción, Bark dice qué entendió y pregunta antes de hacerla. `herramientas/probar_cerebro.py` compara los modelos con la misma personalidad de la app.
 
 ## Compilar
 

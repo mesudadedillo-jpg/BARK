@@ -16,12 +16,12 @@ object Catalogo {
 
     private const val HF = "https://huggingface.co"
     val TODOS = listOf(
-        Modelo("qwen3.5-0.8b", "Qwen3.5 0.8B · rápido", "Contesta antes, pero se equivoca más.",
-            "$HF/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf", "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", 533, 3),
-        Modelo("qwen3.5-2b", "Qwen3.5 2B · equilibrado", "El que mejor razona de los que caben bien en 8 GB.",
-            "$HF/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf", "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 1280, 6),
-        Modelo("qwen3-1.7b", "Qwen3 1.7B · el de la PC", "El mismo que Bark usa en computadoras de hasta 8 GB.",
+        Modelo("qwen3-1.7b", "Qwen3 1.7B · el mismo de la PC", "El que mejor salió en mis pruebas para un teléfono de 8 GB.",
             "$HF/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf", "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897", 1110, 5),
+        Modelo("qwen3.5-0.8b", "Qwen3.5 0.8B · ligero", "El doble de rápido, pero casi no razona. Solo si te falta espacio o memoria.",
+            "$HF/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf", "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", 533, 3),
+        Modelo("qwen3.5-2b", "Qwen3.5 2B · alternativa", "Explica con más detalle, pero confunde más las órdenes.",
+            "$HF/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf", "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 1280, 6),
     )
 
     fun ramGb(ctx: Context): Int {
@@ -29,7 +29,7 @@ object Catalogo {
         return Math.round(i.totalMem / 1e9 / 0.93).toInt() // el sistema reserva una parte; la RAM virtual no cuenta
     }
 
-    fun recomendado(ctx: Context): Modelo = ramGb(ctx).let { r -> if (r >= 6) TODOS[1] else TODOS[0] }
+    fun recomendado(ctx: Context): Modelo = ramGb(ctx).let { r -> porClave(if (r >= 5) "qwen3-1.7b" else "qwen3.5-0.8b")!! }
 
     fun carpeta(ctx: Context): File? = ctx.getExternalFilesDir("modelos")
     fun archivo(ctx: Context, m: Modelo) = File(carpeta(ctx), m.archivo)
