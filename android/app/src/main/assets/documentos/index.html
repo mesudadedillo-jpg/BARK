@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Bark: documentos</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header id="cab">
+  <button id="b-atras" class="ic" aria-label="Atrás"></button>
+  <div id="titulo"><b id="nombre">Documentos</b><span id="estado"></span></div>
+  <button id="b-des" class="ic" aria-label="Deshacer" hidden></button>
+  <button id="b-reh" class="ic" aria-label="Rehacer" hidden></button>
+  <button id="b-guardar" class="ic txt" hidden>Guardar</button>
+  <button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>
+</header>
+<nav id="modos" hidden></nav>
+<div id="aviso" role="status" hidden></div>
+<main id="vista"></main>
+<div id="pie"><div id="panel" hidden></div><div id="barra" hidden></div></div>
+<div id="velo" hidden></div>
+<section id="cajon" role="dialog" aria-modal="true" hidden></section>
+<div id="pantalla" hidden></div>
+<div id="espera" hidden><div class="giro"></div><p></p><button class="b2" hidden>Cancelar</button></div>
+<div id="tostada" role="status" aria-live="polite" hidden></div>
+<div id="impresion" aria-hidden="true"></div>
+<script src="lib/fflate.js"></script>
+<script type="module" src="js/compat.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

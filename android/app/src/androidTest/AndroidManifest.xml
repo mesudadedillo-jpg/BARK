@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un reproductor de mentiras dentro del APK de pruebas: así se ve qué le pide Bark a una app de música sin usar ninguna de verdad. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Tocadiscos">
+        <activity android:name="mx.digipyme.bark.falso.Tocadiscos" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <service android:name="mx.digipyme.bark.falso.TocadiscosServicio" android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

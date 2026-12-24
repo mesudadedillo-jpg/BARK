@@ -1,0 +1,131 @@
+name: Bark Android
+
+on:
+  push:
+    branches: [main, android-bark]
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: android/.descargas, key: "bark-modelos-${{ hashFiles('android/herramientas/preparar.py') }}" }
+      - run: python3 herramientas/preparar.py
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - name: Resumen del APK (permisos, componentes y contenido)
+        run: |
+          A=app/build/outputs/apk/debug/app-debug.apk; ls -la $A
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          $B/aapt2 dump badging $A; $B/aapt2 dump xmltree --file AndroidManifest.xml $A; $B/aapt2 dump resources $A
+          unzip -v $A | awk '{print $7, $8, $1}'
+          for d in $(unzip -Z1 $A '*.dex'); do unzip -p $A $d > /tmp/x.dex; $B/dexdump /tmp/x.dex | grep 'Class descriptor.*bark'; done | sort
+      - if: failure()
+        run: cat app/build/reports/lint-results-debug.txt || true
+
+  # Dos emuladores a la vez, para que acabe antes. Entre los dos corren todas las pruebas.
+  emulador:
+    strategy:
+      fail-fast: false
+      matrix: { grupo: [general, documentos] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults: { run: { working-directory: android } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - uses: actions/cache@v4
+        with: { path: android/.descargas, key: "bark-modelos-${{ hashFiles('android/herramientas/preparar.py') }}" }
+      - run: python3 herramientas/preparar.py --emulador
+      - run: ./gradlew --no-daemon -Pemulador :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: bash herramientas/probar_emulador.sh ${{ matrix.grupo }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pantallas-${{ matrix.grupo }}", path: android/fotos, if-no-files-found: ignore }
+      - name: Pantallas reducidas en el registro
+        if: always()
+        run: for f in fotos/*.jpg; do [ -f "$f" ] && echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done; true
+
+  # Los mismos tiempos en una versión anterior, para comparar. Corre si el commit dice [comparar].
+  comparar:
+    if: contains(github.event.head_commit.message, '[comparar]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults: { run: { working-directory: android } }
+    env: { ANTERIOR: e0ea31e6f00681ffae7807a8ff432fb45f577764 } # versión 0.1.0
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          mkdir /tmp/nueva; cp -r app/src/androidTest herramientas/probar_emulador.sh /tmp/nueva/
+          git checkout -q "$ANTERIOR"
+          cp /tmp/nueva/androidTest/assets/t_*.wav app/src/androidTest/assets/
+          rm app/src/androidTest/kotlin/mx/digipyme/bark/*.kt
+          cp /tmp/nueva/androidTest/kotlin/mx/digipyme/bark/PruebaTiempos.kt app/src/androidTest/kotlin/mx/digipyme/bark/
+          cp /tmp/nueva/probar_emulador.sh herramientas/
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - run: python3 herramientas/preparar.py --emulador
+      - run: ./gradlew --no-daemon -Pemulador :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: bash herramientas/probar_emulador.sh
+
+  # Compara los modelos de lenguaje con el mismo programa que va en el APK (arm64, con las bibliotecas de Android).
+  # Usa solo la variante armv8.0, la de los Snapdragon de gama media. Pesa varios GB: corre si el commit dice [cerebro].
+  cerebro:
+    if: contains(github.event.head_commit.message, '[cerebro]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { modelo: [qwen3.5-0.8b, qwen3.5-2b, qwen3-1.7b] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 android/herramientas/preparar.py
+      - run: |
+          cd android/app/src/main/jniLibs/arm64-v8a; chmod +x *.so
+          ls libggml-cpu-*.so | grep -v armv8.0_1 | xargs rm
+          docker pull -q termux/termux-docker:aarch64
+      - run: |
+          printf '%s\n' '#!/bin/sh' "exec docker run --rm --init --network host -v $PWD:$PWD -w $PWD --user 0 --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c 'export LD_LIBRARY_PATH=$PWD/android/app/src/main/jniLibs/arm64-v8a; exec \$LD_LIBRARY_PATH/libllama-server.so \"\$@\"' sh \"\$@\"" > servidor.sh
+          chmod +x servidor.sh
+          sudo chmod 777 .
+          python3 android/herramientas/probar_cerebro.py ./servidor.sh ${{ matrix.modelo }}
