@@ -1,6 +1,8 @@
 package mx.digipyme.bark.acciones
 
+import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -9,8 +11,11 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.BatteryManager
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.provider.AlarmClock
 import android.provider.MediaStore
@@ -18,7 +23,9 @@ import android.provider.Settings
 import android.view.KeyEvent
 import mx.digipyme.bark.sistema
 import mx.digipyme.bark.servicio.Avisos
+import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.servicio.BarkInteraccion
+import mx.digipyme.bark.servicio.BarkLimpiador
 import mx.digipyme.bark.texto.Texto
 import mx.digipyme.bark.ui.AjustesActivity
 import mx.digipyme.bark.ui.MainActivity
@@ -30,19 +37,23 @@ class Acciones(private val ctx: Context) {
     private val audio = ctx.sistema<AudioManager>()
 
     // ------------------------------------------------------------ abrir pantallas
-    /**
-     * Android no deja abrir pantallas a una app que está atrás, salvo que sea el asistente
-     * predeterminado. Si no se puede, se deja una notificación para abrirla con un toque.
-     */
+    /** Android no deja abrir pantallas a una app que está atrás, salvo con uno de estos permisos. */
+    private fun puedeAbrir() = MainActivity.visible || AjustesActivity.visible || BarkInteraccion.esAsistente(ctx) || BarkBotones.actual != null || Settings.canDrawOverlays(ctx)
+
+    /** Si no se puede abrir, se deja una notificación para hacerlo con un toque. */
     private fun abrir(i: Intent, que: String, listo: String): String {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val bloqueado = ctx.sistema<KeyguardManager>().isKeyguardLocked
-        if (!MainActivity.visible && !BarkInteraccion.esAsistente(ctx)) {
+        if (!puedeAbrir()) {
             Avisos.tocarParaAbrir(ctx, que, PendingIntent.getActivity(ctx, que.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            return "Android no me deja abrirlo desde atrás. Te dejé una notificación para abrir $que. Si me pones como asistente predeterminado, lo abro directo."
+            return "Android no me dejó abrirlo desde atrás. Te dejé una notificación. En Ajustes te digo cómo quitar ese paso."
         }
-        return try { ctx.startActivity(i); if (bloqueado) "$listo Desbloquea el teléfono para verlo." else listo }
+        return try { ctx.startActivity(i); if (ctx.sistema<KeyguardManager>().isKeyguardLocked) "$listo Desbloquea el teléfono para verlo." else listo }
         catch (e: Exception) { "No pude abrir $que en este teléfono." }
+    }
+
+    private fun falta(que: String): String {
+        if (puedeAbrir()) runCatching { ctx.startActivity(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "permisos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        return "$que Actívalo en mis Ajustes, en «Permisos opcionales»."
     }
 
     data class App(val nombre: String, val plano: String, val componente: ComponentName)
@@ -55,15 +66,40 @@ class Acciones(private val ctx: Context) {
         }.filter { it.componente.packageName != ctx.packageName }
     }
 
+    /** La lista de apps casi no cambia: se guarda un minuto para no pedirla en cada frase. */
+    @Volatile private var guardadas: Pair<Long, List<App>>? = null
+    private fun lista() = guardadas?.takeIf { System.currentTimeMillis() - it.first < 60_000 }?.second ?: apps().also { guardadas = System.currentTimeMillis() to it }
+
+    /** «Spotify», así nada más: solo si se llama exactamente igual. */
+    fun esApp(dicho: String): Boolean = Texto.plano(dicho).removePrefix("el ").removePrefix("la ").replace(" ", "").let { q -> q.length >= 3 && lista().any { it.plano.replace(" ", "") == q } }
+
     fun abrirApp(dicho: String): String {
-        val (app, dudas) = elegirApp(dicho, apps())
-        if (app == null) return if (dudas.isEmpty()) "No encontré una app que se llame $dicho." else "No estoy seguro de cuál. ¿${dudas.joinToString(" o ")}?"
-        return abrir(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.componente), app.nombre, "Abriendo ${app.nombre}.")
+        val (una, dudas) = elegirApp(dicho, lista())
+        // Con empate se abre la más parecida: corregirlo cuesta menos que contestar una pregunta.
+        val app = una ?: lista().firstOrNull { it.nombre == dudas.firstOrNull() }
+        if (app == null) return porFuncion(dicho) ?: "No encontré esa app."
+        return abrir(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.componente).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), app.nombre, "Abriendo ${app.nombre}.")
+    }
+
+    /** «El navegador», «la calculadora»: cada marca les pone su nombre, así que se piden por lo que hacen. */
+    private fun porFuncion(dicho: String): String? {
+        val q = Texto.plano(dicho)
+        val c = when {
+            q in setOf("camara", "la camara") -> return camara("foto")
+            q in setOf("telefono", "marcador", "llamadas") -> return abrir(Intent(Intent.ACTION_DIAL), "el teléfono", "Te abro el teléfono.")
+            q in setOf("chrome", "navegador", "internet", "google") -> Intent.CATEGORY_APP_BROWSER
+            q == "calculadora" -> Intent.CATEGORY_APP_CALCULATOR; q in setOf("calendario", "agenda") -> Intent.CATEGORY_APP_CALENDAR; q == "contactos" -> Intent.CATEGORY_APP_CONTACTS
+            q in setOf("gmail", "correo") -> Intent.CATEGORY_APP_EMAIL; q in setOf("galeria", "fotos", "album") -> Intent.CATEGORY_APP_GALLERY; q in setOf("maps", "mapas") -> Intent.CATEGORY_APP_MAPS
+            q in setOf("mensajes", "sms") -> Intent.CATEGORY_APP_MESSAGING; q in setOf("musica", "reproductor") -> Intent.CATEGORY_APP_MUSIC
+            q in setOf("reloj", "alarmas") -> return abrirAjustes("alarmas")
+            else -> return null
+        }
+        return abrir(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, c), q, "Listo.")
     }
 
     fun abrirAjustes(seccion: String): String {
         val (accion, nombre) = when (seccion) {
-            "wifi" -> Settings.ACTION_WIFI_SETTINGS to "los ajustes de Wi-Fi"
+            "wifi" -> (if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS) to "los ajustes de Wi-Fi"
             "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS to "los ajustes de Bluetooth"
             "pantalla" -> Settings.ACTION_DISPLAY_SETTINGS to "los ajustes de pantalla"
             "avion" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS to "el modo avión"
@@ -79,20 +115,95 @@ class Acciones(private val ctx: Context) {
     }
 
     // ------------------------------------------------------------ volumen y linterna
-    fun volumen(accion: String, porcentaje: Int?): String {
-        val s = AudioManager.STREAM_MUSIC
-        val tope = audio.getStreamMaxVolume(s)
-        val antes = audio.getStreamVolume(s)
-        val nuevo = when (accion) {
-            "subir" -> antes + maxOf(1, tope / 6)
-            "bajar" -> antes - maxOf(1, tope / 6)
-            "silenciar" -> 0
-            else -> ((porcentaje ?: 50) * tope / 100.0).roundToInt()
-        }.coerceIn(0, tope)
-        return try {
-            audio.setStreamVolume(s, nuevo, AudioManager.FLAG_SHOW_UI)
-            if (nuevo == 0) "Volumen en silencio." else "Volumen al ${(nuevo * 100.0 / tope).roundToInt()} por ciento."
-        } catch (e: SecurityException) { "El modo No molestar no me deja cambiar el volumen." }
+    fun volumen(accion: String, porcentaje: Int?, canal: String): String {
+        val canales = when (canal) { "alarma" -> listOf(AudioManager.STREAM_ALARM); "timbre" -> listOf(AudioManager.STREAM_RING); "notificaciones" -> listOf(AudioManager.STREAM_NOTIFICATION); "llamada" -> listOf(AudioManager.STREAM_VOICE_CALL)
+            "todo" -> listOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_ALARM); else -> listOf(AudioManager.STREAM_MUSIC) }
+        var final = 0
+        try {
+            for (s in canales.reversed()) {
+                val tope = audio.getStreamMaxVolume(s); val minimo = if (Build.VERSION.SDK_INT >= 28) audio.getStreamMinVolume(s) else 0; val antes = audio.getStreamVolume(s)
+                val nuevo = when (accion) { "subir" -> antes + maxOf(1, tope / 6); "bajar" -> antes - maxOf(1, tope / 6); "silenciar" -> 0; else -> ((porcentaje ?: 50) * tope / 100.0).roundToInt() }.coerceIn(minimo, tope)
+                audio.setStreamVolume(s, nuevo, if (s == canales.first()) AudioManager.FLAG_SHOW_UI else 0)
+                final = (audio.getStreamVolume(s) * 100.0 / tope).roundToInt()
+            }
+        } catch (e: SecurityException) { return "El modo No molestar no me deja cambiar el volumen." }
+        val cual = when (canal) { "alarma" -> "Volumen de la alarma"; "timbre" -> "Volumen del timbre"; "notificaciones" -> "Volumen de las notificaciones"; "llamada" -> "Volumen de la llamada"; "todo" -> "Todo el volumen"; else -> "Volumen" }
+        // Cada volumen tiene unos cuantos escalones: 50 puede quedar en 53. Se dice lo que pidió si quedó en ese escalón.
+        val di = porcentaje?.takeIf { accion == "fijar" && kotlin.math.abs(it - final) <= 8 } ?: final
+        return if (final == 0) "$cual en silencio." else "$cual al $di por ciento."
+    }
+
+    fun sonido(modo: String): String = try {
+        when (modo) {
+            "normal" -> { audio.ringerMode = AudioManager.RINGER_MODE_NORMAL; "Listo, el teléfono ya suena." }
+            "vibrar" -> { audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE; "Listo, en vibrador." }
+            else -> if (ctx.sistema<NotificationManager>().isNotificationPolicyAccessGranted) { audio.ringerMode = AudioManager.RINGER_MODE_SILENT; "Listo, en silencio." }
+                else { audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE; "Lo dejé en vibrador. Para silencio total me falta un permiso, está en Ajustes." }
+        }
+    } catch (e: SecurityException) { falta("Para eso me falta el permiso de No molestar.") }
+
+    fun noMolestar(encender: Boolean): String {
+        val nm = ctx.sistema<NotificationManager>()
+        if (!nm.isNotificationPolicyAccessGranted) return falta("Para eso me falta el permiso de No molestar.")
+        nm.setInterruptionFilter(if (encender) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+        return if (encender) "No molestar encendido." else "No molestar apagado."
+    }
+
+    fun brillo(accion: String, porcentaje: Int?): String {
+        if (!Settings.System.canWrite(ctx)) return falta("Para el brillo me falta un permiso.")
+        val r = ctx.contentResolver
+        val tope = ctx.resources.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android").let { if (it != 0) ctx.resources.getInteger(it) else 255 }.coerceAtLeast(255)
+        val antes = Settings.System.getInt(r, Settings.System.SCREEN_BRIGHTNESS, tope / 2)
+        val v = when (accion) { "subir" -> antes + tope / 5; "bajar" -> antes - tope / 5; else -> (porcentaje ?: 50) * tope / 100 }.coerceIn(tope / 50, tope)
+        Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+        Settings.System.putInt(r, Settings.System.SCREEN_BRIGHTNESS, v)
+        return "Brillo al ${porcentaje?.takeIf { accion == "fijar" } ?: (v * 100 / tope)} por ciento."
+    }
+
+    // ------------------------------------------------------------ apps abiertas, notificaciones y botones
+    fun cerrarRecientes(): String {
+        val b = BarkBotones.actual ?: return falta("Para cerrar tus apps me falta el permiso de accesibilidad.")
+        return if (b.cerrarRecientes()) "Listo, cerré tus apps abiertas." else "No encontré el botón de cerrar todo en este teléfono."
+    }
+
+    fun borrarNotificaciones(): String = when {
+        !BarkLimpiador.permitido(ctx) -> falta("Para borrarlas me falta el permiso de notificaciones.")
+        BarkLimpiador.limpiar(ctx) -> "Listo, borré tus notificaciones."
+        else -> "Android no me dejó borrarlas. Intenta otra vez."
+    }
+
+    /** Ninguna app puede cerrar a otra: lo que sí se puede es salir de ella (y callarla, si estaba sonando). */
+    fun cerrarApp(nombre: String): String {
+        if (nombre.isNotBlank()) {
+            val (a, d) = elegirApp(nombre, lista()); if (a == null && d.isEmpty()) return "No encontré esa app."
+            if (audio.isMusicActive && a?.componente?.packageName.orEmpty().contains(Regex("music|spotify|youtube|deezer|podcast|video|netflix"))) musica("pausa")
+        }
+        return pantalla("inicio").let { if (it == "Listo.") "Listo, salí de la app." else it }
+    }
+
+    fun pantalla(accion: String): String {
+        val b = BarkBotones.actual
+        val sin = "Para eso me falta el permiso de accesibilidad."
+        fun toca(id: Int, listo: String) = if (b == null) falta(sin) else if (b.performGlobalAction(id)) listo else "Android no me dejó."
+        return when (accion) {
+            "inicio" -> if (b != null) toca(AccessibilityService.GLOBAL_ACTION_HOME, "Listo.") else abrir(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), "el inicio", "Listo.")
+            "atras" -> toca(AccessibilityService.GLOBAL_ACTION_BACK, "Listo.")
+            "recientes" -> toca(AccessibilityService.GLOBAL_ACTION_RECENTS, "Listo.")
+            "notificaciones" -> if (b != null) toca(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS, "Listo.")
+                else runCatching { @Suppress("WrongConstant") val s = ctx.getSystemService("statusbar"); s!!.javaClass.getMethod("expandNotificationsPanel").invoke(s); "Listo." }.getOrElse { falta(sin) }
+            "bloquear" -> if (Build.VERSION.SDK_INT < 28) "Tu versión de Android no me deja." else toca(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, "Listo.")
+            "captura" -> if (Build.VERSION.SDK_INT < 28) "Tu versión de Android no me deja." else toca(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, "Listo.")
+            else -> toca(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, "Te abrí el menú de apagado. Tú eliges.")
+        }
+    }
+
+    fun pestanasNavegador(): String = abrirApp("chrome").let { if (it.startsWith("Abriendo") || it == "Listo.") "Te abrí el navegador. Toca el cuadrito con el número, luego los tres puntos, y ahí está cerrar todas las pestañas. Android no me deja tocarlo por ti." else it }
+
+    fun camara(modo: String): String {
+        val i = Intent(if (modo == "video") MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        // No hay una forma oficial de pedir la cámara de enfrente; la mayoría respeta alguna de estas.
+        if (modo == "selfie") i.putExtra("android.intent.extras.CAMERA_FACING", 1).putExtra("android.intent.extras.LENS_FACING_FRONT", 1).putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+        return abrir(i, "la cámara", "Cámara lista. Tú disparas.")
     }
 
     fun linterna(encender: Boolean): String {
@@ -113,19 +224,34 @@ class Acciones(private val ctx: Context) {
     }
 
     // ------------------------------------------------------------ música
+    private fun tecla(t: Int) { audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, t)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, t)) }
+
     fun musica(accion: String): String {
-        val tecla = when (accion) { "pausa" -> KeyEvent.KEYCODE_MEDIA_PAUSE; "siguiente" -> KeyEvent.KEYCODE_MEDIA_NEXT; "anterior" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS; else -> KeyEvent.KEYCODE_MEDIA_PLAY }
         val sonaba = audio.isMusicActive
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, tecla)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, tecla))
-        return when (accion) { "pausa" -> if (sonaba) "Pausado." else "No escucho nada sonando."; "siguiente" -> "Siguiente."; "anterior" -> "Anterior."; else -> "Listo." }
+        when (accion) {
+            "pausa" -> { if (!sonaba) return "No escucho nada sonando."; tecla(KeyEvent.KEYCODE_MEDIA_PAUSE); return "Pausado." }
+            "siguiente" -> { tecla(KeyEvent.KEYCODE_MEDIA_NEXT); return "Siguiente." }
+            "anterior" -> { tecla(KeyEvent.KEYCODE_MEDIA_PREVIOUS); return "Anterior." }
+        }
+        tecla(KeyEvent.KEYCODE_MEDIA_PLAY)
+        if (sonaba) return "Sigue la música."
+        // Si nadie contestó al botón de play, se abre Spotify y se vuelve a intentar.
+        if (instalada(SPOTIFY) && puedeAbrir()) insistir(1500) { runCatching { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(SPOTIFY)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; insistir(3500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) } }
+        return "Va, pongo música."
     }
 
+    private fun insistir(ms: Long, hacer: () -> Unit) { Handler(Looper.getMainLooper()).postDelayed({ if (!audio.isMusicActive) hacer() }, ms) }
+
     fun ponerMusica(que: String, app: String): String {
-        if (app.startsWith("youtube") && app != "youtube music") return buscar(que, "youtube")
-        val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra("query", que)
-        val paquete = when { app == "youtube music" -> "com.google.android.apps.youtube.music"; instalada("com.spotify.music") -> "com.spotify.music"; app == "spotify" -> return "No tienes Spotify instalado."; else -> null }
-        if (paquete != null) i.setPackage(paquete)
-        return abrir(i, que, "Buscando $que.")
+        if (app.startsWith("youtube") && app != "youtube music") return abrir(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(que)}")), "$que en YouTube", "Lo busco en YouTube.")
+        val paquete = when { app == "youtube music" -> "com.google.android.apps.youtube.music"; instalada(SPOTIFY) -> SPOTIFY; app == "spotify" -> return "No tienes Spotify instalado."; else -> null }
+        val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra("query", que).setPackage(paquete)
+        // Sin una app de música que acepte la búsqueda, YouTube siempre la tiene.
+        if (paquete == null && i.resolveActivity(ctx.packageManager) == null) return ponerMusica(que, "youtube")
+        if (audio.isMusicActive) tecla(KeyEvent.KEYCODE_MEDIA_PAUSE) // para que «ya suena algo» signifique la nueva
+        val r = abrir(i, que, "Va, te la pongo.")
+        if (r.startsWith("Va")) insistir(4500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) }
+        return r
     }
 
     private fun instalada(p: String) = ctx.packageManager.getLaunchIntentForPackage(p) != null
@@ -142,7 +268,7 @@ class Acciones(private val ctx: Context) {
             "spotify" -> "spotify:search:$e" to "Spotify"
             else -> "https://www.google.com/search?q=$e" to "Google"
         }
-        return abrir(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "$q en $donde", "Busco $q en $donde. Para eso sí hace falta internet.")
+        return abrir(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "$q en $donde", if (donde in setOf("Google", "YouTube", "Maps")) "Lo busco en $donde." else "Busco $q en $donde.")
     }
 
     /** Solo deja el número marcado: tú tocas llamar. */
@@ -169,9 +295,11 @@ class Acciones(private val ctx: Context) {
     }
 
     companion object {
+        private const val SPOTIFY = "com.spotify.music"
         private val SINONIMOS = mapOf("wasap" to "whatsapp", "guasap" to "whatsapp", "watsap" to "whatsapp", "whats" to "whatsapp", "face" to "facebook", "insta" to "instagram",
             "yutub" to "youtube", "yutube" to "youtube", "tik tok" to "tiktok", "navegador" to "chrome", "internet" to "chrome", "correo" to "gmail", "fotos" to "galeria",
-            "mapas" to "maps", "tienda" to "play store", "x" to "twitter", "calculadora" to "calculadora", "mensajes" to "mensajes", "espotifai" to "spotify", "espotify" to "spotify")
+            "mapas" to "maps", "tienda" to "play store", "x" to "twitter", "calculadora" to "calculadora", "mensajes" to "mensajes", "espotifai" to "spotify", "espotify" to "spotify", "el face" to "facebook", "fb" to "facebook", "ig" to "instagram", "el insta" to "instagram", "camera" to "camara", "album" to "galeria", "google maps" to "maps", "playstore" to "play store", "la tienda" to "play store",
+            "gugul" to "google", "gugle" to "google", "crome" to "chrome", "crom" to "chrome", "robux" to "roblox", "roblo" to "roblox", "mercadolibre" to "mercado libre", "chat gpt" to "chatgpt", "netflis" to "netflix", "mensajeria" to "mensajes", "messeger" to "messenger", "mesenger" to "messenger", "alarmas" to "reloj", "agenda" to "calendario", "archivo" to "archivos", "traductor" to "traductor")
 
         /** La app más parecida, o las opciones si hay empate. */
         fun elegirApp(dicho: String, apps: List<App>): Pair<App?, List<String>> {

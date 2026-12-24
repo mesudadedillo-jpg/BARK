@@ -6,13 +6,13 @@ import java.time.LocalDateTime
 sealed class Orden(val delicada: Boolean = false) {
     data class AbrirApp(val nombre: String) : Orden()
     data class AbrirAjustes(val seccion: String) : Orden()
-    data class Volumen(val accion: String, val porcentaje: Int? = null) : Orden()
+    data class Volumen(val accion: String, val porcentaje: Int? = null, /** musica, alarma, timbre, notificaciones, llamada o todo */ val canal: String = "musica") : Orden()
     data class Linterna(val encender: Boolean) : Orden()
     data class Alarma(val cuando: LocalDateTime, val nombre: String) : Orden()
     data class Temporizador(val segundos: Long, val nombre: String) : Orden()
     data class Recordatorio(val cuando: LocalDateTime, val texto: String) : Orden()
     data class CuantoFalta(val que: String = "") : Orden()
-    data class CancelarAvisos(val que: String) : Orden(delicada = true)
+    data class CancelarAvisos(val que: String) : Orden()
     data class Anotar(val texto: String) : Orden()
     object LeerNotas : Orden()
     data class BorrarNotas(val cual: String) : Orden(delicada = true)
@@ -37,7 +37,43 @@ sealed class Orden(val delicada: Boolean = false) {
     object Callar : Orden()
     object Dormir : Orden()
     data class PausarEscucha(val segundos: Long) : Orden()
-    object NoMolestarAjuste : Orden()
+    /** silencio, vibrar o normal. */
+    data class Sonido(val modo: String) : Orden()
+    data class NoMolestar(val encender: Boolean) : Orden()
+    data class Brillo(val accion: String, val porcentaje: Int? = null) : Orden()
+    /** Las apps abiertas (la vista de recientes): es a lo que casi todos llaman «pestañas» en un teléfono. */
+    object CerrarRecientes : Orden()
+    object PestanasNavegador : Orden()
+    /** [nombre] vacío = la que está a la vista. */
+    data class CerrarApp(val nombre: String) : Orden()
+    object BorrarNotificaciones : Orden()
+    /** inicio, atras, recientes, notificaciones, bloquear, captura o apagar. */
+    data class Pantalla(val accion: String) : Orden()
+    /** foto, selfie o video. */
+    data class Camara(val modo: String) : Orden()
+    object Repetir : Orden()
+    data class MiNombre(val nombre: String) : Orden()
+    object ComoMeLlamo : Orden()
+    // Datos en vivo: necesitan internet
+    /** [tipo]: general, lluvia, sale, mete, uv. [mudar]: guardar esa ciudad como la mía. */
+    data class Clima(val ciudad: String = "", val dia: Int = 0, val tipo: String = "general", val mudar: Boolean = false) : Orden()
+    data class Aire(val ciudad: String = "") : Orden()
+    data class MiCiudad(val ciudad: String) : Orden()
+    data class Cambio(val de: String, val a: String, val cantidad: Double) : Orden()
+    data class Cripto(val id: String, val nombre: String) : Orden()
+    data class Noticias(val tema: String = "") : Orden()
+    data class Saber(val tema: String) : Orden()
+    object Sismos : Orden()
+
+    /** Ya está completa: no hace falta esperar a ver si la persona sigue hablando («…a las siete» puede seguir con «y media»). */
+    val cerrada get() = when (this) {
+        is Linterna, is Sonido, is NoMolestar, CerrarRecientes, PestanasNavegador, BorrarNotificaciones, is Pantalla, is Camara, is Musica, Hora, Bateria, Espacio, Callar, Dormir, Repetir, Ayuda, ComoMeLlamo, LeerNotas, LeerPendientes, LeerRecuerdos, Sismos, is Fecha, is AbrirAjustes, is Cripto, is CuantoFalta -> true
+        is AbrirApp -> nombre.length >= 3
+        // «sube el volumen… de la alarma», «ponlo al cinco… cincuenta»: con número ya dicho sí está completa
+        is Volumen -> porcentaje != null && porcentaje >= 10 || accion == "silenciar" || canal != "musica"
+        is Brillo -> porcentaje != null && porcentaje >= 10
+        else -> false
+    }
     /** Falta un dato: Bark pregunta en vez de inventarlo. */
     data class Preguntar(val pregunta: String, val completar: String) : Orden()
 }

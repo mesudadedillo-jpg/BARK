@@ -25,8 +25,8 @@ class Ajustes(ctx: Context) {
     /** 0 = más estricto, 100 = responde con más facilidad. */
     var sensibilidad get() = datos.getInt("sensibilidad", 50); set(v) = datos.edit().putInt("sensibilidad", v.coerceIn(0, 100)).apply()
 
-    /** «bark» (voz neuronal incluida) o «sistema» (la voz de Android). */
-    var motorVoz: String get() = datos.getString("motor_voz", "bark")!!; set(v) = datos.edit().putString("motor_voz", v).apply()
+    /** «auto» (la mía, y la de Android si haría esperar), «bark» (siempre la mía) o «sistema» (siempre la de Android). */
+    var motorVoz: String get() = datos.getString("motor_voz", "auto")!!; set(v) = datos.edit().putString("motor_voz", v).apply()
     /** Número de voz de Supertonic: 7 es la M3, la que Joshua eligió para la PC. */
     var voz get() = datos.getInt("voz", 7); set(v) = datos.edit().putInt("voz", v).apply()
     var ritmo get() = datos.getFloat("ritmo", 1.0f); set(v) = datos.edit().putFloat("ritmo", v).apply()
@@ -35,8 +35,21 @@ class Ajustes(ctx: Context) {
     var pasosMedidos get() = datos.getInt("pasos_medidos", 5); set(v) = datos.edit().putInt("pasos_medidos", v).apply()
     var velocidadVoz get() = datos.getFloat("rtf_voz", 0f); set(v) = datos.edit().putFloat("rtf_voz", v).apply()
 
+    /** «auto», «bark» (dictado incluido) o «android» (el del teléfono, sin cargar modelos). */
+    var motorOido: String get() = datos.getString("motor_oido", "auto")!!; set(v) = datos.edit().putString("motor_oido", v).apply()
+
+    // Datos en vivo
+    var datosEnVivo get() = b("datos_en_vivo", true); set(v) = p("datos_en_vivo", v)
+    var ciudad: String get() = datos.getString("ciudad", "")!!; set(v) = datos.edit().putString("ciudad", v.trim().take(60)).apply()
+    var latitud get() = datos.getFloat("latitud", 0f); set(v) = datos.edit().putFloat("latitud", v).apply()
+    var longitud get() = datos.getFloat("longitud", 0f); set(v) = datos.edit().putFloat("longitud", v).apply()
+
+    /** Usar el modelo de plática para lo que no está ya resuelto. */
+    var usarModelo get() = b("usar_modelo", true); set(v) = p("usar_modelo", v)
     var modelo: String get() = datos.getString("modelo", "")!!; set(v) = datos.edit().putString("modelo", v).apply()
     var velocidadModelo get() = datos.getFloat("tps_modelo", 0f); set(v) = datos.edit().putFloat("tps_modelo", v).apply()
     /** Clave del reloj del usuario: cómo quiere que Bark le diga. */
     var nombre: String get() = datos.getString("nombre", "")!!; set(v) = datos.edit().putString("nombre", v.trim().take(40)).apply()
+
+    companion object { /** La voz con la que se grabaron las respuestas (clips.bin). */ const val VOZ_GRABADA = 7 }
 }

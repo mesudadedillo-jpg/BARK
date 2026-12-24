@@ -12,6 +12,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
@@ -20,6 +21,7 @@ import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.Centro
 import mx.digipyme.bark.Estado
+import mx.digipyme.bark.Tiempos
 import kotlin.concurrent.thread
 import kotlin.math.max
 import kotlin.math.min
@@ -35,7 +37,9 @@ import kotlin.math.sqrt
 class Escucha(private val ctx: Context, private val ajustes: Ajustes, private val eventos: Eventos) {
     interface Eventos {
         /** Audio de una orden. [puntaje] es la seguridad del detector; null si se tocó el orbe o era una respuesta. */
-        fun orden(audio: FloatArray, puntaje: Float?, huboVoz: Boolean)
+        fun orden(audio: FloatArray, puntaje: Float?, huboVoz: Boolean, pausa: Int)
+        /** Hizo una pausa corta: conviene ir entendiendo ya. [pausa] la identifica; si sigue hablando, no vale. */
+        fun pausa(audio: FloatArray, puntaje: Float?, huboVoz: Boolean, pausa: Int)
         /** Dijeron «Bark»: hay que callarse si estaba hablando. */
         fun despertar(puntaje: Float)
         val hablando: Boolean
@@ -72,13 +76,21 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
     /** Escuchar una orden sin decir «Bark» (al tocar el orbe o cuando Bark hizo una pregunta). */
     fun escucharYa(espera: Float = 6f) { pedido = espera }
 
+    /** La orden de esa pausa ya estaba completa: no esperar más silencio. */
+    fun cerrarEn(pausa: Int) { cerrar = pausa }
+    @Volatile private var cerrar = 0
+    /** Dijo solo «Bark»: suena el tono para que siga. */
+    fun invitar() { invita = true }
+    @Volatile private var invita = false
+
     /** El cerebro terminó: vuelve a esperar la palabra. */
     fun terminado() { if (modo == Modo.PROCESANDO) modo = Modo.ESPERA }
 
     @SuppressLint("MissingPermission") // el servicio comprueba el permiso antes de iniciar
     private fun escuchar() {
         val detector = DetectorBark(ctx.assets.open("bark_detector.bin"))
-        val vad = Vad(ctx.assets, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = "silero_vad.onnx", windowSize = 512), sampleRate = HZ, numThreads = 1))
+        // Si la librería de modelos no carga en este teléfono, basta con medir el volumen.
+        val vad = try { Vad(ctx.assets, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = "silero_vad.onnx", windowSize = 512), sampleRate = HZ, numThreads = 1)) } catch (e: Throwable) { Log.w("Bark", "vad", e); null }
         val minimo = AudioRecord.getMinBufferSize(HZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, HZ, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(minimo, HZ * 2))
         check(rec.state == AudioRecord.STATE_INITIALIZED) { "No pude abrir el micrófono." }
@@ -96,7 +108,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
 
         val crudo = ShortArray(DetectorBark.BLOQUE)
         val bloque = FloatArray(DetectorBark.BLOQUE)
-        val orden = Grabacion()
+        val orden = Grabacion(); var pausas = 0; var pausa = 0
         val paraVad = FloatArray(512); var enVad = 0
         var ruido = 0.002f; var abierta = 0; var reposo = 0; var mejor = DetectorBark.SILENCIO
         rec.startRecording()
@@ -112,7 +124,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                 val rms = sqrt(e / n)
 
                 pedido?.let { espera ->
-                    pedido = null; modo = Modo.ORDEN; orden.empezar(FloatArray(0), null, espera); vad.reset(); enVad = 0
+                    pedido = null; modo = Modo.ORDEN; orden.empezar(FloatArray(0), null, espera); vad?.reset(); enVad = 0; pausa = 0; cerrar = 0; invita = false
                     Centro.fijar(Estado.ESCUCHANDO); if (ajustes.tonos) tono?.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
                 }
 
@@ -121,12 +133,17 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                         Centro.nivel = min(1f, rms * 9f)
                         orden.agregar(bloque, n)
                         var voz = false
-                        for (i in 0 until n) { paraVad[enVad++] = bloque[i]; if (enVad == 512) { enVad = 0; if (vad.compute(paraVad) > 0.5f) voz = true } }
-                        when (orden.paso(voz, n / HZ.toFloat())) {
-                            Grabacion.Paso.PEDIR_MAS -> if (ajustes.tonos && !eventos.hablando) tono?.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
+                        for (i in 0 until n) { paraVad[enVad++] = bloque[i]; if (enVad == 512) { enVad = 0; if (vad != null && vad.compute(paraVad) > 0.5f) voz = true } }
+                        if (vad == null) voz = rms > max(0.004f, ruido * 3f)
+                        if (voz && orden.cuenta(n / HZ.toFloat())) pausa = 0
+                        if (invita) { invita = false; if (pausa != 0 && !orden.huboVoz && ajustes.tonos && !eventos.hablando) tono?.startTone(ToneGenerator.TONE_PROP_BEEP, 60) }
+                        val paso = orden.paso(voz, n / HZ.toFloat())
+                        when (if (cerrar != 0 && cerrar == pausa) Grabacion.Paso.FIN else paso) {
+                            Grabacion.Paso.PAUSA -> { pausa = ++pausas; eventos.pausa(orden.copia(), orden.puntaje, orden.huboVoz, pausa) }
                             Grabacion.Paso.FIN -> {
-                                modo = Modo.PROCESANDO; Centro.fijar(Estado.PENSANDO)
-                                eventos.orden(orden.audio(), orden.puntaje, orden.huboVoz)
+                                modo = Modo.PROCESANDO; Centro.fijar(Estado.PENSANDO); cerrar = 0
+                                Tiempos.termino(SystemClock.elapsedRealtime() - (orden.silencio * 1000).toLong())
+                                eventos.orden(orden.audio(), orden.puntaje, orden.huboVoz, pausa)
                             }
                             Grabacion.Paso.SIGUE -> Unit
                         }
@@ -148,7 +165,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                             reposo = 10
                             eventos.despertar(p)
                             // Escalón 3: la orden, incluida la palabra «Bark» y lo que siga pegado a ella.
-                            modo = Modo.ORDEN; orden.empezar(ultimos(HZ * 14 / 10), p, 6f); vad.reset(); enVad = 0
+                            modo = Modo.ORDEN; orden.empezar(ultimos(HZ * 14 / 10), p, 6f); vad?.reset(); enVad = 0; pausa = 0; cerrar = 0; invita = false
                             Centro.fijar(Estado.ESCUCHANDO)
                         }
                     }
@@ -156,7 +173,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
             }
         } finally {
             aviso?.let { am.unregisterAudioRecordingCallback(it) }
-            runCatching { rec.stop() }; rec.release(); eco?.release(); vad.release(); tono?.release()
+            runCatching { rec.stop() }; rec.release(); eco?.release(); vad?.release(); tono?.release()
             anillo.fill(0f); orden.empezar(FloatArray(0), null, 0f)
         }
     }
@@ -184,17 +201,17 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
 
 /** Junta el audio de una orden y decide cuándo terminó. Sin Android, para poder probarla. */
 class Grabacion {
-    enum class Paso { SIGUE, PEDIR_MAS, FIN }
+    enum class Paso { SIGUE, PAUSA, FIN }
 
     private val trozos = ArrayList<FloatArray>()
     private var total = 0
-    private var t = 0f; private var conVoz = 0f; private var ultimaVoz = 0f; private var espera = 6f; private var pidio = false
+    private var t = 0f; private var conVoz = 0f; private var ultimaVoz = 0f; private var espera = 6f; private var pausada = false
     var puntaje: Float? = null; private set
     val huboVoz get() = conVoz >= 0.25f
 
     fun empezar(previo: FloatArray, puntaje: Float?, espera: Float) {
         trozos.clear(); total = 0; if (previo.isNotEmpty()) { trozos += previo; total = previo.size }
-        t = 0f; conVoz = 0f; ultimaVoz = 0f; pidio = puntaje == null; this.puntaje = puntaje; this.espera = espera
+        t = 0f; conVoz = 0f; ultimaVoz = 0f; pausada = false; this.puntaje = puntaje; this.espera = espera
     }
 
     fun agregar(b: FloatArray, n: Int) { trozos += b.copyOf(n); total += n }
@@ -202,12 +219,17 @@ class Grabacion {
     fun paso(voz: Boolean, dt: Float): Paso {
         t += dt
         // Los primeros instantes pueden ser todavía el final de la palabra «Bark».
-        if (voz && (puntaje == null || t > 0.25f)) { conVoz += dt; ultimaVoz = t }
-        if (huboVoz) return if (t - ultimaVoz >= SILENCIO_FINAL || t >= MAXIMO) Paso.FIN else Paso.SIGUE
-        if (t >= espera) return Paso.FIN
-        if (!pidio && t >= 0.7f && !voz) { pidio = true; return Paso.PEDIR_MAS } // dijo solo «Bark»: suena el tono
+        if (voz) { if (cuenta(0f)) conVoz += dt; ultimaVoz = t; pausada = false }
+        if (huboVoz && t - ultimaVoz >= SILENCIO_FINAL || t >= MAXIMO || !huboVoz && t >= espera) return Paso.FIN
+        // «Bark, hola» es tan corto que casi todo ya se dijo al despertar: también esa pausa cuenta.
+        if (!pausada && (huboVoz || puntaje != null) && t - ultimaVoz >= PAUSA) { pausada = true; return Paso.PAUSA }
         return Paso.SIGUE
     }
+
+    fun cuenta(dt: Float) = puntaje == null || t + dt > 0.25f
+    /** Segundos de silencio desde la última palabra. */
+    val silencio get() = t - ultimaVoz
+    fun copia(): FloatArray { val r = FloatArray(total); var i = 0; for (x in trozos) { System.arraycopy(x, 0, r, i, x.size); i += x.size }; return r }
 
     fun audio(): FloatArray {
         val r = FloatArray(total); var i = 0
@@ -216,5 +238,5 @@ class Grabacion {
         return r
     }
 
-    companion object { const val SILENCIO_FINAL = 0.9f; const val MAXIMO = 15f }
+    companion object { const val SILENCIO_FINAL = 0.9f; const val PAUSA = 0.3f; const val MAXIMO = 15f }
 }

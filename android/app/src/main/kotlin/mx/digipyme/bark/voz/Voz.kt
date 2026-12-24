@@ -17,9 +17,14 @@ import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.Centro
+import mx.digipyme.bark.Tiempos
 import mx.digipyme.bark.audio.Modelos
 import mx.digipyme.bark.texto.Texto
 import java.io.File
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
@@ -30,8 +35,8 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * La voz de Bark. Usa Supertonic 3 (neuronal, incluida en la app) y prepara la frase siguiente
- * mientras suena la actual. Si el usuario lo prefiere, usa la voz de Android.
+ * La voz de Bark, de lo más rápido a lo más lento: 1) frases ya grabadas (Clips), 2) lo que ya dijo antes,
+ * 3) Supertonic 3, la misma voz generada aquí, y 4) la voz de Android cuando la mía haría esperar o no se pudo cargar.
  */
 class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     private val audio = ctx.sistema<AudioManager>()
@@ -45,8 +50,7 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     val diceSuNombre get() = actual?.diceNombre ?: false
 
     @Synchronized
-    fun cargar() {
-        if (ajustes.motorVoz == "sistema") { cargarSistema(); return }
+    private fun cargar() {
         if (motor != null) return
         val d = File(Modelos.carpeta(ctx), "voz")
         fun r(n: String) = File(d, n).path
@@ -60,6 +64,7 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
 
     private fun cargarSistema() {
         if (sistema != null) return
+        if (sinVozAndroid) throw IllegalStateException("Este teléfono no tiene voz en español.")
         val listo = CountDownLatch(1); var bien = false
         val t = TextToSpeech(ctx) { bien = it == TextToSpeech.SUCCESS; listo.countDown() }
         listo.await(8, TimeUnit.SECONDS)
@@ -69,8 +74,11 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
         // De preferencia una voz que ya esté en el teléfono, para que funcione sin red.
         runCatching { t.voices?.filter { it.locale.language == "es" && !it.isNetworkConnectionRequired && "notInstalled" !in it.features }
             ?.maxByOrNull { (if (it.locale.country in setOf("MX", "US")) 1000 else 0) + it.quality }?.let { t.voice = it } }
+        // En automático solo sirve si está en el teléfono: una voz que necesita red tardaría igual.
+        if (ajustes.motorVoz == "auto" && (t.voice == null || t.voice.locale.language != "es" || t.voice.isNetworkConnectionRequired)) { sinVozAndroid = true; t.shutdown(); throw IllegalStateException("Sin voz en español.") }
         sistema = t
     }
+    @Volatile private var sinVozAndroid = false
 
     /** Suelta la memoria de los motores (al cambiar de voz o apagar Bark). */
     @Synchronized
@@ -90,33 +98,43 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
         return Locucion(alTerminar).also { actual = it; it.arrancar() }
     }
 
+    /** Lo ya grabado (clips.bin). null si el usuario eligió otra voz: mezclar dos voces suena raro. */
+    private val grabado by lazy { runCatching { Clips(ctx.assets.openFd("clips.bin").use { f -> FileInputStream(f.fileDescriptor).channel.map(FileChannel.MapMode.READ_ONLY, f.startOffset, f.declaredLength) }) }.onFailure { Log.w("Bark", "clips", it) }.getOrNull() }
+    private val clips get() = grabado?.takeIf { ajustes.motorVoz != "sistema" && ajustes.voz == Ajustes.VOZ_GRABADA }
+
+    /** Abre lo grabado y lo deja en memoria: la primera respuesta ya no espera al disco. */
+    fun calentar() { clips?.sonido("dime .") }
+
     inner class Locucion internal constructor(private val alTerminar: (Boolean) -> Unit) {
-        private val frases = LinkedBlockingQueue<String>()
-        private val sonidos = ArrayBlockingQueue<Pair<FloatArray, Int>>(2)
+        private val frases = LinkedBlockingQueue<Any>()
+        private val sonidos = ArrayBlockingQueue<FloatArray>(24)
         @Volatile private var cortada = false
         @Volatile var terminada = false; private set
         @Volatile var diceNombre = false; private set
 
         fun agregar(texto: String) {
-            for (f in Texto.frases(Texto.paraVoz(texto))) {
-                if (f.contains("bark", true)) diceNombre = true
-                frases.put(f)
-            }
+            val t = Texto.paraVoz(texto)
+            if (t.contains("bark", true)) diceNombre = true
+            val c = clips
+            if (c == null) { Texto.frases(t).forEach { frases.put(it) }; return }
+            for (p in c.partir(t)) if (p is Clips.Parte.Libre) trocear(p.texto).forEach { frases.put(it) } else frases.put(p)
         }
+
+        /** El primer pedazo corto, para que empiece a sonar pronto. */
+        private fun trocear(t: String): List<String> {
+            val l = Texto.frases(t); val a = l.firstOrNull() ?: return l
+            val corte = a.indexOf(", ", 12)
+            return if (a.length > 70 && corte in 12..70) listOf(a.substring(0, corte + 1), a.substring(corte + 1).trim()) + l.drop(1) else l
+        }
+
         fun cerrar() { frases.put(FIN) }
-        internal fun cortar() { cortada = true; frases.put(FIN); sonidos.poll(); if (sistema?.isSpeaking == true) sistema?.stop() }
+        internal fun cortar() { cortada = true; frases.clear(); frases.put(FIN); sonidos.poll(); sistema?.stop() }
 
         internal fun arrancar() {
-            thread(name = "bark-voz") {
+            thread(name = "bark-voz", priority = Thread.MAX_PRIORITY) {
                 val foco = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(atributos).build()
                 audio.requestAudioFocus(foco)
-                try {
-                    try { this@Voz.cargar() } catch (e: Exception) {
-                        // Sin la voz propia, mejor la de Android que quedarse callado.
-                        Log.w("Bark", "voz", e); runCatching { cargarSistema() }
-                    }
-                    if (ajustes.motorVoz != "sistema" && motor != null) propia() else delSistema()
-                } catch (e: Exception) { Log.e("Bark", "No pude hablar", e) }
+                try { reproducir() } catch (e: Exception) { Log.e("Bark", "No pude hablar", e) }
                 finally {
                     audio.abandonAudioFocusRequest(foco)
                     Centro.nivel = 0f; terminada = true
@@ -125,39 +143,37 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
             }
         }
 
-        private fun propia() {
-            val sintesis = thread(name = "bark-sintesis") {
-                try {
-                    while (!cortada) {
-                        val f = frases.take()
-                        if (f === FIN) break
-                        val t0 = System.nanoTime()
-                        val pasos = if (ajustes.pasosVoz > 0) ajustes.pasosVoz else ajustes.pasosMedidos
-                        val a = synchronized(this@Voz) {
-                            val m = motor ?: return@thread
-                            m.generateWithConfigAndCallback(f, GenerationConfig(speed = ajustes.ritmo, sid = ajustes.voz, numSteps = pasos,
-                                extra = mapOf("lang" to "es"))) { if (cortada) 0 else 1 }
-                        }
-                        if (cortada || a.samples.isEmpty()) continue
-                        medir((System.nanoTime() - t0) / 1e9f / (a.samples.size.toFloat() / a.sampleRate), pasos, a.samples.size / a.sampleRate)
-                        sonidos.put(recortar(a.samples, a.sampleRate) to a.sampleRate)
+        private fun preparar() {
+            try {
+                while (!cortada) {
+                    val s = when (val f = frases.take()) {
+                        FIN -> break
+                        is Clips.Parte.Grabada -> Adpcm.doble(clips?.sonido(f.clave) ?: continue)
+                        is Clips.Parte.Pausa -> FloatArray(HZ * f.ms / 1000)
+                        else -> sintetizar(f as String) { cortada } ?: continue
                     }
-                } catch (e: Exception) { Log.e("Bark", "sintesis", e) }
-                finally { if (!cortada) sonidos.put(FloatArray(0) to 0) }
-            }
+                    if (!cortada) sonidos.put(s)
+                }
+            } catch (e: Exception) { Log.e("Bark", "sintesis", e) }
+            finally { if (!cortada) sonidos.put(FloatArray(0)) }
+        }
+
+        private fun reproducir() {
+            val sintesis = thread(name = "bark-sintesis", priority = Thread.MAX_PRIORITY) { preparar() }
             var pista: AudioTrack? = null
             var escritos = 0L
             try {
                 while (!cortada) {
-                    val (s, hz) = sonidos.poll(200, TimeUnit.MILLISECONDS) ?: if (sintesis.isAlive) continue else break
-                    if (hz == 0) break
+                    val s = sonidos.poll(200, TimeUnit.MILLISECONDS) ?: if (sintesis.isAlive) continue else break
+                    if (s.isEmpty()) break
                     val p = pista ?: AudioTrack.Builder().setAudioAttributes(atributos)
-                        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(hz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), hz / 5 * 4))
-                        .build().also { it.play(); pista = it }
+                        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(HZ).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                        .setTransferMode(AudioTrack.MODE_STREAM).setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(HZ, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), HZ / 5 * 4))
+                        .build().also { if (abs(ajustes.ritmo - 1f) > 0.02f && ajustes.voz == Ajustes.VOZ_GRABADA) runCatching { it.playbackParams = it.playbackParams.setSpeed(ajustes.ritmo) }
+                            it.play(); pista = it; Tiempos.suena() }
                     var i = 0
-                    val trozo = hz / 25 // 40 ms: el orbe sigue la voz y la interrupción es inmediata
+                    val trozo = HZ / 25 // 40 ms: el orbe sigue la voz y la interrupción es inmediata
                     while (i < s.size && !cortada) {
                         val n = minOf(trozo, s.size - i)
                         var e = 0f
@@ -177,31 +193,75 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
                 }
             } finally { pista?.release() }
         }
+    }
 
-        private fun delSistema() {
-            val t = sistema ?: return
-            var enviados = 0; val hechos = java.util.concurrent.Semaphore(0)
-            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) { Centro.nivel = 0.5f }
-                override fun onDone(id: String?) = hechos.release()
-                @Deprecated("Deprecated in Java") override fun onError(id: String?) = hechos.release()
-                override fun onError(id: String?, codigo: Int) = hechos.release()
-                override fun onStop(id: String?, interrumpida: Boolean) = hechos.release()
-            })
-            t.setSpeechRate(ajustes.ritmo)
-            while (!cortada) {
-                val f = frases.take()
-                if (f === FIN) break
-                if (t.speak(f, TextToSpeech.QUEUE_ADD, null, "b${enviados}") == TextToSpeech.SUCCESS) enviados++
-            }
-            var fase = 0.0
-            var faltan = enviados
-            while (faltan > 0 && !cortada) {
-                if (hechos.tryAcquire(60, TimeUnit.MILLISECONDS)) faltan--
-                fase += 0.5; Centro.nivel = (0.35 + 0.25 * abs(Math.sin(fase))).toFloat()
-            }
-            if (cortada) t.stop()
+    // ------------------------------------------------------------ lo que no está grabado
+    /** Convierte una frase en audio a 44 100 Hz: de lo que ya dijo antes, con mi voz, o con la de Android si mi voz tardaría. */
+    private fun sintetizar(f: String, cortada: () -> Boolean = { false }): FloatArray? {
+        val propia = ajustes.motorVoz != "sistema"
+        val guardada = File(ctx.cacheDir, "voz/" + java.lang.Long.toHexString(f.hashCode().toLong() * 1_000_003 + f.length * 31L + ajustes.voz) + ".adp")
+        if (propia && guardada.isFile) runCatching { guardada.setLastModified(System.currentTimeMillis()); val b = guardada.readBytes(); return Adpcm.doble(Adpcm.abrir(ByteBuffer.wrap(b), 0, b.size * 2)) }
+        if (!propia || (ajustes.motorVoz == "auto" && tardaria(f))) conAndroid(f)?.let { return it }
+        try { cargar() } catch (e: Throwable) { Log.w("Bark", "voz propia", e); return if (propia) conAndroid(f) else null } // sin la voz propia, mejor la de Android que quedarse callado
+        val t0 = System.nanoTime()
+        val pasos = if (ajustes.pasosVoz > 0) ajustes.pasosVoz else ajustes.pasosMedidos
+        val a = synchronized(this) {
+            val m = motor ?: return null
+            m.generateWithConfigAndCallback(f, GenerationConfig(speed = if (ajustes.voz == Ajustes.VOZ_GRABADA) 1f else ajustes.ritmo, sid = ajustes.voz, numSteps = pasos, extra = mapOf("lang" to "es"))) { if (cortada()) 0 else 1 }
         }
+        if (cortada() || a.samples.isEmpty()) return null
+        medir((System.nanoTime() - t0) / 1e9f / (a.samples.size.toFloat() / a.sampleRate), pasos, a.samples.size / a.sampleRate)
+        val s = Adpcm.aCuarentaYCuatro(recortar(a.samples, a.sampleRate), a.sampleRate)
+        if (ajustes.voz == Ajustes.VOZ_GRABADA) runCatching { guardada.parentFile!!.mkdirs(); guardada.writeBytes(Adpcm.cerrar(Adpcm.mitad(s))); limpiar(guardada.parentFile!!) }
+        return s
+    }
+
+    /** ¿Mi voz haría esperar más de un segundo? (o nunca se cargó, porque este teléfono no puede) */
+    private fun tardaria(f: String): Boolean {
+        if (noPuede) return true
+        val r = ajustes.velocidadVoz
+        return motor == null && r == 0f || f.length / 14f * (if (r == 0f) 0.6f else r) > ESPERA_MAXIMA
+    }
+    @Volatile private var noPuede = false
+
+    /** Guarda lo que Bark ha dicho (nunca lo que oyó), para decirlo al instante la próxima vez. */
+    private fun limpiar(d: File) { val l = d.listFiles() ?: return; if (l.size < 40 || l.sumOf { it.length() } < 40_000_000) return; l.sortedBy { it.lastModified() }.take(l.size / 4).forEach { it.delete() } }
+
+    /** La voz que trae Android, en archivo para que pase por la misma salida. null si no hay una en español que funcione sin red. */
+    @Synchronized
+    private fun conAndroid(f: String): FloatArray? {
+        try { cargarSistema() } catch (e: Exception) { return null }
+        val t = sistema ?: return null
+        val archivo = File(ctx.cacheDir, "tts.wav"); val listo = CountDownLatch(1); var bien = false
+        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String?) = Unit
+            override fun onDone(id: String?) { bien = true; listo.countDown() }
+            @Deprecated("Deprecated in Java") override fun onError(id: String?) = listo.countDown()
+            override fun onError(id: String?, codigo: Int) = listo.countDown()
+        })
+        t.setSpeechRate(ajustes.ritmo)
+        if (t.synthesizeToFile(f, null, archivo, "b") != TextToSpeech.SUCCESS || !listo.await(8, TimeUnit.SECONDS) || !bien) return null
+        return runCatching { leerWav(archivo.readBytes()) }.getOrNull().also { archivo.delete() }
+    }
+
+    private fun leerWav(b: ByteArray): FloatArray? {
+        val x = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN); var i = 12; var hz = 22050
+        while (i + 8 <= b.size) {
+            val id = String(b, i, 4); val n = x.getInt(i + 4)
+            if (id == "fmt ") hz = x.getInt(i + 12)
+            if (id == "data") { val m = minOf(n.toLong() and 0xffffffffL, (b.size - i - 8).toLong()).toInt() / 2; return Adpcm.aCuarentaYCuatro(recortar(FloatArray(m) { x.getShort(i + 8 + it * 2) / 32768f }, hz), hz) }
+            i += 8 + n
+        }
+        return null
+    }
+
+    /** Carga mi voz y mide qué tan rápido va aquí, sin que se oiga. */
+    fun prepararPropia() {
+        if (ajustes.motorVoz == "sistema") { runCatching { cargarSistema() }; return }
+        try { cargar(); if (ajustes.velocidadVoz == 0f) { val f = "Esta es una frase para medir mi velocidad."; repeat(2) { val t = System.nanoTime(); val a = synchronized(this) { motor!!.generateWithConfigAndCallback(f, GenerationConfig(sid = ajustes.voz, numSteps = ajustes.pasosMedidos, extra = mapOf("lang" to "es"))) { 1 } }
+            if (it == 1) medir((System.nanoTime() - t) / 1e9f / (a.samples.size.toFloat() / a.sampleRate), ajustes.pasosMedidos, 2) } } }
+        catch (e: Throwable) { Log.w("Bark", "voz propia", e); noPuede = true; motor = null }
+        if (ajustes.motorVoz == "auto") runCatching { cargarSistema() }
     }
 
     /** Aprende qué tan rápido es este teléfono y ajusta la calidad para que no haya silencios entre frases. */
@@ -221,11 +281,14 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
         while (a < b && abs(s[a]) < 0.008f) a++
         while (b > a && abs(s[b]) < 0.008f) b--
         a = maxOf(0, a - hz / 40); b = minOf(s.size, b + hz / 25)
-        return FloatArray(b - a + hz / 6) { if (it < b - a) s[a + it] else 0f }
+        return FloatArray(b - a + hz / 9) { if (it < b - a) s[a + it] else 0f }
     }
 
     companion object {
-        private val FIN = String(charArrayOf('\u0000'))
+        private val FIN = Any()
+        private const val HZ = 44100
+        /** Segundos que se aguanta esperar a mi voz antes de usar la de Android, en modo automático. */
+        private const val ESPERA_MAXIMA = 1.2f
         const val PASOS_MIN = 3
         const val PASOS_MAX = 8
         /** Nombres de las voces incluidas, en el orden del archivo voice.bin. */

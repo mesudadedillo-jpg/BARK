@@ -45,10 +45,13 @@ class DetectorTest {
         // «Bark, abre WhatsApp»: termina 0.9 s después de callarse.
         g.empezar(FloatArray(100), 5f, 6f)
         assertEquals(Grabacion.Paso.FIN to 18, correr(List(10) { true } + List(20) { false })); assertTrue(g.huboVoz); assertEquals(100 + 19 * 1600, g.audio().size)
-        // Solo «Bark»: avisa con el tono y espera seis segundos.
+        // Solo «Bark»: avisa de la pausa enseguida (para sonar el tono) y espera seis segundos.
         g.empezar(FloatArray(0), 5f, 6f); var tono = -1
-        for (i in 0..80) { val p = g.paso(false, 0.1f); if (p == Grabacion.Paso.PEDIR_MAS) tono = i; if (p == Grabacion.Paso.FIN) { assertTrue(i in 58..60); break } }
-        assertTrue(tono in 6..7); assertTrue(!g.huboVoz)
+        for (i in 0..80) { val p = g.paso(false, 0.1f); if (p == Grabacion.Paso.PAUSA) { assertEquals(-1, tono); tono = i }; if (p == Grabacion.Paso.FIN) { assertTrue(i in 58..60); break } }
+        assertTrue("$tono", tono in 2..3); assertTrue(!g.huboVoz)
         assertArrayEquals(FloatArray(0), g.audio(), 0f)
+        // «pon una alarma… a las siete»: cada pausa avisa una vez, y si sigue hablando no se corta.
+        g.empezar(FloatArray(0), 5f, 6f); val pasos = (List(8) { true } + List(5) { false } + List(8) { true } + List(20) { false }).map { g.paso(it, 0.1f) }
+        assertEquals(2, pasos.count { it == Grabacion.Paso.PAUSA }); assertTrue(Grabacion.Paso.FIN in pasos.drop(29).take(2)); assertTrue(Grabacion.Paso.FIN !in pasos.take(29))
     }
 }

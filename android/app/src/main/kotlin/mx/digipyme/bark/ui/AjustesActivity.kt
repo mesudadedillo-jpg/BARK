@@ -3,6 +3,7 @@ package mx.digipyme.bark.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -26,10 +27,13 @@ import android.widget.TextView
 import android.widget.Toast
 import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
+import mx.digipyme.bark.Tiempos
 import mx.digipyme.bark.audio.Escucha
 import mx.digipyme.bark.cerebro.Catalogo
 import mx.digipyme.bark.datos.Memoria
+import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.servicio.BarkInteraccion
+import mx.digipyme.bark.servicio.BarkLimpiador
 import mx.digipyme.bark.servicio.ServicioBark
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
@@ -41,6 +45,9 @@ class AjustesActivity : Activity() {
     private val reloj = Handler(Looper.getMainLooper())
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); a = Ajustes(this); armar() }
+    override fun onStart() { super.onStart(); visible = true }
+    override fun onStop() { super.onStop(); visible = false }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i) }
     override fun onResume() { super.onResume(); armar() } // al volver de los ajustes de Android se actualizan las palomitas
     override fun onPause() { super.onPause(); reloj.removeCallbacksAndMessages(null); ServicioBark.actual?.escucha?.calibrando = null }
 
@@ -54,10 +61,11 @@ class AjustesActivity : Activity() {
             setPadding(0, 0, 0, dp(12))
             addView(Hud.texto(context, "AJUSTES", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() })
         })
-        c.addView(cerebro()); c.addView(vivo()); c.addView(escucha()); c.addView(voz()); c.addView(memoria()); c.addView(limites())
+        val p = permisos()
+        c.addView(rapidez()); c.addView(vivo()); c.addView(p); c.addView(datos()); c.addView(escucha()); c.addView(voz()); c.addView(cerebro()); c.addView(memoria()); c.addView(limites())
         val s = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; addView(c) }
         desplazamiento = s
-        setContentView(s); s.post { s.scrollTo(0, y) }
+        setContentView(s); val ir = intent.getStringExtra("ir") == "permisos"; intent.removeExtra("ir"); s.post { s.scrollTo(0, if (ir) p.top else y) }
     }
 
     private fun interruptor(t: String, nota: String, valor: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply {
@@ -76,11 +84,48 @@ class AjustesActivity : Activity() {
         })
     }
 
+    // ------------------------------------------------------------ rapidez
+    private fun rapidez() = Hud.panel(this, "Qué tan rápido soy").apply {
+        val l = Tiempos.ultimas()
+        if (l.isEmpty()) agregar(Hud.texto(context, "Pídeme algo y aquí verás cuánto tardé, medido en tu teléfono.", 14f, Hud.SUAVE))
+        else {
+            val m = l.first(); fun s(v: Long) = "%.1f s".format(v / 1000f)
+            agregar(Hud.texto(context, "Última respuesta: ${s(m.total)} desde que terminaste de hablar.", 16f, if (m.total < 2000) Hud.VERDE else Hud.AMBAR))
+            agregar(Hud.texto(context, "Esperar a que acabaras ${s(m.esperar)}, entender ${s(m.entender)}, pensar ${s(m.pensar)}, empezar a hablar ${s(m.voz)}.", 13f, Hud.SUAVE), 4)
+            if (l.size > 2) agregar(Hud.texto(context, "Mitad de tus últimas ${l.size}: ${s(l.map { it.total }.sorted()[l.size / 2])} o menos.", 13f, Hud.SUAVE), 2)
+        }
+    }
+
+    // ------------------------------------------------------------ permisos opcionales
+    private fun permisos() = Hud.panel(this, "Permisos opcionales").apply {
+        agregar(Hud.texto(context, "Sin estos sigo funcionando; cada uno me da algo más. Los quitas cuando quieras.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, "Si Android dice «Ajuste restringido»: abre la información de Bark, toca los tres puntos de arriba y elige «Permitir ajustes restringidos». Sale porque me instalaste desde un archivo y no desde una tienda.", 13f, Hud.AMBAR))
+        agregar(Hud.boton(context, "Información de Bark") { abrir(detalles()) }, 6, WRAP_CONTENT)
+        val encima = Settings.canDrawOverlays(context)
+        paso("Mostrar sobre otras apps", "Para abrir apps y poner música directo cuando estoy atrás. No dibujo nada encima.", encima) { abrir(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+        if (Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")) paso("Ventanas emergentes en segundo plano", "Xiaomi lo pide aparte: en «Otros permisos» activa «Mostrar ventanas emergentes mientras se ejecuta en segundo plano». No puedo ver si ya lo hiciste.", null) {
+            abrir(Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").putExtra("extra_pkgname", packageName), detalles())
+        }
+        paso("Botones del teléfono (accesibilidad)", "Para «cierra todas las apps», «ve al inicio», «atrás», «bloquea el teléfono» y «toma captura». Al cerrar todo busco solo el botón de cerrar en la pantalla de recientes. No leo ni guardo lo que hay en tu pantalla, ni recibo lo que escribes. Ponme el candado en recientes para que no me cierre a mí.", BarkBotones.actual != null) { abrir(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        paso("Borrar notificaciones", "Android llama a esto «Acceso a notificaciones», y con él una app podría leerlas. Yo solo me conecto un momento cuando me pides borrarlas y nunca pido la lista ni su contenido.", BarkLimpiador.permitido(context)) { abrir(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        paso("No molestar", "Para «pon el teléfono en silencio» y «activa no molestar». Vibrador y volumen ya funcionan sin esto.", sistema<NotificationManager>().isNotificationPolicyAccessGranted) { abrir(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        paso("Brillo", "Para «sube el brillo». Android lo llama «Modificar los ajustes del sistema».", Settings.System.canWrite(context)) { abrir(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))) }
+    }
+
+    // ------------------------------------------------------------ datos en vivo
+    private fun datos() = Hud.panel(this, "Datos en vivo").apply {
+        agregar(interruptor("Usar internet para lo que cambia", "Clima, dólar, noticias, sismos y Wikipedia. Lo demás nunca sale del teléfono.", a.datosEnVivo) { a.datosEnVivo = it })
+        agregar(Hud.texto(context, "Sale solo el texto de la pregunta (una ciudad, un tema) y, como en cualquier página, tu dirección de internet. Nunca sale audio, ni tus notas, ni tu nombre. Todas son gratis y sin cuenta:", 13f, Hud.SUAVE))
+        for (t in listOf("Clima y aire: Open-Meteo", "Dólar y monedas: ExchangeRate-API", "Bitcoin y otras: CoinGecko", "Noticias: Google Noticias", "Sismos: USGS", "¿Quién fue…? y ¿qué es…?: Wikipedia")) agregar(Hud.texto(context, "·  $t", 13f, Hud.SUAVE), 4)
+        agregar(Hud.texto(context, if (a.ciudad.isBlank()) "Tu ciudad: todavía no me la dices. Dime «vivo en…» y listo." else "Tu ciudad: ${a.ciudad}. Para cambiarla di «vivo en…».", 14f), 10)
+    }
+
     // ------------------------------------------------------------ cerebro
     private fun cerebro() = Hud.panel(this, "Cerebro sin internet").apply {
         val ram = Catalogo.ramGb(context); val rec = Catalogo.recomendado(context)
-        agregar(Hud.texto(context, "Las órdenes comunes ya funcionan. Para platicar, baja un modelo una sola vez. Tu teléfono tiene $ram GB de RAM reales; te sugiero ${rec.nombre.substringBefore(" ·")}.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, "Las órdenes, los saludos y las preguntas comunes ya funcionan sin esto. El modelo solo entra cuando no tengo la respuesta, y es lo más lento. Tu teléfono tiene $ram GB de RAM reales; te sugiero ${rec.nombre.substringBefore(" ·")}.", 14f, Hud.SUAVE))
         if (a.velocidadModelo > 0) agregar(Hud.texto(context, "Medido en tu teléfono: %.1f palabras por segundo, más o menos.".format(a.velocidadModelo * 0.7f), 13f, Hud.VERDE))
+        agregar(interruptor("Usar el modelo", "Apagado contesto solo lo que ya sé, siempre rápido.", a.usarModelo) { a.usarModelo = it }, 8)
         val activo = Catalogo.porClave(a.modelo)?.takeIf { Catalogo.descargado(context, it) } ?: Catalogo.TODOS.firstOrNull { Catalogo.descargado(context, it) }
         for (m in Catalogo.TODOS) {
             val listo = Catalogo.descargado(context, m)
@@ -154,6 +199,9 @@ class AjustesActivity : Activity() {
         agregar(Hud.texto(context, "Qué tan fácil me despierto")); agregar(deslizador(a.sensibilidad, 100, "Sensibilidad") { a.sensibilidad = it; pinta() }, 0); pinta(); agregar(n, 0)
         val r = Hud.texto(context, "Di «Bark» cinco veces y me ajusto a tu voz.", 13f, Hud.SUAVE)
         agregar(Hud.boton(context, "Ajustar a mi voz") { calibrar(r) }, 10, WRAP_CONTENT); agregar(r, 6)
+        agregar(Hud.texto(context, "Dictado"), 14)
+        agregar(Hud.fila(context).apply { for ((t, v) in listOf("Automático" to "auto", "El mío" to "bark", "El de Android" to "android")) addView(Hud.boton(context, t, if (a.motorOido == v) Hud.VERDE else Hud.LINEA) { a.motorOido = v; ServicioBark.actual?.recargarOido(); armar() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }, 4, WRAP_CONTENT)
+        agregar(Hud.texto(context, "El mío no usa internet. El de Android no gasta memoria, pero según tu teléfono puede mandar el audio a quien lo hizo.", 13f, Hud.SUAVE), 4)
         agregar(interruptor("Seguir platicando", "Después de contestarte escucho unos segundos sin que digas «Bark».", a.seguirPlatica) { a.seguirPlatica = it }, 14)
         agregar(interruptor("Tono al escuchar", "", a.tonos) { a.tonos = it })
         agregar(interruptor("Solo con la pantalla encendida", "Ahorra mucha batería.", a.soloPantalla) { a.soloPantalla = it })
@@ -178,11 +226,11 @@ class AjustesActivity : Activity() {
     // ------------------------------------------------------------ voz
     private fun voz() = Hud.panel(this, "Voz").apply {
         val propia = a.motorVoz != "sistema"
-        agregar(Hud.texto(context, if (propia) "Uso mi voz: ${Voz.VOCES[a.voz.coerceIn(0, 9)]}. Todas funcionan sin internet." else "Uso la voz de Android. Es más ligera; cuál suena depende de tu teléfono.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, if (propia) "Uso mi voz: ${Voz.VOCES[a.voz.coerceIn(0, 9)]}." + (if (a.voz == Ajustes.VOZ_GRABADA) " Con esta tengo las respuestas ya grabadas, así que contesto al instante." else " Las respuestas grabadas son de la voz 8; con esta tardo más porque genero cada frase.") else "Uso la voz de Android. Es más ligera; cuál suena depende de tu teléfono.", 14f, Hud.SUAVE))
         agregar(Hud.fila(context).apply {
             addView(Hud.boton(context, "Elegir voz") {
                 AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Voz de Bark").setSingleChoiceItems((Voz.VOCES + "Voz de Android (ligera)").toTypedArray(), if (propia) a.voz else Voz.VOCES.size) { d, i ->
-                    if (i < Voz.VOCES.size) { a.motorVoz = "bark"; a.voz = i } else a.motorVoz = "sistema"
+                    if (i < Voz.VOCES.size) { a.motorVoz = "auto"; a.voz = i } else a.motorVoz = "sistema"
                     d.dismiss(); probar(); armar()
                 }.show()
             }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
@@ -190,6 +238,7 @@ class AjustesActivity : Activity() {
         }, 8, WRAP_CONTENT)
         agregar(Hud.texto(context, "Velocidad"), 14); agregar(deslizador(((a.ritmo - 0.8f) * 100).toInt(), 60, "Velocidad de la voz") { a.ritmo = 0.8f + it / 100f }, 0)
         if (propia) {
+            agregar(interruptor("Voz de Android si la mía tarda", "Para frases nuevas y largas que me harían esperar más de un segundo.", a.motorVoz == "auto") { a.motorVoz = if (it) "auto" else "bark" }, 6)
             agregar(Hud.texto(context, "Calidad"), 6)
             val op = listOf("Automática" to 0, "Rápida" to 3, "Alta" to 8)
             agregar(Hud.fila(context).apply { for ((t, v) in op) addView(Hud.boton(context, t, if (a.pasosVoz == v) Hud.VERDE else Hud.LINEA) { a.pasosVoz = v; a.velocidadVoz = 0f; armar() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }, 4, WRAP_CONTENT)
@@ -231,10 +280,14 @@ class AjustesActivity : Activity() {
         for (t in listOf("Después de reiniciar no puedo encender el micrófono solo, a menos que sea tu asistente predeterminado. Si no lo soy, te dejo una notificación.",
             "Si otra app usa el micrófono (llamadas, notas de voz, videos), yo oigo silencio hasta que lo suelta.",
             "Gasto más batería que «Ok Google», porque ellos usan un chip especial que Android no presta a otras apps.",
-            "No puedo prender Wi-Fi, Bluetooth ni datos por ti, ni cerrar otras apps, apagar el teléfono o mandar mensajes sin que toques enviar.",
+            "No puedo prender Wi-Fi, Bluetooth ni datos por ti, ni apagar el teléfono o mandar mensajes sin que tú lo confirmes.",
+            "Una app no puede cerrar a otra por su nombre: «cierra Spotify» la pausa y te saca de ahí. Tampoco puedo cerrar las pestañas de Chrome; «cierra las pestañas» cierra tus apps abiertas.",
+            "Con Spotify gratis, la canción puede no ser exactamente la que pides: así lo limita Spotify.",
             "Con música fuerte o de lejos me cuesta oírte: el teléfono no trae los micrófonos de una bocina.")) agregar(Hud.texto(context, "·  $t", 14f, Hud.SUAVE), 10)
     }
 
     private fun preguntar(t: String, si: () -> Unit) { AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(t).setPositiveButton("Sí") { _, _ -> si() }.setNegativeButton("No", null).show() }
     private fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+
+    companion object { @Volatile var visible = false; private set }
 }

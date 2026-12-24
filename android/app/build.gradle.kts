@@ -13,8 +13,8 @@ android {
         applicationId = "mx.digipyme.bark"
         minSdk = 28          // Android 9: lo que pide llama.cpp
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Los teléfonos actuales son arm64; x86_64 solo hace falta en el emulador.
         ndk { abiFilters += if (emulador) listOf("x86_64") else listOf("arm64-v8a") }
@@ -30,6 +30,8 @@ android {
     }
 
     // El servidor del modelo se ejecuta como archivo, así que debe quedar extraído al instalar.
+    // Lo grabado se lee directo del APK, sin copiarlo ni descomprimirlo.
+    androidResources { noCompress += "bin" }
     packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libllama*.so" } }
     lint { abortOnError = true; checkReleaseBuilds = false; disable += setOf("HardcodedText", "SetTextI18n", "OldTargetApi", "GradleDependency") }
 }

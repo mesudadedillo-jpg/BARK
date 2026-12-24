@@ -69,6 +69,43 @@ jobs:
         if: always()
         run: for f in fotos/*.jpg; do [ -f "$f" ] && echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done; true
 
+  # Los mismos tiempos en una versión anterior, para comparar. Corre si el commit dice [comparar].
+  comparar:
+    if: contains(github.event.head_commit.message, '[comparar]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults: { run: { working-directory: android } }
+    env: { ANTERIOR: e0ea31e6f00681ffae7807a8ff432fb45f577764 } # versión 0.1.0
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          mkdir /tmp/nueva; cp -r app/src/androidTest herramientas/probar_emulador.sh /tmp/nueva/
+          git checkout -q "$ANTERIOR"
+          cp /tmp/nueva/androidTest/assets/t_*.wav app/src/androidTest/assets/
+          rm app/src/androidTest/kotlin/mx/digipyme/bark/*.kt
+          cp /tmp/nueva/androidTest/kotlin/mx/digipyme/bark/PruebaTiempos.kt app/src/androidTest/kotlin/mx/digipyme/bark/
+          cp /tmp/nueva/probar_emulador.sh herramientas/
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - run: python3 herramientas/preparar.py --emulador
+      - run: ./gradlew --no-daemon -Pemulador :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: bash herramientas/probar_emulador.sh
+
   # Compara los modelos de lenguaje con el mismo programa que va en el APK (arm64, con las bibliotecas de Android).
   # Usa solo la variante armv8.0, la de los Snapdragon de gama media. Pesa varios GB: corre si el commit dice [cerebro].
   cerebro:

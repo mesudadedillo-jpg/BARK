@@ -24,6 +24,8 @@ object Centro {
     @Volatile var nivel = 0f
     @Volatile var dijiste = ""; private set
     @Volatile var respuesta = ""; private set
+    /** De dónde salió, cuando vino de internet. */
+    @Volatile var fuente = ""; private set
     /** Pregunta de sí o no que espera respuesta (también se puede tocar en pantalla). */
     @Volatile var pregunta: String? = null; private set
 
@@ -39,8 +41,8 @@ object Centro {
         if (e != Estado.ESCUCHANDO && e != Estado.HABLANDO && e != Estado.ESPERA) nivel = 0f
         avisar()
     }
-    fun oido(t: String) { dijiste = t; respuesta = ""; avisar() }
-    fun responde(t: String) { respuesta = t; avisar() }
+    fun oido(t: String) { dijiste = t; respuesta = ""; fuente = ""; avisar() }
+    fun responde(t: String, fuente: String = "") { respuesta = t; this.fuente = fuente; avisar() }
     fun preguntar(p: String?) { pregunta = p; avisar() }
     fun avisar() { principal.post { oyentes.forEach { it.cambio() } } }
 }

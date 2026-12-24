@@ -33,6 +33,7 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var pista: TextView
     private lateinit var dijiste: TextView
     private lateinit var respuesta: TextView
+    private lateinit var fuente: TextView
     private lateinit var permiso: LinearLayout
     private lateinit var interruptor: TextView
 
@@ -83,8 +84,9 @@ class MainActivity : Activity(), Centro.Oyente {
         pista = Hud.texto(this, "", 13f, Hud.TENUE).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), 0) }
         raiz.agregar(etiqueta, 0); raiz.agregar(pista, 2)
         dijiste = Hud.texto(this, "", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }
+        fuente = Hud.texto(this, "", 12f, Hud.TENUE).apply { gravity = Gravity.CENTER }
         respuesta = Hud.texto(this, "", 18f).apply { gravity = Gravity.CENTER; setTextIsSelectable(true) }
-        raiz.addView(ScrollView(this).apply { isFillViewport = true; addView(Hud.columna(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)); agregar(dijiste, 0); agregar(respuesta, 8) }) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        raiz.addView(ScrollView(this).apply { isFillViewport = true; addView(Hud.columna(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)); agregar(dijiste, 0); agregar(respuesta, 8); agregar(fuente, 6) }) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         permiso = Hud.fila(this).apply {
             gravity = Gravity.CENTER; setPadding(dp(20), dp(4), dp(20), dp(8)); visibility = View.GONE
             addView(Hud.boton(context, "Sí", Hud.VERDE) { contestar("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
@@ -111,6 +113,7 @@ class MainActivity : Activity(), Centro.Oyente {
         etiqueta.setTextColor(when (e) { Estado.PAUSADO, Estado.OCUPADO -> Hud.AMBAR; Estado.PENSANDO, Estado.CARGANDO -> Hud.ACENTO2; Estado.APAGADO -> Hud.SUAVE; else -> Hud.LINEA })
         pista.text = Centro.detalle.ifBlank { e.pista }
         dijiste.text = if (Centro.dijiste.isBlank()) "" else "«${Centro.dijiste}»"
+        fuente.text = Centro.fuente.let { if (it.isBlank()) "" else "Fuente: $it" }
         respuesta.text = Centro.respuesta.ifBlank { if (Centro.dijiste.isBlank() && e == Estado.ESPERA) "«Bark, pon un temporizador de diez minutos»" else "" }
         permiso.visibility = if (Centro.pregunta != null) View.VISIBLE else View.GONE
         interruptor.text = if (ajustes.atento) "Siempre atento: encendido · toca para apagar" else "Siempre atento: apagado · toca para encender"

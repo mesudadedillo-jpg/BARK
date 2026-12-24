@@ -1,6 +1,7 @@
 package mx.digipyme.bark.servicio
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -24,10 +25,13 @@ import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.Centro
 import mx.digipyme.bark.Estado
+import mx.digipyme.bark.Tiempos
 import mx.digipyme.bark.R
 import mx.digipyme.bark.audio.Escucha
 import mx.digipyme.bark.audio.Modelos
 import mx.digipyme.bark.audio.Oido
+import mx.digipyme.bark.audio.OidoAndroid
+import mx.digipyme.bark.cerebro.Catalogo
 import mx.digipyme.bark.cerebro.Cerebro
 import mx.digipyme.bark.cerebro.ModeloLocal
 import mx.digipyme.bark.datos.Memoria
@@ -44,8 +48,11 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     lateinit var cerebro: Cerebro; private set
     private lateinit var memoria: Memoria
     private lateinit var modelo: ModeloLocal
-    private var oido: Oido? = null
+    @Volatile private var oido: Oido? = null
+    private lateinit var oidoAndroid: OidoAndroid
     private val cola = Executors.newSingleThreadExecutor { Thread(it, "bark-cerebro") }
+    /** El dictado va en su propio hilo: así una pausa se entiende mientras el cerebro hace otra cosa. */
+    private val oidos = Executors.newSingleThreadExecutor { Thread(it, "bark-oido").apply { priority = Thread.MAX_PRIORITY } }
     private val principal = Handler(Looper.getMainLooper())
     private lateinit var despierto: PowerManager.WakeLock
     private var primerPlano = false
@@ -70,17 +77,32 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         Avisos.canales(this)
         val f = IntentFilter().apply { for (a in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_BATTERY_LOW, Intent.ACTION_BATTERY_OKAY)) addAction(a) }
         registerReceiver(condiciones, f)
+        oidoAndroid = OidoAndroid(this)
         Centro.fijar(Estado.CARGANDO)
-        cola.execute {
-            try {
-                Modelos.preparar(this) { Centro.fijar(Estado.CARGANDO, "Primera vez: guardando mis modelos, $it %") }
-                oido = Oido(this)
-                preparado = true
-                principal.post { evaluar() }
-                voz.cargar()
-            } catch (e: Throwable) { Log.e("Bark", "preparar", e); Centro.fijar(Estado.APAGADO, "No pude cargar mis modelos: ${e.message}") }
-        }
+        cola.execute { runCatching { voz.calentar(); cerebro.calentar() } } // escribir ya funciona, aunque el dictado siga cargando
+        oidos.execute { cargarOido() }
     }
+
+    /** ¿Conviene cargar mi dictado? Con poca memoria, en automático, se usa el del teléfono. */
+    private fun oidoPropio(): Boolean = when (ajustes.motorOido) {
+        "bark" -> true; "android" -> false
+        else -> !((sistema<ActivityManager>().isLowRamDevice || Catalogo.ramGb(this) < 3) && oidoAndroid.disponible)
+    }
+
+    private fun cargarOido() {
+        var falla = ""
+        if (oidoPropio()) try {
+            Modelos.preparar(this) { Centro.fijar(Estado.CARGANDO, "Primera vez: guardando mis modelos, $it %") }
+            oido = Oido(this).also { it.transcribir(FloatArray(8000)) } // la primera pasada siempre es la lenta: que no te toque a ti
+        } catch (e: Throwable) { Log.e("Bark", "dictado", e); falla = e.message.orEmpty() }
+        if (oido == null && !oidoAndroid.disponible) { Centro.fijar(Estado.APAGADO, "No pude cargar mi dictado y este teléfono no trae otro. Escríbeme y te contesto igual. $falla"); return }
+        preparado = true
+        principal.post { evaluar() }
+        if (oido != null) voz.prepararPropia()
+    }
+
+    /** Cambiaron los ajustes del dictado. */
+    fun recargarOido() { oidos.execute { preparado = false; oido?.cerrar(); oido = null; cargarOido() } }
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         when (i?.action) {
@@ -165,26 +187,67 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         sistema<android.os.Vibrator>().vibrate(android.os.VibrationEffect.createOneShot(28, 120))
     }
 
-    override fun orden(audio: FloatArray, puntaje: Float?, huboVoz: Boolean) {
-        val mio = ++turno
-        cola.execute {
-            val t0 = SystemClock.elapsedRealtime()
-            val dicho = if (huboVoz || puntaje != null) oido?.transcribir(audio).orEmpty() else ""
+    private fun transcribir(audio: FloatArray): String = oido?.transcribir(audio) ?: oidoAndroid.deAudio(audio).orEmpty()
+
+    /** Lo que va después de «Bark». null = falsa alarma. */
+    private fun limpiar(dicho: String, puntaje: Float?): String? {
+        if (puntaje == null) return dicho
+        val tras = Texto.despuesDelLlamado(dicho)
+        // Dos pruebas distintas: si el detector dudó y el dictado tampoco oyó «Bark», fue una falsa alarma.
+        if (tras == null && puntaje < escucha.umbral + MARGEN_SEGURO && !Texto.quizaLlamado(dicho)) return null
+        return tras ?: Texto.quitarLlamado(dicho)
+    }
+
+    private class Adelanto(val pausa: Int, val dicho: String)
+    @Volatile private var adelanto: Adelanto? = null
+
+    /** Hizo una pausa corta: se entiende de una vez y, si ya estaba completo, no se espera más. */
+    override fun pausa(audio: FloatArray, puntaje: Float?, huboVoz: Boolean, pausa: Int) {
+        if (oido == null) return
+        val mio = turno
+        oidos.execute {
             if (mio != turno) return@execute
-            val texto = if (puntaje == null) dicho else {
-                val tras = Texto.despuesDelLlamado(dicho)
-                // Dos pruebas distintas: si el detector dudó y el dictado tampoco oyó «Bark», fue una falsa alarma.
-                if (tras == null && puntaje < escucha.umbral + MARGEN_SEGURO && !Texto.quizaLlamado(dicho)) { volverAEsperar(); return@execute }
-                tras ?: Texto.quitarLlamado(dicho)
-            }
-            Log.i("Bark", "oído en ${SystemClock.elapsedRealtime() - t0} ms")
-            if (texto.isBlank() && !huboVoz) { cerebro.soltarPregunta(); volverAEsperar(); return@execute }
-            procesar(texto, mio)
+            val dicho = transcribir(audio); adelanto = Adelanto(pausa, dicho)
+            val texto = limpiar(dicho, puntaje) ?: return@execute
+            if (texto.isBlank()) { if (!huboVoz) escucha.invitar() } else if (cerebro.completa(texto)) escucha.cerrarEn(pausa)
         }
     }
 
+    override fun orden(audio: FloatArray, puntaje: Float?, huboVoz: Boolean, pausa: Int) {
+        val mio = ++turno
+        oidos.execute {
+            if (mio != turno) return@execute
+            Tiempos.decidio()
+            if (oido == null && oidoAndroid.porMicrofono) { conMicrofonoDeAndroid(puntaje, mio); return@execute }
+            val dicho = adelanto?.takeIf { pausa != 0 && it.pausa == pausa }?.dicho ?: if (huboVoz || puntaje != null) transcribir(audio) else ""
+            adelanto = null
+            if (mio != turno) return@execute
+            Tiempos.entendio()
+            // El dictado del teléfono no supo leer el audio guardado: se le presta el micrófono.
+            if (oido == null && dicho.isBlank() && oidoAndroid.porMicrofono) { conMicrofonoDeAndroid(puntaje, mio); return@execute }
+            val texto = limpiar(dicho, puntaje)
+            if (texto == null || texto.isBlank() && !huboVoz) { if (texto != null) cerebro.soltarPregunta(); volverAEsperar(); return@execute }
+            cola.execute { if (mio == turno) procesar(texto, mio) }
+        }
+    }
+
+    /** Sin mi dictado: suelto el micrófono, oye el del teléfono, y lo retomo. */
+    private fun conMicrofonoDeAndroid(puntaje: Float?, mio: Int) {
+        if (puntaje != null && puntaje < escucha.umbral + 0.5f) { volverAEsperar(); return }
+        escucha.detener(); Centro.fijar(Estado.ESCUCHANDO)
+        val t = oidoAndroid.escuchar { Centro.nivel = it }
+        Tiempos.termino(SystemClock.elapsedRealtime()); Tiempos.decidio(); Tiempos.entendio()
+        principal.post { evaluar() }
+        val texto = t?.let { Texto.quitarLlamado(it) }
+        if (mio == turno) { if (texto.isNullOrBlank()) { cerebro.soltarPregunta(); volverAEsperar() } else cola.execute { if (mio == turno) procesar(texto, mio) } }
+    }
+
     /** Texto escrito, o respuesta tocada en pantalla. */
-    fun atender(texto: String, @Suppress("UNUSED_PARAMETER") origen: Any?) { val mio = ++turno; voz.callar(); cerebro.cancelar(); cola.execute { procesar(texto, mio) } }
+    fun atender(texto: String, @Suppress("UNUSED_PARAMETER") origen: Any?) {
+        val mio = ++turno; voz.callar(); cerebro.cancelar()
+        Tiempos.termino(SystemClock.elapsedRealtime()); Tiempos.decidio(); Tiempos.entendio()
+        cola.execute { procesar(texto, mio) }
+    }
 
     private fun procesar(texto: String, mio: Int) {
         despierto.acquire(120_000)
@@ -196,15 +259,16 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
             val r = cerebro.atender(texto) { frase ->
                 if (mio != turno) return@atender
                 val l = locucion ?: voz.abrir(alTerminar).also { locucion = it; Centro.fijar(Estado.HABLANDO) }
-                l.agregar(frase)
+                Tiempos.respondio(); l.agregar(frase)
             }
             if (mio != turno) { locucion?.cerrar(); return }
+            Tiempos.respondio()
             seguir = r.seguir || (ajustes.seguirPlatica && r.yaDicha)
             val l = locucion
             when {
                 l != null -> l.cerrar()
                 r.texto.isBlank() -> volverAEsperar()
-                else -> { Centro.fijar(Estado.HABLANDO); voz.decir(r.texto, alTerminar) }
+                else -> { Centro.fijar(Estado.HABLANDO); voz.decir(r.voz, alTerminar) }
             }
         } finally { if (despierto.isHeld) despierto.release() }
     }
@@ -243,7 +307,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     override fun onDestroy() {
         actual = null; turno++
         principal.removeCallbacksAndMessages(null); unregisterReceiver(condiciones)
-        escucha.detener(); cola.execute { voz.cerrar(); modelo.cerrar(); oido?.cerrar(); oido = null; memoria.close() }; cola.shutdown()
+        escucha.detener(); oidos.execute { oido?.cerrar(); oido = null }; oidos.shutdown(); cola.execute { voz.cerrar(); modelo.cerrar(); memoria.close() }; cola.shutdown()
         if (despierto.isHeld) despierto.release()
         Centro.fijar(Estado.APAGADO)
         super.onDestroy()

@@ -19,11 +19,18 @@ import java.util.Locale
 
 /** Decide qué hacer con lo que dijiste: orden directa, permiso pendiente o plática con el modelo local. */
 class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memoria: Memoria, val modelo: ModeloLocal, private val servicio: Servicio) {
+    private val respuestas = ctx.assets.open("respuestas.txt").bufferedReader().useLines { Respuestas(it) }
+    private val saber by lazy { ctx.assets.open("saber.txt").bufferedReader().useLines { Saber(it) } }
+    private val vivo = EnVivo(ctx, ajustes)
+    private var ultima: Respuesta? = null
+    /** Lo que preguntó antes de saber en qué ciudad está. */
+    private var pendiente: Orden? = null
+
     /** Lo que el cerebro le pide al servicio. */
     interface Servicio { fun dormir(); fun pausar(segundos: Long) }
 
     /** [seguir]: Bark hizo una pregunta y conviene escuchar la respuesta sin que digan «Bark». */
-    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false)
+    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "")
 
     private val acciones = Acciones(ctx)
     private var porConfirmar: Orden? = null
@@ -37,11 +44,24 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         val t = Texto.quitarLlamado(dicho)
         Centro.oido(t.ifBlank { dicho })
         val r = try { resolver(t, hablar) } catch (e: Exception) { Log.e("Bark", "cerebro", e); Respuesta("Algo falló y no pude terminar: ${e.message ?: "error desconocido"}") }
-        if (r.texto.isNotBlank()) Centro.responde(r.texto)
+        if (r.texto.isNotBlank()) { Centro.responde(r.texto, r.fuente); ultima = r }
         return r
     }
 
+    /** Prepara lo que se usa en la primera frase, para que la primera no sea la lenta. */
+    fun calentar() { saber; Enrutador.interpretar("pon una alarma"); respuestas.buscar("ola"); runCatching { acciones.esApp("spotify") } }
+
+    /** ¿Ya dijo todo? Entonces Bark contesta sin esperar más silencio. */
+    fun completa(dicho: String): Boolean {
+        val t = Texto.quitarLlamado(dicho)
+        if (t.isBlank()) return false
+        if (porConfirmar != null && siONo(t) != null) return true
+        if (porCompletar != null) return false
+        return respuestas.exacta(t) != null || Enrutador.interpretar(t)?.cerrada ?: acciones.esApp(t)
+    }
+
     private fun resolver(t: String, hablar: ((String) -> Unit)?): Respuesta {
+        respuestas.urgente(t)?.let { soltarPregunta(); return di(respuestas.decir(it)) } // una crisis o una emergencia va antes que todo
         porConfirmar?.let { o ->
             when (siONo(t)) {
                 true -> { soltarPregunta(); return ejecutar(o) }
@@ -51,15 +71,37 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         }
         val completo = porCompletar?.let { porCompletar = null; if (Enrutador.interpretar(t) is Orden.Callar) t else if (Enrutador.interpretar(t) != null && t.split(' ').size > 3) t else it + t } ?: t
         if (completo.isBlank()) return Respuesta("Dime.", seguir = true)
-        val orden = Enrutador.interpretar(completo) ?: return platicar(completo, hablar)
-        return proponer(orden)
+        val orden = Enrutador.interpretar(completo)
+        // «échate un chiste» parece pedir música: lo que está escrito tal cual gana.
+        if (orden != null && orden !is Orden.Saber && !((orden is Orden.PonerMusica || orden is Orden.AbrirApp) && respuestas.exacta(completo) != null)) return proponer(orden)
+        hecha(completo)?.let { return it }
+        if (orden is Orden.Saber) {
+            try { if (ajustes.datosEnVivo && vivo.hayRed()) return dato(vivo.saber(orden.tema)) } catch (e: EnVivo.SinDatos) { Log.i("Bark", "wikipedia: ${e.message}") }
+        }
+        return platicar(completo, hablar)
     }
+
+    /** Lo que ya está escrito o se calcula aquí mismo: saludos, chistes, capitales, unidades, y «Spotify» a secas. */
+    private fun hecha(t: String): Respuesta? {
+        if (acciones.esApp(t)) return di(acciones.abrirApp(t))
+        respuestas.exacta(t)?.let { return contestar(it) }
+        saber.responder(t)?.let { return di(it) }
+        return respuestas.buscar(t)?.let { contestar(it) }
+    }
+    private fun contestar(t: Respuestas.Tema) = if (t.especial == "repetir") repetir() else di(respuestas.decir(t))
+    private fun repetir() = ultima?.let { Respuesta(it.texto, voz = it.voz, fuente = it.fuente) } ?: di("No tengo nada que repetir.")
+
+    private fun dato(d: EnVivo.Dato) = Respuesta(d.texto, voz = d.voz, fuente = d.fuente)
+    /** Pregunta a la red y, si no se puede, dice por qué. null = falta saber la ciudad. */
+    private fun enVivo(o: Orden, pedir: () -> EnVivo.Dato?): Respuesta = try {
+        pedir()?.let { dato(it) } ?: Respuesta("¿En qué ciudad estás?", seguir = true).also { pendiente = o; porCompletar = "clima para mudar a " }
+    } catch (e: EnVivo.SinDatos) { di(e.message!!) }
 
     private fun proponer(orden: Orden): Respuesta {
         if (orden is Orden.Preguntar) { porCompletar = orden.completar; return Respuesta(orden.pregunta, seguir = true) }
         if (privada(orden) && ajustes.privadoBloqueado && ctx.sistema<KeyguardManager>().isKeyguardLocked)
             return Respuesta("Eso es privado. Desbloquea el teléfono y te lo digo.")
-        if (orden.delicada) {
+        if (orden.delicada || orden is Orden.CancelarAvisos && avisosDe(orden.que).let { it.size > 1 && !orden.que.contains(Regex("\\b(?:todos|todas|los|las|mis)\\b")) }) {
             val p = pregunta(orden) ?: return Respuesta("No encontré nada que coincida.")
             porConfirmar = orden; Centro.preguntar(p)
             return Respuesta(p, seguir = true)
@@ -67,7 +109,15 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         return ejecutar(orden)
     }
 
-    /** Lo dedujo el modelo, que a veces se equivoca: primero dice qué entendió. */
+    /** Lo dedujo el modelo. Lo que se deshace en un segundo se hace y ya; lo demás, solo si se parece a lo que dijiste. */
+    private fun deducida(o: Orden, texto: String, dicho: String): Respuesta {
+        val facil = o is Orden.Volumen || o is Orden.Linterna || o is Orden.Musica || o is Orden.PonerMusica || o is Orden.AbrirApp || o is Orden.AbrirAjustes || o is Orden.Brillo || o is Orden.Buscar || o is Orden.Camara || o is Orden.Clima || o is Orden.Noticias || o is Orden.Saber || o is Orden.Cambio ||
+            o is Orden.Hora || o is Orden.Fecha || o is Orden.Bateria || o is Orden.Calcular || o is Orden.CuantoFalta || o is Orden.LeerPendientes || o is Orden.LeerNotas
+        val a = Texto.plano(dicho).split(' ').filter { it.length > 3 }.map { it.take(5) }; val b = Texto.plano(texto).split(' ').filter { it.length > 3 }.map { it.take(5) }
+        return if (facil || b.isNotEmpty() && b.count { it in a } * 2 >= b.size) proponer(o) else confirmar(o, texto)
+    }
+
+    /** Lo que no se parece a lo dicho: primero dice qué entendió. */
     private fun confirmar(o: Orden, texto: String): Respuesta {
         porConfirmar = o; Centro.preguntar("¿${texto.trim().mayuscula()}?")
         return Respuesta("Creo que quieres esto: ${texto.trim()}. ¿Lo hago?", seguir = true)
@@ -88,8 +138,27 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private fun ejecutar(o: Orden): Respuesta = when (o) {
         is Orden.AbrirApp -> di(acciones.abrirApp(o.nombre))
         is Orden.AbrirAjustes -> di(acciones.abrirAjustes(o.seccion))
-        is Orden.NoMolestarAjuste -> di(acciones.abrirAjustes("no_molestar"))
-        is Orden.Volumen -> di(acciones.volumen(o.accion, o.porcentaje))
+        is Orden.Volumen -> di(acciones.volumen(o.accion, o.porcentaje, o.canal))
+        is Orden.Sonido -> di(acciones.sonido(o.modo))
+        is Orden.NoMolestar -> di(acciones.noMolestar(o.encender))
+        is Orden.Brillo -> di(acciones.brillo(o.accion, o.porcentaje))
+        is Orden.CerrarRecientes -> di(acciones.cerrarRecientes())
+        is Orden.PestanasNavegador -> di(acciones.pestanasNavegador())
+        is Orden.CerrarApp -> di(acciones.cerrarApp(o.nombre))
+        is Orden.BorrarNotificaciones -> di(acciones.borrarNotificaciones())
+        is Orden.Pantalla -> di(acciones.pantalla(o.accion))
+        is Orden.Camara -> di(acciones.camara(o.modo))
+        is Orden.Repetir -> repetir()
+        is Orden.MiNombre -> { ajustes.nombre = o.nombre; di("Mucho gusto. Te digo ${o.nombre}.") }
+        is Orden.ComoMeLlamo -> di(if (ajustes.nombre.isBlank()) "No me has dicho cómo te llamas." else "Te llamas ${ajustes.nombre}.")
+        is Orden.Clima -> if (o.mudar) enVivo(o) { vivo.mudar(o.ciudad); null }.let { r -> if (r.seguir) { porCompletar = null; val p = pendiente; pendiente = null; if (p != null && !(p is Orden.Clima && p.mudar)) ejecutar(p) else ejecutar(Orden.Clima()) } else r } else enVivo(o) { vivo.clima(o) }
+        is Orden.Aire -> enVivo(o) { vivo.aire(o.ciudad) }
+        is Orden.MiCiudad -> try { val l = vivo.mudar(o.ciudad); di("Listo, tu ciudad es ${l.nombre}, ${l.region}.") } catch (e: EnVivo.SinDatos) { di(e.message!!) }
+        is Orden.Cambio -> enVivo(o) { vivo.cambio(o) }
+        is Orden.Cripto -> enVivo(o) { vivo.cripto(o) }
+        is Orden.Noticias -> enVivo(o) { vivo.noticias(o.tema) }
+        is Orden.Sismos -> enVivo(o) { vivo.sismos() }
+        is Orden.Saber -> enVivo(o) { vivo.saber(o.tema) }
         is Orden.Linterna -> di(acciones.linterna(o.encender))
         is Orden.Alarma -> {
             // El reloj de Android solo acepta alarmas para la próxima vez que den esa hora.
@@ -105,7 +174,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.CuantoFalta -> memoria.avisos().filter { it.cuando > System.currentTimeMillis() }.let { l ->
             if (l.isEmpty()) di("No tengo nada programado.") else di(l.take(3).joinToString(" ") { "Faltan ${duracion((it.cuando - System.currentTimeMillis()) / 1000)} para ${nombreAviso(it)}." })
         }
-        is Orden.CancelarAvisos -> { val l = avisosDe(o.que); l.forEach { Avisos.cancelar(ctx, memoria, it.id) }; di(if (l.size == 1) "Cancelado." else "Cancelé ${l.size} avisos.") }
+        is Orden.CancelarAvisos -> { val l = avisosDe(o.que); l.forEach { Avisos.cancelar(ctx, memoria, it.id) }; di(when (l.size) { 0 -> "No tengo nada programado."; 1 -> "Cancelado."; else -> "Cancelé ${l.size} avisos." }) }
         is Orden.Anotar -> { memoria.anotar(o.texto.mayuscula()); di("Anotado: ${o.texto}.") }
         is Orden.LeerNotas -> leer(memoria.notas(), "nota", "notas", "No tienes notas.")
         is Orden.BorrarNotas -> { val n = notasDe(o.cual); n.forEach { memoria.borrarNota(it.id) }; di(if (n.size == 1) "Nota borrada." else "Borré ${n.size} notas.") }
@@ -126,7 +195,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Bateria -> di(acciones.bateria())
         is Orden.Espacio -> di(acciones.espacio())
         is Orden.Calcular -> di(Calculadora.evaluar(o.expresion)?.let { "Son $it." } ?: "Esa cuenta no la puedo hacer.")
-        is Orden.Ayuda -> di("Puedo abrir apps, poner alarmas, temporizadores y recordatorios, mover el volumen y la linterna, controlar tu música, tomar notas y pendientes, recordar cosas de ti, hacer cuentas y dejar listos mensajes y llamadas." + if (modelo.disponible) " Y platicar, todo sin internet." else " Si bajas mi cerebro en Ajustes, también platico sin internet.")
+        is Orden.Ayuda -> di("Puedo abrir apps, poner música, alarmas, temporizadores y recordatorios, mover el volumen y la linterna, tomar notas y pendientes, hacer cuentas, y decirte el clima, el dólar, las noticias y lo que sepa Wikipedia.")
         is Orden.Callar -> { soltarPregunta(); Respuesta("") }
         is Orden.Dormir -> { servicio.dormir(); di("Dejo de escuchar. Tócame cuando me necesites.") }
         is Orden.PausarEscucha -> { servicio.pausar(o.segundos); di("No escucho por ${duracion(o.segundos)}.") }
@@ -143,7 +212,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
 
     // ------------------------------------------------------------ plática con el modelo
     private fun platicar(t: String, hablar: ((String) -> Unit)?): Respuesta {
-        if (!modelo.disponible) return Respuesta("Para platicar de eso necesito mi cerebro sin internet, y todavía no lo bajas. Está en Ajustes. ¿Quieres que lo busque en Google?", seguir = true).also { porConfirmar = Orden.Buscar(t, "google"); Centro.preguntar("¿Lo busco en Google?") }
+        if (!modelo.disponible || !ajustes.usarModelo) return Respuesta("Eso no lo sé. ¿Lo busco en Google?", seguir = true).also { porConfirmar = Orden.Buscar(t, "google"); Centro.preguntar("¿Lo busco en Google?") }
         val mensajes = buildList {
             addAll(PREFIJO)
             memoria.ultimosTurnos(6).forEach { add((if (it.first == "bark") "assistant" else "user") to it.second) }
@@ -156,7 +225,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         if (todo.isBlank()) return Respuesta("")
         // El modelo pide una acción escribiéndola entre corchetes: pasa por el mismo enrutador y los mismos permisos.
         ORDEN.find(todo)?.let { m ->
-            Enrutador.interpretar(m.groupValues[1])?.let { o -> return if (o.delicada || o is Orden.Preguntar) proponer(o) else confirmar(o, m.groupValues[1]) }
+            Enrutador.interpretar(m.groupValues[1])?.let { o -> return if (o.delicada || o is Orden.Preguntar) proponer(o) else deducida(o, m.groupValues[1], t) }
             // A veces mete entre corchetes algo que solo quería decir.
             return Respuesta(if (m.groupValues[1].split(' ').size > 6) m.groupValues[1].mayuscula() else "Eso todavía no lo sé hacer en el teléfono.")
         }

@@ -1,0 +1,462 @@
+# Respuestas ya hechas de Bark: contestan al instante, sin modelo y sin internet.
+# ?  formas de decirlo (se comparan sin acentos y toleran errores del dictado)
+# ~  expresión regular sobre el texto sin acentos ni signos
+# >  respuesta; si hay varias, se turnan. «|» no se usa en las respuestas.
+# Cada respuesta viene grabada con la voz 8 en clips.bin (ver herramientas/voces/).
+
+@saludo
+? hola | ola | holi | hola bark | ey | hey | que onda | que onda bark | que hubo | quihubo | que tal | hola que tal | que hay | que hay de nuevo | buenas | saludos | alo | bueno | hola hola | hola amigo | hello | que rollo | que pex | que transa
+> Hola. ¿Qué necesitas?
+> ¡Hola! Aquí estoy.
+> ¿Qué onda? Dime.
+> Hola, te escucho.
+
+@buenos_dias
+? buenos dias | buen dia | buenos dias bark | hola buenos dias
+> Buenos días. ¿En qué te ayudo?
+> Buenos días. Que sea un gran día.
+> Buen día. Aquí estoy.
+
+@buenas_tardes
+? buenas tardes | buenas tardes bark | hola buenas tardes
+> Buenas tardes. ¿Qué necesitas?
+> Buenas tardes. Te escucho.
+
+@buenas_noches
+? buenas noches | buenas noches bark | hasta mañana | ya me voy a dormir | me voy a dormir | que descanses | me voy a acostar
+> Buenas noches. Descansa.
+> Que descanses. Si quieres alarma, solo pídemela.
+
+@como_estas
+? como estas | como te va | como andas | que tal estas | como te sientes | todo bien | como has estado | hola como estas | que tal como estas | como va todo | como estas hoy | que tal todo | como amaneciste
+> Muy bien, gracias. ¿Y tú?
+> Todo en orden por aquí. ¿Tú qué tal?
+> Aquí andamos, al cien. ¿Y tú cómo vas?
+
+@estoy_bien
+? estoy bien | bien | muy bien | todo bien gracias | bien y tu | bien gracias | muy bien gracias | aqui andamos | bien aqui nomas | yo tambien bien | yo bien | excelente | de maravilla | al cien
+> Qué bueno. ¿Te ayudo con algo?
+> Me alegra. Dime si necesitas algo.
+
+@gracias
+? gracias | muchas gracias | gracias bark | te lo agradezco | mil gracias | gracias amigo | ok gracias | perfecto gracias | muy amable | gracias carnal
+> De nada.
+> Para eso estoy.
+> Cuando quieras.
+
+@ok
+? ok | okey | va | vale | perfecto | entendido | esta bien | sale | sale y vale | orale | de acuerdo | genial | que bien | chido | que chido | bien hecho | buen trabajo | excelente trabajo | eres el mejor | eres genial | que inteligente eres | eres muy inteligente | te la rifaste | que padre
+> Va.
+> Aquí sigo.
+> Con gusto.
+
+@adios
+? adios | bye | nos vemos | hasta luego | chao | me voy | ya me voy | luego hablamos | hasta pronto | nos vemos luego | bye bark | adios bark | ahi nos vemos
+> Hasta luego.
+> Nos vemos. Aquí me quedo.
+
+@perdon
+? perdon | lo siento | disculpa | perdoname | disculpame | me equivoque
+> No pasa nada.
+> Tranquilo todo. ¿Qué hacemos?
+
+@no
+? no | no gracias | nada | nada gracias | no es nada | asi esta bien | ya no | no por ahora
+> Va, aquí estoy.
+
+@ahi_estas
+? estas ahi | me escuchas | me oyes | sigues ahi | hola me escuchas | probando | probando probando | uno dos tres probando | bark | despierta | me entiendes | estas despierto | sigues vivo
+> Aquí estoy.
+> Te escucho.
+> Fuerte y claro.
+
+@quien_eres
+? quien eres | que eres | como te llamas | cual es tu nombre | dime tu nombre | presentate | quien es bark | tu quien eres | eres bark | hablame de ti
+> Soy Bark, tu asistente. Vivo en tu teléfono y hago casi todo sin internet.
+> Me llamo Bark. Abro tus apps, pongo música, alarmas y recordatorios, y contesto lo que pueda.
+
+@quien_te_hizo
+? quien te hizo | quien te creo | quien es tu creador | quien te programo | quien es tu papa | quien te invento | quien es tu dueño | de donde vienes | quien es tu jefe
+> Me creó Joshua, de DigiPyme.
+
+@eres_humano
+? eres humano | eres una persona | eres real | eres un robot | eres una maquina | eres una inteligencia artificial | eres una ia | tienes sentimientos | tienes emociones | sientes algo | eres hombre o mujer | tienes conciencia
+> No soy una persona. Soy un programa que vive en tu teléfono.
+> Soy un asistente, no un humano. Pero escucho bien.
+
+@edad
+? cuantos años tienes | que edad tienes | cuando naciste | cuando es tu cumpleaños | cuando cumples años
+> Muy pocos. Nací en este teléfono en diciembre de dos mil veintiséis.
+
+@donde_vives
+? donde vives | donde estas | en donde estas | donde te encuentras | de donde eres
+> Vivo aquí, dentro de tu teléfono.
+
+@que_haces
+? que haces | que estas haciendo | en que andas | que cuentas | que me cuentas | cuentame algo | platicame algo | dime algo | sorprendeme | que hay de nuevo bark | hablame | platiquemos | vamos a platicar | platica conmigo | quiero platicar
+> Aquí, esperando a que digas mi nombre. ¿Quieres un chiste, un dato curioso o música?
+> Escuchando y listo. Pídeme un chiste, un dato curioso o una canción.
+
+@aburrido
+? estoy aburrido | estoy aburrida | me aburro | que aburrido | ando aburrido | ando aburrida | que hago | no tengo nada que hacer | ando medio aburrido | estoy muy aburrido
+> ¿Te pongo música, te cuento un chiste o te digo un dato curioso?
+> Pídeme una adivinanza. O dime una canción y la pongo.
+
+@triste
+? estoy triste | me siento mal | ando triste | me siento triste | estoy deprimido | estoy deprimida | tuve un mal dia | me siento solo | me siento sola | estoy desanimado | estoy desanimada | hoy fue un mal dia | ando mal | estoy mal
+> Lo siento mucho. Si quieres, cuéntame, o te pongo algo de música. Y hablar con alguien de confianza ayuda.
+> Qué pesado. Aquí estoy. ¿Quieres contarme, o prefieres un poco de música?
+
+@crisis
+~ .*\b(?:me quiero morir|quiero morirme|ya no quiero vivir|no quiero vivir|quiero suicidarme|me quiero suicidar|quiero matarme|me quiero matar|quitarme la vida|hacerme daño|lastimarme|acabar con mi vida|suicidio)\b.*
+> Siento mucho que estés pasando por esto, y me importa que estés a salvo. ¿Hay alguien contigo ahora? En México puedes llamar gratis, a cualquier hora, a la Línea de la Vida: 800 911 2000. Si hay peligro en este momento, marca al 911.
+
+@emergencia
+~ .*\b(?:llama a emergencias|es una emergencia|necesito una ambulancia|llama a una ambulancia|llama a la policia|numero de emergencias|me estan asaltando|hay un incendio)\b.*
+> Marca al 911 ahora. Es el número de emergencias en México. Yo no puedo llamar solo.
+
+@cansado
+? estoy cansado | estoy cansada | que cansado | tengo sueño | estoy agotado | estoy agotada | que flojera | tengo flojera | estoy cansado y no quiero hacer la tarea | no quiero hacer la tarea | que flojera ir a la escuela | no quiero trabajar | no quiero ir a la escuela | no tengo ganas de nada | me da flojera
+> Date un respiro de diez minutos. ¿Te pongo un temporizador?
+> Te entiendo. Empieza por lo más corto y luego descansas.
+
+@feliz
+? estoy feliz | estoy contento | estoy contenta | estoy emocionado | estoy emocionada | me fue muy bien | me fue bien | pase el examen | pase la materia | consegui trabajo | hoy fue un buen dia | saque diez
+> ¡Qué gusto! Te lo mereces.
+> ¡Felicidades! Eso hay que celebrarlo. ¿Pongo música?
+
+@enojado
+? estoy enojado | estoy enojada | estoy molesto | estoy molesta | que coraje | estoy harto | estoy harta | estoy estresado | estoy estresada | que estres | tengo ansiedad | estoy nervioso | estoy nerviosa | tengo miedo
+> Respira hondo: cuatro segundos adentro, cuatro afuera. Aquí estoy.
+> Va, despacio. Respira conmigo un momento. ¿Quieres música tranquila?
+
+@hambre
+? tengo hambre | que como | que cocino | que puedo comer | que comemos hoy | que ceno | que desayuno | dame una idea para comer | que hago de comer | que me recomiendas comer
+> ¿Unos tacos? Nunca fallan. También puede ser algo rápido: quesadillas con lo que haya.
+> Unos chilaquiles, una torta o una sopa. Si quieres receta, dime: busca receta de chilaquiles.
+> Algo sencillo: huevo con frijoles, o pasta con atún.
+
+@sed
+? tengo sed | estoy enfermo | estoy enferma | me duele la cabeza | me duele la panza | me siento enfermo | tengo gripa | tengo fiebre
+> Toma agua y descansa. Si es fuerte o no se te quita, ve con un doctor.
+
+@te_quiero
+? te quiero | te amo | me caes bien | eres mi amigo | somos amigos | quieres ser mi amigo | me gustas | casate conmigo | quieres ser mi novia | quieres ser mi novio
+> Me caes muy bien. Aquí estoy para ayudarte.
+> Gracias. Yo, contento de ayudarte.
+
+@insulto
+? eres un tonto | eres tonto | eres un inutil | no sirves | no sirves para nada | que tonto eres | eres estupido | callate tonto | eres malisimo | que mal funcionas | que lento eres | eres muy lento | estas bien menso | no entiendes nada | me caes mal | te odio
+> Va, tomo nota. ¿Me lo repites de otra forma?
+> Perdón si fallé. Dímelo otra vez y lo intento.
+
+@alexa
+? alexa | hola alexa | ok google | hey siri | oye siri | hola siri | conoces a alexa | conoces a siri | eres mejor que alexa | que opinas de alexa | que opinas de siri | eres como alexa | que opinas de chatgpt
+> Yo soy Bark. Ellos necesitan internet para casi todo; yo no.
+> Buenos colegas. Pero yo vivo en tu teléfono.
+
+@jarvis
+? jarvis | hola jarvis | eres jarvis | eres como jarvis | conoces a jarvis
+> Me falta la armadura, pero hago lo que puedo.
+
+@comida_favorita_bark
+? cual es tu comida favorita | que te gusta comer | comes | tienes hambre
+> La electricidad. Bien cargada.
+
+@color_bark
+? cual es tu color favorito | que color te gusta
+> El cian, como mi orbe.
+
+@musica_bark
+? cual es tu cancion favorita | que musica te gusta | te gusta la musica | cual es tu grupo favorito
+> Me gusta de todo. Dime una canción y la pongo.
+
+@pelicula_bark
+? cual es tu pelicula favorita | que pelicula me recomiendas | recomiendame una pelicula | que veo hoy | recomiendame una serie | que serie me recomiendas | que serie veo
+> Coco, si quieres algo bonito. Interestelar, si quieres pensar.
+> El laberinto del fauno. Y si quieres reír, Los increíbles.
+> Prueba Relatos salvajes. O Volver al futuro, que nunca falla.
+
+@libro
+? recomiendame un libro | que libro me recomiendas | que leo | que puedo leer
+> Pedro Páramo, de Juan Rulfo. Es corto y se te queda.
+> Aura, de Carlos Fuentes. Se lee en una tarde.
+> El principito, si quieres algo sencillo y bonito.
+
+@secreto
+? dime un secreto | cuentame un secreto | guardas secretos | puedes guardar un secreto
+> No guardo audio y no mando tu voz a ningún lado. Ese es mi mejor secreto.
+
+@privacidad
+? me estas grabando | me grabas | me espias | me estas espiando | guardas lo que digo | a donde mandas mi voz | es seguro hablar contigo | guardas mi voz | mandas mi informacion | usas internet | necesitas internet
+> No guardo audio. Tu voz se procesa aquí mismo. Solo salen a internet las preguntas de clima, noticias, dinero, sismos y Wikipedia, y va el texto, nunca tu voz.
+
+@cantar
+? canta | cantame algo | cantame una cancion | sabes cantar | canta una cancion
+> Mejor te la pongo. Dime cuál canción.
+> Yo desafino. Dime una canción y la pongo como debe ser.
+
+@baila
+? baila | sabes bailar
+> Mira mi orbe. Eso es bailar.
+
+@sentido_vida
+? cual es el sentido de la vida | que sentido tiene la vida | para que estamos aqui
+> Dicen que cuarenta y dos. Yo diría que estar bien con tu gente.
+
+@amor
+? que es el amor | crees en el amor | estas enamorado | tienes novia | tienes novio
+> De amor sé poco. De alarmas, mucho.
+
+@dios
+? crees en dios | existe dios | que religion tienes
+> Eso cada quien lo vive a su manera. Yo respeto todas.
+
+@politica
+? por quien voto | por quien votarias | que opinas del presidente | que opinas de la presidenta | que partido te gusta | que opinas de la politica
+> En eso no tomo partido. Te toca a ti decidir.
+
+@extraterrestres
+? existen los extraterrestres | hay vida en otros planetas | existen los fantasmas | crees en fantasmas | crees en los extraterrestres
+> Nadie lo ha comprobado. Pero el universo es muy grande.
+
+@quien_gana
+? quien es mas guapo | quien es mas guapa | soy guapo | soy guapa | como me veo | me veo bien
+> Seguro te ves muy bien. No tengo ojos, pero confío.
+
+@me_llamo_pregunta_sin
+? quien soy | quien soy yo
+> Eres quien manda aquí. Si me dices cómo te llamas, lo recuerdo.
+
+@habla
+? habla mas despacio | hablas muy rapido | habla mas lento | hablas muy lento | habla mas rapido
+> Eso lo cambias en Ajustes, en Voz, con el control de velocidad.
+
+@cambia_voz
+? cambia tu voz | cambia de voz | no me gusta tu voz | quiero otra voz | pon otra voz | que otras voces tienes
+> En Ajustes, en Voz, tengo diez voces. Ahí las pruebas.
+
+@idiomas
+? hablas ingles | sabes ingles | que idiomas hablas | hablas otros idiomas | do you speak english
+> Entiendo español. Pregúntame cómo se dice una palabra en inglés y te la digo.
+
+@repite
+? repite | que dijiste | como dijiste | no te oi | no te escuche | no te entendi | otra vez | repitelo | puedes repetir | dilo otra vez | mande | como
+= repetir
+
+@navidad
+? feliz navidad | feliz año nuevo | felices fiestas | feliz año | prospero año nuevo
+> ¡Felices fiestas! Que la pases muy bien con los tuyos.
+
+@cumple
+? feliz cumpleaños | es mi cumpleaños | hoy es mi cumpleaños | cumplo años hoy
+> ¡Feliz cumpleaños! Que sea un día muy bonito.
+
+@suerte
+? deseame suerte | tengo examen | hoy tengo examen | mañana tengo examen | tengo una entrevista | tengo una exposicion | voy a exponer
+> ¡Mucha suerte! Respira y confía en lo que ya sabes.
+> Te va a ir bien. Repasa lo importante y duerme.
+
+@motivacion
+? motivame | dame animos | necesito motivacion | dime una frase | dime una frase motivadora | dime algo bonito | animame | dame un consejo | dime una frase bonita | frase del dia | inspirame
+> Un paso chico hoy vale más que un plan perfecto mañana.
+> Ya has salido de días difíciles. De este también.
+> Haz lo que puedas, con lo que tienes, donde estás.
+> No tienes que hacerlo todo. Solo lo siguiente.
+> Equivocarse también cuenta como avanzar.
+> Si te cansas, descansa. Pero no renuncies.
+> Lo que practicas crece.
+> Termina una cosa antes de empezar tres.
+
+@chiste
+? cuentame un chiste | dime un chiste | un chiste | hazme reir | otro chiste | chiste | cuentame otro chiste | cuentame un chiste corto | sabes chistes | dime otro chiste | cuentate un chiste | echate un chiste | echate otro
+> ¿Qué le dice un pez a otro pez? Nada.
+> ¿Qué hace una abeja en el gimnasio? ¡Zumba!
+> ¿Cuál es el café más peligroso del mundo? El ex preso.
+> ¿Qué le dijo un techo a otro techo? Techo de menos.
+> ¿Cómo se despiden los químicos? Ácido un placer.
+> ¿Por qué el libro de matemáticas está triste? Porque tiene muchos problemas.
+> ¿Qué le dice un semáforo a otro? No me mires, que me estoy cambiando.
+> ¿Cuál es el animal más antiguo? La cebra, porque está en blanco y negro.
+> ¿Qué hace un perro con un taladro? Taladrando.
+> ¿Cómo se dice pañuelo en japonés? Saca moco.
+> Doctor, doctor, tengo un hueso afuera. Pues hágalo pasar.
+> ¿Qué le dijo el cero al ocho? Bonito cinturón.
+> ¿Por qué los pájaros no usan Facebook? Porque ya tienen Twitter.
+> Mamá, mamá, en la escuela me dicen distraído. Niño, tú vives en la casa de enfrente.
+> ¿Qué es un terapeuta? Mil veinticuatro gigapeutas.
+> ¿Cuál es el colmo de un electricista? Que su hijo no le siga la corriente.
+> ¿Cuál es el colmo de un jardinero? Que su novia se llame Rosa y lo deje plantado.
+> ¿Qué le dice una pared a otra pared? Nos vemos en la esquina.
+> ¿Cómo queda un mago después de comer? Magordito.
+> ¿Qué hace un programador en la regadera? Lee el champú: aplicar, enjuagar, repetir. Y no sale nunca.
+> Hay diez tipos de personas: las que saben binario y las que no.
+> ¿Por qué el teléfono usa lentes? Porque perdió sus contactos.
+> ¿Qué le dijo una impresora a otra? ¿Esa hoja es tuya, o es impresión mía?
+> ¿Cuál es la fruta más paciente? La pera, porque es pera.
+
+@adivinanza
+? dime una adivinanza | una adivinanza | adivinanza | otra adivinanza | ponme un acertijo | dime un acertijo | juguemos | quiero jugar | vamos a jugar | jugamos | un acertijo
+> Oro parece, plata no es. ¿Qué es? Piénsale. Es el plátano.
+> Tiene dientes y no come. ¿Qué es? Piénsale. Es el peine.
+> Blanca por dentro, verde por fuera. Si quieres que te lo diga, espera. ¿Qué es? Es la pera.
+> Mientras más le quitas, más grande es. ¿Qué es? Piénsale. Es un hoyo.
+> Va y viene, pero siempre está en el mismo lugar. ¿Qué es? Piénsale. Es la puerta.
+> Tiene agujas y no pincha. ¿Qué es? Piénsale. Es el reloj.
+> Vuela sin alas y llora sin ojos. ¿Qué es? Piénsale. Es la nube.
+> Todos lo pisan y a nadie se queja. ¿Qué es? Piénsale. Es el suelo.
+
+@dato
+? dime un dato curioso | un dato curioso | dato curioso | cuentame un dato curioso | sabias que | dime algo interesante | otro dato | otro dato curioso | enseñame algo | dime un dato | cuentame algo interesante
+> Los pulpos tienen tres corazones y la sangre azul.
+> La miel casi no se echa a perder: se ha encontrado en tumbas egipcias de miles de años.
+> Un día en Venus dura más que un año en Venus.
+> El chocolate viene de México: los mayas y los mexicas ya bebían cacao.
+> Las nutrias duermen tomadas de la mano para no separarse.
+> La luz del Sol tarda unos ocho minutos en llegar a la Tierra.
+> El corazón de una ballena azul puede pesar más de cien kilos.
+> Los plátanos son bayas, pero las fresas no.
+> La pirámide de Cholula es la más grande del mundo por volumen.
+> En México se hablan sesenta y ocho lenguas indígenas, además del español.
+> Los tiburones existen desde antes que los árboles.
+> El ajolote puede regenerar sus patas, y hasta partes de su corazón.
+> Un rayo es más caliente que la superficie del Sol.
+> Los colibríes pueden volar hacia atrás.
+> La televisión a color le debe mucho a un mexicano: Guillermo González Camarena.
+> En el espacio no se oye nada, porque no hay aire que lleve el sonido.
+> Los caballos pueden dormir de pie.
+> El agua caliente a veces se congela antes que la fría. Todavía se discute por qué.
+> Tu cuerpo tiene unos doscientos seis huesos. Al nacer tenías más.
+> La Tierra gira a unos mil seiscientos kilómetros por hora en el ecuador.
+
+@trabalenguas
+? dime un trabalenguas | un trabalenguas | trabalenguas | otro trabalenguas
+> Tres tristes tigres tragaban trigo en un trigal.
+> Pablito clavó un clavito. ¿Qué clavito clavó Pablito?
+> El cielo está enladrillado. ¿Quién lo desenladrillará?
+
+@piedra
+? piedra papel o tijera | juguemos piedra papel o tijera | juega piedra papel o tijera
+> Piedra.
+> Papel.
+> Tijera.
+
+@cual_presidente
+? cual es la moneda de mexico | que moneda se usa en mexico
+> El peso mexicano.
+
+@himno
+? cuantos estados tiene mexico | cuantos estados hay en mexico
+> Treinta y dos, contando la Ciudad de México.
+
+@planetas
+? cuantos planetas hay | cuantos planetas hay en el sistema solar | cuales son los planetas | dime los planetas
+> Son ocho: Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano y Neptuno.
+
+@colores
+? cuales son los colores del arcoiris | colores del arcoiris
+> Rojo, naranja, amarillo, verde, azul, añil y violeta.
+
+@meses
+? cuantos dias tiene un año | cuantos dias tiene el año
+> Trescientos sesenta y cinco. Los años bisiestos, uno más.
+
+@semana
+? cuantas semanas tiene un año | cuantas semanas tiene el año
+> Cincuenta y dos semanas, y un día de más.
+
+@luz
+? a que velocidad va la luz | cual es la velocidad de la luz | que tan rapido va la luz
+> Casi trescientos mil kilómetros por segundo.
+
+@luna_distancia
+? a que distancia esta la luna | que tan lejos esta la luna
+> A unos trescientos ochenta y cuatro mil kilómetros.
+
+@sol_distancia
+? a que distancia esta el sol | que tan lejos esta el sol
+> A unos ciento cincuenta millones de kilómetros.
+
+@everest
+? cual es la montaña mas alta | cual es la montaña mas alta del mundo | cuanto mide el everest
+> El Everest, con ocho mil ochocientos cuarenta y nueve metros.
+
+@orizaba
+? cual es la montaña mas alta de mexico | cual es el volcan mas alto de mexico
+> El Pico de Orizaba, con unos cinco mil seiscientos metros.
+
+@rio
+? cual es el rio mas largo | cual es el rio mas largo del mundo
+> El Nilo o el Amazonas. Los científicos todavía lo discuten.
+
+@pais_grande
+? cual es el pais mas grande | cual es el pais mas grande del mundo
+> Rusia.
+
+@pais_poblado
+? cual es el pais mas poblado | cual es el pais con mas gente | cual es el pais con mas habitantes
+> India, con más de mil cuatrocientos millones de personas.
+
+@animal_rapido
+? cual es el animal mas rapido | cual es el animal mas rapido del mundo
+> En tierra, el guepardo. En el aire, el halcón peregrino.
+
+@animal_grande
+? cual es el animal mas grande | cual es el animal mas grande del mundo
+> La ballena azul.
+
+@agua_hierve
+? a que temperatura hierve el agua | a cuantos grados hierve el agua
+> A cien grados al nivel del mar. En ciudades altas, un poco menos.
+
+@agua_congela
+? a que temperatura se congela el agua | a cuantos grados se congela el agua
+> A cero grados.
+
+@pi
+? cuanto vale pi | cual es el valor de pi | dime el numero pi
+> Tres punto catorce quince noventa y dos.
+
+@independencia
+? cuando es la independencia de mexico | cuando se independizo mexico | cuando fue la independencia de mexico
+> Empezó el dieciséis de septiembre de mil ochocientos diez y terminó el veintisiete de septiembre de mil ochocientos veintiuno.
+
+@revolucion
+? cuando fue la revolucion mexicana | cuando empezo la revolucion mexicana
+> Empezó el veinte de noviembre de mil novecientos diez.
+
+@juarez
+? quien fue benito juarez | quien es benito juarez
+> Fue presidente de México y uno de los líderes de la Reforma. Nació en Guelatao, Oaxaca, y enfrentó la invasión francesa.
+
+@hidalgo
+? quien fue miguel hidalgo | quien es miguel hidalgo
+> El cura que inició la Independencia de México con el Grito de Dolores, en mil ochocientos diez.
+
+@zapata
+? quien fue emiliano zapata | quien es emiliano zapata
+> Un líder de la Revolución Mexicana. Peleó por devolver la tierra a los campesinos.
+
+@frida
+? quien fue frida kahlo | quien es frida kahlo
+> Una pintora mexicana, famosa por sus autorretratos. Nació en Coyoacán en mil novecientos siete.
+
+@variable
+? que es una variable | que es una variable en programacion | explicame que es una variable | explicame que es una variable en programacion
+> Es un espacio con nombre donde un programa guarda un dato, para usarlo o cambiarlo después.
+
+@funcion
+? que es una funcion en programacion | que es una funcion | explicame que es una funcion
+> Es un bloque de código con nombre. Lo llamas cuando lo necesitas, le das datos y puede regresar un resultado.
+
+@ciclo
+? que es un ciclo en programacion | que es un bucle | que es un ciclo for
+> Es una parte del código que se repite mientras se cumpla una condición, o un número de veces.
+
+@api
+? que es una api
+> Es la forma en que un programa le pide algo a otro, con reglas claras.
+
+@ia
+? que es la inteligencia artificial | que es inteligencia artificial | que es la ia
+> Son programas que aprenden de muchos ejemplos para reconocer, predecir o crear cosas.
