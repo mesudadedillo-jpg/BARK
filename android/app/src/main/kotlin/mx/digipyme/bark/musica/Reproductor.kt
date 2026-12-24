@@ -61,7 +61,11 @@ class Reproductor : Service() {
         if (Build.VERSION.SDK_INT >= 26) sistema<NotificationManager>().createNotificationChannel(NotificationChannel(CANAL, "Música", NotificationManager.IMPORTANCE_LOW))
     }
 
+    /** El último encargo recibido. Se cierra con su número: si Android trae otro en camino, el servicio sigue vivo para atenderlo, en vez de tronar la app. */
+    private var encargo = -1
+
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+        encargo = id; actual = this
         when (i?.action) { PAUSA -> if (sonando) pausar() else seguir(); SIGUIENTE -> siguiente(); ANTERIOR -> anterior(); CERRAR -> { cerrar(); return START_NOT_STICKY }; else -> if (cola.isNotEmpty()) poner() else { mostrar(); cerrar() } }
         return START_NOT_STICKY
     }
@@ -88,7 +92,7 @@ class Reproductor : Service() {
     fun siguiente() { if (cola.isEmpty()) return; indice = (indice + 1) % cola.size; poner() }
     fun anterior() { if (cola.isEmpty()) return; if (posicion > 4000) irA(0) else { indice = (indice - 1 + cola.size) % cola.size; poner() } }
     fun irA(ms: Long) { runCatching { mp?.seekTo(ms, MediaPlayer.SEEK_CLOSEST) }; mostrar() }
-    fun cerrar() { runCatching { mp?.release() }; mp = null; sistema<AudioManager>().abandonAudioFocusRequest(foco); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); actual = null; avisar() }
+    fun cerrar() { runCatching { mp?.release() }; mp = null; sistema<AudioManager>().abandonAudioFocusRequest(foco); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(encargo); actual = null; avisar() }
     override fun onDestroy() { unregisterReceiver(ruido); mp?.release(); mp = null; sesion.release(); if (actual === this) actual = null; avisar(); super.onDestroy() }
     override fun onTaskRemoved(i: Intent?) { if (!sonando) cerrar() }
 

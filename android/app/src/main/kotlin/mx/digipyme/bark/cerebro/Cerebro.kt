@@ -268,7 +268,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Propia -> Modulos.de(o).hacer(taller, o).also { if (it.completar.isNotEmpty()) porCompletar = it.completar }
         is Orden.Ensenar -> { val (pasos, _) = pasosDe(o.pasos); memoria.ensenar(o.frase, pasos); di("Listo, ya me lo sé. Pruébalo: di «${o.frase}».") }
         is Orden.ComoSeUsa -> Guias.buscar(o.titulo)!!.let { g -> acciones.abrirGuia(g.titulo); di("${g.pasos.first()} Por ejemplo, di: «${g.di.first()}».") }
-        is Orden.LeerEnsenadas -> memoria.ensenadas().let { l -> di(if (l.isEmpty()) "Todavía no me enseñas nada. Di «cuando te diga modo estudio, activa no molestar y pon música»." else "Me enseñaste ${l.size}: " + l.joinToString(". ") { "«${it.frase}»: ${it.pasos.joinToString(", y ")}" } + ".") }
+        is Orden.LeerEnsenadas -> memoria.ensenadas().let { l -> di(if (l.isEmpty()) "Todavía no me enseñas nada. Di «cuando te diga modo tarea, activa no molestar y pon música»." else "Me enseñaste ${l.size}: " + l.joinToString(". ") { "«${it.frase}»: ${it.pasos.joinToString(", y ")}" } + ".") }
         is Orden.OlvidarEnsenada -> { deEnsenadas(o.frase)?.let { memoria.olvidarEnsenada(it.id) }; di("Olvidado.") }
         is Orden.UsarIA -> { ajustes.iaActiva = o.encender; di(when { !o.encender -> "Listo, ya no uso la IA externa."; ia.conClave -> "Listo, uso ${ia.proveedor.nombre} cuando haga falta."; else -> acciones.abrirIA() }) }
         is Orden.PreguntarIA -> conLaExterna(o.pregunta, null)

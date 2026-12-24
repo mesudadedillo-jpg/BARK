@@ -85,7 +85,11 @@ class ServicioMedios : Service() {
         nm.createNotificationChannel(NotificationChannel(CANAL_LISTO, "Audio, video y fotos: listo", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
+    /** El último encargo recibido. Se cierra con su número: si Android trae otro en camino, el servicio sigue vivo para atenderlo, en vez de tronar la app. */
+    private var encargo = -1
+
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+        encargo = id
         when (i?.action) {
             CANCELAR -> Tareas.actual?.let { Tareas.cancelar(it) }
             GRABAR -> if (!grabar() && !corriendo) { runCatching { alFrente(trabajo = false) }; parar() }
@@ -101,7 +105,7 @@ class ServicioMedios : Service() {
         tipos = (if (microfono && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0) or (if (trabajo || !microfono) largo else 0)
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, nota(), tipos) else startForeground(ID, nota())
     }
-    private fun parar() { stopForeground(STOP_FOREGROUND_REMOVE); if (despierto.isHeld) despierto.release(); stopSelf() }
+    private fun parar() { stopForeground(STOP_FOREGROUND_REMOVE); if (despierto.isHeld) despierto.release(); stopSelf(encargo) }
 
     private fun nota(): Notification {
         val t: Trabajo? = Tareas.actual ?: Tareas.cola.peek(); val graba = Tareas.grabando > 0

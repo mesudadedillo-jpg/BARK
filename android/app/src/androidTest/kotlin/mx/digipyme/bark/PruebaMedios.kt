@@ -95,6 +95,11 @@ class PruebaMedios : ConBark() {
         val s = Proyecto.nuevo(ctx, "Silencio", Uri.fromFile(File(ctx.cacheDir, "silencio.wav").apply { writeBytes(silencio(12)) }), false); Tareas.transcribir(ctx, s); terminar("oír el silencio"); assertEquals("", s.texto)
         val m = Proyecto.nuevo(ctx, "Mudo", Uri.fromFile(File(ctx.cacheDir, "mudo.mp4").apply { writeBytes(dato("v_mudo.mp4")) }), true); Tareas.transcribir(ctx, m); assertEquals("Ese archivo no tiene sonido.", terminar("un video mudo").falla)
         val x = Proyecto.nuevo(ctx, "Roto", Uri.fromFile(File(ctx.cacheDir, "roto.mp3").apply { writeBytes(ByteArray(5000) { 7 }) }), false); Tareas.transcribir(ctx, x); assertNotNull(terminar("un archivo roto").falla); nota("roto: ${x.falla}")
+        // Pedir otro justo cuando acaba el anterior: antes, a veces, Android cerraba la app.
+        val seguidos = List(40) { n -> Proyecto.nuevo(ctx, "Seguido $n", x.origen, false).also { y -> Tareas.transcribir(ctx, y); val t = Tareas.de(y); val fin = SystemClock.elapsedRealtime() + 15_000
+            while (t != null && !t.acabo && SystemClock.elapsedRealtime() < fin) Thread.yield(); assertTrue("el $n acaba", t == null || t.acabo); SystemClock.sleep(n % 4L) } }
+        SystemClock.sleep(11_000) // lo que Android espera antes de cerrar una app que no cumplió
+        esperar(10_000, "acabar") { Tareas.actual == null && Tareas.cola.isEmpty() }; seguidos.forEach { assertTrue(it.falla.isNotEmpty()); Proyecto.olvidar(it) }
     }
     private fun silencio(s: Int): ByteArray { val n = s * 16000; return java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16).put("data".toByteArray()).putInt(n * 2).array() }
 

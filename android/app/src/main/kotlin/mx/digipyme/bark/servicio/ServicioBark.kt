@@ -105,7 +105,11 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     /** Cambiaron los ajustes del dictado. */
     fun recargarOido() { oidos.execute { preparado = false; oido?.cerrar(); oido = null; cargarOido() } }
 
+    /** El último encargo recibido. Se cierra con su número: si Android trae otro en camino, el servicio sigue vivo para atenderlo, en vez de tronar la app. */
+    private var encargo = -1
+
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
+        encargo = id
         when (i?.action) {
             APAGAR -> { apagar(); return START_NOT_STICKY }
             PAUSAR -> pausar(3600)
@@ -313,7 +317,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         stopForeground(STOP_FOREGROUND_REMOVE); primerPlano = false
         Centro.fijar(Estado.APAGADO)
         TileService.requestListeningState(this, android.content.ComponentName(this, Azulejo::class.java))
-        stopSelf()
+        stopSelf(encargo)
     }
 
     override fun onDestroy() {

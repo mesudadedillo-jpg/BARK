@@ -214,6 +214,8 @@ class DocumentosActivity : Activity() {
     /** «Abrir con», «Compartir», la voz de Bark o el botón de la app. */
     private fun recibir(i: Intent) {
         @Suppress("DEPRECATION") val u = when (i.action) { Intent.ACTION_VIEW, Intent.ACTION_EDIT -> i.data; Intent.ACTION_SEND -> i.getParcelableExtra(Intent.EXTRA_STREAM); else -> null }; val pide = i.getStringExtra("orden")
+        // Otra app no puede hacer que abra lo que guardo en mi carpeta privada.
+        if (u?.scheme == "file" && File(u.path.orEmpty()).canonicalPath.startsWith(dataDir.canonicalPath)) return mandar("inicio")
         when {
             u != null -> { if (u.scheme == "content") archivos.recordarSi(u); traer(u, pide, i.action != null && i.getStringExtra("interno") == null) }
             i.action == Intent.ACTION_SEND && i.getStringExtra(Intent.EXTRA_TEXT) != null -> { val (id, f) = archivos.nuevo(); f.writeText(i.getStringExtra(Intent.EXTRA_TEXT)!!); mandar("abrir", JSONObject().put("id", id).put("nombre", (i.getStringExtra(Intent.EXTRA_SUBJECT)?.let { archivos.limpio(it).take(60) } ?: "Texto compartido") + ".txt").put("ext", "txt").put("nuevo", true)) }

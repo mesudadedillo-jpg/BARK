@@ -320,7 +320,7 @@ class AjustesActivity : Activity() {
     }
 
     private fun ensenado() = Hud.panel(this, "Lo que me enseñaste").apply {
-        agregar(Hud.texto(context, "Tus propias órdenes. Di «cuando te diga modo estudio, activa no molestar y pon lofi», o agrégalas aquí. Lo que borra o manda algo me lo sigues confirmando.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, "Tus propias órdenes. Di «cuando te diga modo tarea, activa no molestar y pon lofi», o agrégalas aquí. Lo que borra o manda algo me lo sigues confirmando.", 14f, Hud.SUAVE))
         for (e in Memoria(context).use { it.ensenadas() }) {
             agregar(Hud.texto(context, "«${e.frase}»", 16f, Hud.ACENTO), 14); agregar(Hud.texto(context, e.pasos.joinToString("\n") { "·  $it" }, 14f, Hud.SUAVE), 2)
             agregar(Hud.fila(context).apply {
@@ -334,7 +334,7 @@ class AjustesActivity : Activity() {
     private fun editarEnsenada(e: Memoria.Ensenada?) {
         var frase = e?.frase.orEmpty(); var pasos = e?.pasos?.joinToString("\n").orEmpty()
         val c = Hud.columna(this).apply {
-            setPadding(dp(20), dp(8), dp(20), 0); agregar(Hud.texto(context, "Cuando yo diga", 14f, Hud.SUAVE)); agregar(campo(frase, "modo estudio", 0) { frase = it }, 4)
+            setPadding(dp(20), dp(8), dp(20), 0); agregar(Hud.texto(context, "Cuando yo diga", 14f, Hud.SUAVE)); agregar(campo(frase, "modo tarea", 0) { frase = it }, 4)
             agregar(Hud.texto(context, "Haz esto, una orden por renglón", 14f, Hud.SUAVE), 12)
             agregar(campo(pasos, "activa no molestar", InputType.TYPE_TEXT_FLAG_MULTI_LINE) { pasos = it }.apply { isSingleLine = false; minLines = 3; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }, 4)
         }

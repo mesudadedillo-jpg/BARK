@@ -69,10 +69,13 @@ class PruebaIA : ConBark() {
 
     @Test fun c_seLeEnsena() {
         prender()
-        assertEquals("Cuando digas «modo estudio» voy a hacer esto: pon el volumen de la alarma al 100, y anota estudiar. ¿Lo guardo?", pedir("cuando te diga modo estudio, pon el volumen de la alarma al 100 y anota estudiar"))
+        assertEquals("Cuando digas «modo tarea» voy a hacer esto: pon el volumen de la alarma al 100, y anota estudiar. ¿Lo guardo?", pedir("cuando te diga modo tarea, pon el volumen de la alarma al 100 y anota estudiar"))
         assertTrue(pedir("sí", contesta = true).startsWith("Listo, ya me lo sé"))
-        assertEquals("Volumen de la alarma al 100 por ciento. Anotado: estudiar.", pedir("modo estudio"))
-        assertTrue("modo estudio" in pedir("qué te he enseñado"))
+        assertEquals("Volumen de la alarma al 100 por ciento. Anotado: estudiar.", pedir("modo tarea"))
+        assertTrue("modo tarea" in pedir("qué te he enseñado"))
+        // Una frase que Bark ya usa: lo avisa antes de guardarla, y manda lo que tú le enseñaste.
+        assertEquals("Cuando digas «modo estudio» voy a hacer esto: anota repasar. Esa frase ya hacía otra cosa; ahora hará esto. ¿Lo guardo?", pedir("cuando te diga modo estudio, anota repasar"))
+        assertTrue(pedir("sí", contesta = true).startsWith("Listo, ya me lo sé")); assertEquals("Anotado: repasar.", pedir("modo estudio"))
         assertEquals("No te entendí bien. ¿Quisiste decir «borra las notificaciones»?", pedir("borda las notificasiones ya")); pedir("no", contesta = true)
         assertTrue(pedir("cómo uso las alarmas").startsWith("Di la hora")); foto("14_guia")
         ServicioBark.apagar(ctx)
