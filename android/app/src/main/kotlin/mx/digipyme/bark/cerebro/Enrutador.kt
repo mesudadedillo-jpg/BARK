@@ -26,6 +26,7 @@ object Enrutador {
     private fun r(p: String) = hechos.getOrPut(p) { Regex(p) }
 
     fun interpretar(dicho: String, ahora: LocalDateTime = LocalDateTime.now()): Orden? {
+        mx.digipyme.bark.musica.OrdenesMusica.enlace(dicho)?.let { return it }
         val crudo = Arreglos.limpiar(dicho)
         if (crudo.isEmpty()) return null
         // El dictado suele oír «pone una alarma» por «pon una alarma».
@@ -35,6 +36,7 @@ object Enrutador {
 
     /** Varias órdenes en un mensaje, o null si es una sola. */
     fun varias(dicho: String, esApp: (String) -> Boolean, ahora: LocalDateTime = LocalDateTime.now()): List<Orden>? {
+        if (dicho.contains("://")) return null
         // Una coma también separa: «prende la linterna, sube el volumen».
         val t = Arreglos.limpiar(Texto.quitarLlamado(dicho).replace(r("\\s*[,;.]\\s+(?!(?:y|e|luego|despu[eé]s|tambi[eé]n|adem[aá]s)\\b)"), " y ").replace(r("\\s*[,;.]\\s+"), " "))
         return if (t.length > 300) null else Varias({ interpretar(it, ahora) }, esApp).separar(t)
@@ -52,7 +54,7 @@ object Enrutador {
 
     // ------------------------------------------------------------ cómo se usa
     private fun guia(t: String): Orden? {
-        val m = r("^(?:(?:me )?(?:enseñas?|enseñame|enseñarme|explicame|explicas|dime|muestrame|quiero saber|quiero aprender|no se)(?: a| como)?(?: puedo)? (?:usar|se usan?|uso|utilizar|funcionan?|manejar|hacer|pedirte|hago)|como (?:se )?(?:uso|usan?|utilizo|puedo usar|funcionan?|manejo|te pido|puedo pedirte|se piden?|hago para usar)|para que sirven?|ayuda (?:con|para|de)|guia (?:de|para)|tutorial (?:de|para)|instrucciones (?:de|para)|enseñame(?: a)?) (.+)$").find(t) ?: return null
+        val m = r("^(?:(?:me )?(?:enseñas?|enseñame|enseñarme|explicame|explicas|dime|muestrame|quiero saber|quiero aprender|no se)(?: a| como)?(?: puedo)? (?:usar|se usan?|uso|utilizar|funcionan?|manejar|hacer|pedirte|hago)|como (?:se )?(?:uso|usan?|utilizo|puedo usar|funcionan?|manejo|te pido|puedo pedirte|se piden?|hago para usar)|para que sirven?|ayuda (?:con|para|de)|guia (?:de|para)|tutorial (?:de|para)|instrucciones (?:de|para)|enseñame a) (.+)$").find(t) ?: return null
         return Guias.buscar(m.groupValues[1])?.let { Orden.ComoSeUsa(it.titulo) }
     }
 
@@ -270,12 +272,13 @@ object Enrutador {
             t.matches(r("(?:la )?(?:siguiente|cambia(?:le|la)?(?: de| la)?|pasa(?:la|le)?(?: a)?(?: la)?(?: siguiente)?|salta(?:te|la)?(?: esta)?|brincate(?: esta)?|otra|adelanta(?:le|la)?)(?: $cancion)?|(?:pon|ponme) (?:la siguiente|otra)(?: $cancion)?|no me gusta esta(?: $cancion)?|quita esta(?: $cancion)?")) -> Orden.Musica("siguiente")
             t.matches(r("(?:(?:pon |ponme |regresa a )?la )?(?:anterior|cancion anterior|$cancion anterior|pasada|de antes)|regresa(?:le|la|te)?(?: a?)?(?: la)?(?: $cancion)?(?: anterior)?")) -> Orden.Musica("anterior")
             else -> {
-                r("^(?:busca(?:me)? (?:la |una )?(?:cancion|rola|musica)|pon|ponme|ponle|poner|ponerme|pongas|me pongas|ponga|reproduce|reproduceme|reproducir|reproduzcas|toca|toques|tocame|echame|echate|avientate|quiero (?:oir|escuchar)|escuchar|escucha) (?:(?:en spotify|spotify) (?=.))?(?:(?:la |una |esa )?(?:cancion|rola|canciones|rolas|musica)(?: de| llamada| que se llama)? |una de |algo de |lo nuevo de |lo mejor de |a (?=\\w{3})|el video de |un video de |de )?(.+?)(?: (?:en|por|de) (spotify|youtube|yutub|youtube music))?(?: y reproduce(?:la|lo)?| y ponla| y dale play)?$").find(t)?.let {
-                    val que = it.groupValues[1]
+                r("^(?:busca(?:me)? (?:la |una )?(?:cancion|rola|musica)|pon|ponme|ponle|poner|ponerme|pongas|me pongas|ponga|reproduce|reproduceme|reproducir|reproduzcas|toca|toques|tocame|echame|echate|avientate|quiero (?:oir|escuchar)|escuchar|escucha) (?:(?:en spotify|spotify) (?=.))?(?:(?:la |una |esa )?(?:cancion|rola|canciones|rolas|musica)(?: de| llamada| que se llama)? |una de |algo de |lo nuevo de |lo mejor de |a (?=\\w{3})|el video de |un video de |de )?(.+?)(?: (?:en|por|de) (spotify|youtube music|youtube|yutub|bark|(?:mi|el) telefono|mi reproductor|mi musica|mis canciones))?(?: y reproduce(?:la|lo)?| y ponla| y dale play)?$").find(t)?.let {
+                    // «…en Bark»: su nombre al final se quita antes, como en «qué hora es, Bark».
+                    val enMi = it.groupValues[1].endsWith(" en"); val que = it.groupValues[1].removeSuffix(" en")
                     if (que in setOf("spotify", "youtube music", "la app de spotify")) return Orden.Musica("reproducir")
                     if (t.matches(NO_ES_CANCION) || que.split(' ').size > 14) return null
                     if (que.contains(r("\\b(?:alarma|temporizador|recordatorio|volumen|brillo|modo|pantalla|atencion|linterna|clima|noticias|chistes?|acertijos?|adivinanzas?|cuentos?|voz|trabalenguas|ejemplos?|captura)\\b")) || que in setOf("otro", "uno", "algo", "eso", "esto")) return null
-                    val app = when { it.groupValues[2].isNotEmpty() -> it.groupValues[2].replace("yutub", "youtube"); t.contains("video") -> "youtube"; else -> "" }
+                    val app = when { enMi -> "bark"; it.groupValues[2].isNotEmpty() -> it.groupValues[2].replace("yutub", "youtube"); t.contains("video") -> "youtube"; else -> "" }
                     Orden.PonerMusica(que, app)
                 }
             }

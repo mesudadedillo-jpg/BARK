@@ -39,6 +39,9 @@ class Ajustes(ctx: Context) {
     /** «auto», «bark» (dictado incluido) o «android» (el del teléfono, sin cargar modelos). */
     var motorOido: String get() = datos.getString("motor_oido", "auto")!!; set(v) = datos.edit().putString("motor_oido", v).apply()
 
+    /** Con qué app pongo la música: «bark», un paquete, o vacío si no ha elegido. Ver musica/Tocador.kt. */
+    var reproductor: String get() = datos.getString("reproductor", "")!!; set(v) = datos.edit().putString("reproductor", v).apply()
+
     // Datos en vivo
     var datosEnVivo get() = b("datos_en_vivo", true); set(v) = p("datos_en_vivo", v)
     var ciudad: String get() = datos.getString("ciudad", "")!!; set(v) = datos.edit().putString("ciudad", v.trim().take(60)).apply()

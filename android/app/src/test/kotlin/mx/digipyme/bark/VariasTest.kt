@@ -64,7 +64,7 @@ class VariasTest {
         for (m in Modulos.TODOS) for (e in m.ejemplos) { val o = Enrutador.interpretar(e.replace(Regex("\\b[A-ZÁÉÍÓÚ]{3,}\\b"), "prueba"), ahora); if ((o as? Orden.Propia)?.modulo != m.nombre) fallas += "${m.nombre}: «$e» → $o" }
         fun es(t: String, titulo: String?) { val r = Enrutador.interpretar(t, ahora); if ((r as? Orden.ComoSeUsa)?.titulo != titulo) fallas += "«$t» → $r" }
         for (t in listOf("¿cómo uso las alarmas?", "enséñame a usar las alarmas", "cómo funcionan los recordatorios", "ayuda con las alarmas", "explícame cómo usar el temporizador", "enséñame a poner alarmas")) es(t, "Alarmas y recordatorios")
-        es("cómo se usa la música", "Música"); es("enséñame a cocinar", null); es("cómo funciona un motor", null); es("cómo funciona el corazón", null)
+        es("cómo se usa la música", "Música del teléfono"); es("enséñame a cocinar", null); es("cómo funciona un motor", null); es("cómo funciona el corazón", null)
         revisar()
     }
 

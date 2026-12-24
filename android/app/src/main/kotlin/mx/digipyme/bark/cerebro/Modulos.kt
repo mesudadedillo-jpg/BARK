@@ -15,6 +15,7 @@ import mx.digipyme.bark.servicio.ServicioBark
 object Modulos {
     val TODOS: List<Modulo> = listOf(
         mx.digipyme.bark.limpieza.OrdenesLimpieza,
+        mx.digipyme.bark.musica.OrdenesMusica,
         // mx.digipyme.bark.documentos.OrdenesDocumentos,
         // mx.digipyme.bark.medios.OrdenesMedios,
     )

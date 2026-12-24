@@ -21,6 +21,8 @@ import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
+import mx.digipyme.bark.musica.Reproductor
+import mx.digipyme.bark.musica.Tocador
 import mx.digipyme.bark.sistema
 import mx.digipyme.bark.servicio.Avisos
 import mx.digipyme.bark.servicio.BarkBotones
@@ -239,10 +241,13 @@ class Acciones(private val ctx: Context) {
             "siguiente" -> { tecla(KeyEvent.KEYCODE_MEDIA_NEXT); return "Siguiente." }
             "anterior" -> { tecla(KeyEvent.KEYCODE_MEDIA_PREVIOUS); return "Anterior." }
         }
+        val tocador = Tocador(ctx, ::abrir)
+        if (!sonaba && tocador.seguir()) return "Va, pongo música."
         tecla(KeyEvent.KEYCODE_MEDIA_PLAY)
         if (sonaba) return "Sigue la música."
-        // Si nadie contestó al botón de play, se abre Spotify y se vuelve a intentar.
-        if (instalada(SPOTIFY) && puedeAbrir()) insistir(1500) { runCatching { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(SPOTIFY)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; insistir(3500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) } }
+        // Si nadie contestó al botón de play, se abre tu reproductor y se vuelve a intentar.
+        val app = tocador.elegido.takeIf { it != Tocador.BARK && instalada(it) }
+        if (app != null && puedeAbrir()) insistir(1500) { runCatching { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(app)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; insistir(3500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) } }
         return "Va, pongo música."
     }
 
@@ -250,13 +255,11 @@ class Acciones(private val ctx: Context) {
 
     fun ponerMusica(que: String, app: String): String {
         if (app.startsWith("youtube") && app != "youtube music") return abrir(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(que)}")), "$que en YouTube", "Lo busco en YouTube.")
-        val paquete = when { app == "youtube music" -> "com.google.android.apps.youtube.music"; instalada(SPOTIFY) -> SPOTIFY; app == "spotify" -> return "No tienes Spotify instalado."; else -> null }
-        val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*").putExtra("query", que).setPackage(paquete)
-        // Sin una app de música que acepte la búsqueda, YouTube siempre la tiene.
-        if (paquete == null && i.resolveActivity(ctx.packageManager) == null) return ponerMusica(que, "youtube")
-        if (audio.isMusicActive) tecla(KeyEvent.KEYCODE_MEDIA_PAUSE) // para que «ya suena algo» signifique la nueva
-        val r = abrir(i, que, "Va, te la pongo.")
-        if (r.startsWith("Va")) insistir(4500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) }
+        // Lo que está en el teléfono lo pongo yo y no hace falta abrir nada; a otra app hay que darle un empujón.
+        val eraMia = Reproductor.actual?.sonando == true
+        if (audio.isMusicActive && !eraMia) tecla(KeyEvent.KEYCODE_MEDIA_PAUSE) // para que «ya suena algo» signifique la nueva
+        val r = Tocador(ctx, ::abrir).poner(que, app.replace("yutub", "youtube")) ?: return ponerMusica(que, "youtube")
+        if (r == "Va, te la pongo.") { if (eraMia) tecla(KeyEvent.KEYCODE_MEDIA_PAUSE); insistir(4500) { tecla(KeyEvent.KEYCODE_MEDIA_PLAY) } }
         return r
     }
 
@@ -301,7 +304,7 @@ class Acciones(private val ctx: Context) {
     }
 
     companion object {
-        private const val SPOTIFY = "com.spotify.music"
+
         private val SINONIMOS = mapOf("wasap" to "whatsapp", "guasap" to "whatsapp", "watsap" to "whatsapp", "whats" to "whatsapp", "face" to "facebook", "insta" to "instagram",
             "yutub" to "youtube", "yutube" to "youtube", "tik tok" to "tiktok", "navegador" to "chrome", "internet" to "chrome", "correo" to "gmail", "fotos" to "galeria",
             "mapas" to "maps", "tienda" to "play store", "x" to "twitter", "calculadora" to "calculadora", "mensajes" to "mensajes", "espotifai" to "spotify", "espotify" to "spotify", "el face" to "facebook", "fb" to "facebook", "ig" to "instagram", "el insta" to "instagram", "camera" to "camara", "album" to "galeria", "google maps" to "maps", "playstore" to "play store", "la tienda" to "play store",
