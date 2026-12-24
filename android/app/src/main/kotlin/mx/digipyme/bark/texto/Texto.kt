@@ -40,6 +40,12 @@ object Texto {
         return LLAMADO_CLARO.containsMatchIn(base) || PEGADO.containsMatchIn(base)
     }
 
+    /** Empieza con algo parecido a «Bark» («Var, ¿cuánta…»): por sí solo no basta, pero apoya lo que oyó el detector. */
+    fun quizaLlamado(t: String): Boolean {
+        val base = sinAcentos(t.trim().trimStart('¿', '¡', ' '))
+        return LLAMADO.containsMatchIn(base) || OYE_MAL.containsMatchIn(base)
+    }
+
     private val EN_MEDIO = Regex("\\b(?:bark|barc|barck|barque|bart|barg|bak|back|park|mark)\\b[\\s,.:]*", RegexOption.IGNORE_CASE)
 
     /** Lo que se dijo después de «Bark», aunque antes haya quedado grabada otra plática. null = no se oyó «Bark». */

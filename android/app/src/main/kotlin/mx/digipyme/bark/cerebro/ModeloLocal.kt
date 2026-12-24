@@ -33,6 +33,9 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
         ?: Catalogo.TODOS.firstOrNull { Catalogo.descargado(ctx, it) }
     val disponible get() = modelo() != null && File(ctx.applicationInfo.nativeLibraryDir, EJECUTABLE).isFile
 
+    /** Ya está en memoria y contesta sin la espera de cargarlo. */
+    val despierto get() = proceso?.isAlive == true && cargado.isNotEmpty()
+
     @Synchronized
     fun abrir() {
         val m = modelo() ?: throw IllegalStateException("No hay modelo descargado.")
@@ -101,6 +104,6 @@ class ModeloLocal(private val ctx: Context, private val ajustes: Ajustes) {
 
     companion object {
         const val EJECUTABLE = "libllama-server.so"
-        private const val OCIO_MS = 4 * 60_000L
+        private const val OCIO_MS = 6 * 60_000L
     }
 }

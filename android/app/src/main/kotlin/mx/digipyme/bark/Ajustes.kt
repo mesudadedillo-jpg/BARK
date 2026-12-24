@@ -29,7 +29,7 @@ class Ajustes(ctx: Context) {
     var motorVoz: String get() = datos.getString("motor_voz", "bark")!!; set(v) = datos.edit().putString("motor_voz", v).apply()
     /** Número de voz de Supertonic: 7 es la M3, la que Joshua eligió para la PC. */
     var voz get() = datos.getInt("voz", 7); set(v) = datos.edit().putInt("voz", v).apply()
-    var ritmo get() = datos.getFloat("ritmo", 1.05f); set(v) = datos.edit().putFloat("ritmo", v).apply()
+    var ritmo get() = datos.getFloat("ritmo", 1.0f); set(v) = datos.edit().putFloat("ritmo", v).apply()
     /** Pasos de síntesis: más pasos suena mejor y tarda más. 0 = automático. */
     var pasosVoz get() = datos.getInt("pasos_voz", 0); set(v) = datos.edit().putInt("pasos_voz", v).apply()
     var pasosMedidos get() = datos.getInt("pasos_medidos", 5); set(v) = datos.edit().putInt("pasos_medidos", v).apply()

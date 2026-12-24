@@ -143,6 +143,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
             memoria.ultimosTurnos(6).forEach { add((if (it.first == "bark") "assistant" else "user") to it.second) }
             add("user" to t)
         }
+        if (!modelo.despierto) hablar?.invoke("Déjame pensar.") // cargarlo tarda unos segundos: que no parezca que no te oyó
         val filtro = Filtro { f -> hablar?.invoke(f); Centro.responde((Centro.respuesta + " " + f).trim()) }
         val todo = modelo.conversar(mensajes) { filtro.escribir(it) }
         filtro.cerrar()

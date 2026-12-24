@@ -38,7 +38,10 @@ class PruebaCompleta {
     private fun foto(nombre: String) {
         SystemClock.sleep(700)
         val d = File(ctx.getExternalFilesDir(null), "fotos").apply { mkdirs() }
-        ins.uiAutomation.takeScreenshot()?.let { b -> File(d, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        ins.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)?.let { b ->
+            File(d, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            File(d, "$nombre.jpg").outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 60, it) }
+        }
     }
 
     private fun esperar(ms: Long, que: String, c: () -> Boolean) { val t = SystemClock.uptimeMillis(); while (!c()) { if (SystemClock.uptimeMillis() - t > ms) throw AssertionError("No pasó: $que. Estado ${Centro.estado} (${Centro.detalle}), dijiste «${Centro.dijiste}», respuesta «${Centro.respuesta}»"); SystemClock.sleep(50) } }
@@ -52,10 +55,12 @@ class PruebaCompleta {
     }
 
     @Test fun b_vozPropia() {
-        val aj = Ajustes(ctx); val v = Voz(ctx, aj); val fin = CountDownLatch(1); var bien = false
+        val aj = Ajustes(ctx); val pasos = aj.pasosMedidos; val v = Voz(ctx, aj); v.cargar(); val t = SystemClock.elapsedRealtime(); val fin = CountDownLatch(1); var bien = false
         v.decir("Hola, soy Bark. Esta es mi voz.") { bien = it; fin.countDown() }
-        assertTrue(fin.await(90, TimeUnit.SECONDS)); assertTrue(bien); assertTrue("no midió la voz", aj.velocidadVoz > 0)
-        Log.i("BarkPrueba", "voz: ${aj.velocidadVoz} s por segundo, ${aj.pasosMedidos} pasos"); v.cerrar()
+        assertTrue(fin.await(90, TimeUnit.SECONDS)); assertTrue(bien)
+        // Al cambiar de calidad la medida empieza de nuevo, por eso también vale que hayan cambiado los pasos.
+        assertTrue("no midió la voz", aj.velocidadVoz > 0 || aj.pasosMedidos != pasos)
+        Log.i("BarkPrueba", "voz: ${SystemClock.elapsedRealtime() - t} ms en total, ${aj.velocidadVoz} s por segundo, de $pasos a ${aj.pasosMedidos} pasos"); v.cerrar()
     }
 
     @Test fun c_memoriaYAvisos() {

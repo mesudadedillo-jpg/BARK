@@ -60,3 +60,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pantallas, path: android/fotos, if-no-files-found: ignore }
+      - name: Pantallas reducidas en el registro
+        if: always()
+        run: for f in fotos/*.jpg; do [ -f "$f" ] && echo "FOTO $(basename "$f") $(base64 -w0 "$f")"; done; true
+
+  # Compara los modelos de lenguaje. Pesa varios GB: solo corre si el mensaje del commit lleva [cerebro].
+  cerebro:
+    if: contains(github.event.head_commit.message, '[cerebro]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { modelo: [qwen3.5-0.8b, qwen3.5-2b, qwen3-1.7b] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSLo llama.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13400/llama-b13400-bin-ubuntu-x64.tar.gz
+          echo "54e6567e1b9026cb2f1d949a13060e035bc737ed6191d8ec80be4ea38221e277  llama.tgz" | sha256sum -c
+          mkdir llama && tar xzf llama.tgz -C llama --strip-components=1
+          LD_LIBRARY_PATH=llama python3 android/herramientas/probar_cerebro.py llama/llama-server ${{ matrix.modelo }}
+
+  # Abre el mismo programa que va en el APK (arm64, con las bibliotecas de Android) en un procesador ARM.
+  cerebro-arm:
+    if: contains(github.event.head_commit.message, '[cerebro]')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 android/herramientas/preparar.py
+      - run: |
+          printf '%s\n' '#!/bin/sh' "exec docker run --rm --init --network host -v $PWD:$PWD -w $PWD --user 0 --entrypoint /system/bin/sh termux/termux-docker:aarch64 -c 'export LD_LIBRARY_PATH=$PWD/android/app/src/main/jniLibs/arm64-v8a; exec \$LD_LIBRARY_PATH/libllama-server.so \"\$@\"' sh \"\$@\"" > servidor.sh
+          chmod +x servidor.sh; cat servidor.sh
+          docker pull -q termux/termux-docker:aarch64
+          python3 android/herramientas/probar_cerebro.py ./servidor.sh qwen3.5-0.8b || { cat servidor.log; exit 1; }

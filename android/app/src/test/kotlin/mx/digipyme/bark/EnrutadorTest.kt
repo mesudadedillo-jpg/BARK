@@ -133,4 +133,14 @@ class EnrutadorTest {
         assertEquals("Mira el enlace", Texto.paraVoz("Mira https://ejemplo.com/a?b=1"))
         assertEquals(listOf("Listo. Ya abrí la aplicación que pediste."), Texto.frases("Listo. Ya abrí la aplicación que pediste."))
     }
+
+    /** El dictado escribe «Bark» de muchas maneras; las dudosas solo cuentan si el detector también lo oyó. */
+    @Test fun formasDelLlamado() {
+        assertEquals("cuánta batería tengo", mx.digipyme.bark.texto.Texto.despuesDelLlamado("Bark, cuánta batería tengo"))
+        assertEquals("prende la linterna", mx.digipyme.bark.texto.Texto.despuesDelLlamado("Oye Barc prende la linterna"))
+        assertEquals(null, mx.digipyme.bark.texto.Texto.despuesDelLlamado("Var cuánta batería tengo"))
+        assertEquals(true, mx.digipyme.bark.texto.Texto.quizaLlamado("Var cuánta batería tengo"))
+        assertEquals("cuánta batería tengo", mx.digipyme.bark.texto.Texto.quitarLlamado("Var cuánta batería tengo"))
+        for (x in listOf("Barcelona ganó ayer", "Vamos al parque", "El barco zarpó", "Para mañana")) assertEquals(x, false, mx.digipyme.bark.texto.Texto.quizaLlamado(x))
+    }
 }

@@ -173,7 +173,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
             val texto = if (puntaje == null) dicho else {
                 val tras = Texto.despuesDelLlamado(dicho)
                 // Dos pruebas distintas: si el detector dudó y el dictado tampoco oyó «Bark», fue una falsa alarma.
-                if (tras == null && puntaje < escucha.umbral + MARGEN_SEGURO) { volverAEsperar(); return@execute }
+                if (tras == null && puntaje < escucha.umbral + (if (Texto.quizaLlamado(dicho)) MARGEN_PARECIDO else MARGEN_SEGURO)) { volverAEsperar(); return@execute }
                 tras ?: Texto.quitarLlamado(dicho)
             }
             Log.i("Bark", "oído en ${SystemClock.elapsedRealtime() - t0} ms")
@@ -257,6 +257,8 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         const val TEXTO = "mx.digipyme.bark.TEXTO"
         /** Por encima de esto el detector está seguro y no hace falta que el dictado también oiga «Bark». */
         const val MARGEN_SEGURO = 3f
+        /** Si el dictado oyó algo parecido («Var», «Par»…), basta con un poco más de seguridad. */
+        const val MARGEN_PARECIDO = 0.5f
 
         fun encender(ctx: Context) { ctx.startForegroundService(Intent(ctx, ServicioBark::class.java).setAction(ENCENDER)) }
         fun apagar(ctx: Context) { ctx.startService(Intent(ctx, ServicioBark::class.java).setAction(APAGAR)) }
