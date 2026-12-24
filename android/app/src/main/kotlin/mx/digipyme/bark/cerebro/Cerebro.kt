@@ -31,7 +31,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     /** Lo que falta de un mensaje con varias órdenes, mientras se contesta una pregunta. */
     private val cadena = ArrayDeque<Orden>()
     /** La IA pidió algo que necesita permiso: aquí espera a que digas sí o no. */
-    private var enEspera: Asistida? = null
+    @Volatile private var enEspera: Asistida? = null
     private var ultima: Respuesta? = null
     /** Lo que preguntó antes de saber en qué ciudad está. */
     private var pendiente: Orden? = null
@@ -47,7 +47,8 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private var porConfirmar: Orden? = null
     private var porCompletar: String? = null
 
-    fun cancelar() { modelo.cancelar(); preguntando?.cancelar() }
+    /** Si la IA espera tu permiso no está trabajando: tu «sí» no debe cortarle la plática. */
+    fun cancelar() { modelo.cancelar(); if (enEspera == null) preguntando?.cancelar() }
     fun soltarPregunta() { porConfirmar = null; porCompletar = null; cadena.clear(); enEspera = null; Centro.preguntar(null) }
 
     /** [hablar] recibe el texto del modelo conforme se escribe, para empezar a decirlo antes de que termine. */
