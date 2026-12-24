@@ -100,6 +100,7 @@ class PruebaMedios : ConBark() {
             while (t != null && !t.acabo && SystemClock.elapsedRealtime() < fin) Thread.yield(); assertTrue("el $n acaba", t == null || t.acabo); SystemClock.sleep(n % 4L) } }
         SystemClock.sleep(11_000) // lo que Android espera antes de cerrar una app que no cumplió
         esperar(10_000, "acabar") { Tareas.actual == null && Tareas.cola.isEmpty() }; seguidos.forEach { assertTrue(it.falla.isNotEmpty()); Proyecto.olvidar(it) }
+        ctx.getSystemService(android.app.NotificationManager::class.java).cancelAll() // Android deja 50 avisos por app, y las pruebas que siguen usan los suyos
     }
     private fun silencio(s: Int): ByteArray { val n = s * 16000; return java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(16000).putInt(32000).putShort(2).putShort(16).put("data".toByteArray()).putInt(n * 2).array() }
 

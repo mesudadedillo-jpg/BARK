@@ -76,7 +76,7 @@ object Enrutador {
         // «cuando diga modo estudio activa no molestar y pon lofi»: el paso empieza donde empieza una orden.
         r("^(?:aprende(?:te)? que |recuerda que )?cuando (?:yo )?(?:te )?(?:diga|digo|pida|pido) (.+)$").find(t)?.let { m ->
             val p = m.groupValues[1].split(' ')
-            for (i in 1 until p.size) if (p[i].matches(r("abr\\w+|pon\\w*|activ\\w+|desactiv\\w+|prend\\w+|enciend\\w+|apag\\w+|sub\\w+|baj\\w+|cierr\\w+|cierres|reproduc\\w+|busc\\w+|busques|quit\\w+|bloque\\w+|toma\\w*|manda\\w*|llama\\w*|lee\\w*|dime|limpi\\w+|borr\\w+"))) return Orden.Ensenar(p.take(i).joinToString(" "), p.drop(i).joinToString(" "))
+            for (i in 1 until p.size) if (p[i].matches(r("abr\\w+|pon\\w*|activ\\w+|desactiv\\w+|prend\\w+|enciend\\w+|apag\\w+|sub\\w+|baj\\w+|cierr\\w+|cierres|reproduc\\w+|busc\\w+|busques|quit\\w+|bloque\\w+|toma\\w*|manda\\w*|llama\\w*|lee\\w*|dime|dame|limpi\\w+|borr\\w+|anota(?:me)?|apunta(?:me)?|recuerdame|agendame|guarda(?:me)?|escanea(?:me)?|transcribe(?:me)?|graba(?:me)?|revisa(?:me)?|optimiza|convierte(?:me)?|crea(?:me)?|pide(?:me)?|preguntame|escribe(?:me)?|envia(?:me)?|muestra(?:me)?|enseñame|cuentame|silencia|contesta|haz(?:me)?"))) return Orden.Ensenar(p.take(i).joinToString(" "), p.drop(i).joinToString(" "))
             return Orden.Preguntar("¿Y qué hago cuando digas eso?", "cuando te diga ${m.groupValues[1]} haz ")
         }
         r("^(?:te )?(?:voy a )?(?:enseñ(?:ar(?:te)?|ate|o)|aprende(?:te)?)(?: (?:algo|algo nuevo|una orden|una orden nueva|un truco|una cosa|una rutina|esto))$").find(t)?.let { return Orden.Preguntar("Va. ¿Con qué frase me lo vas a pedir?", "cuando te diga ") }
