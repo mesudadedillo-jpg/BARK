@@ -157,7 +157,8 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         // El modelo pide una acción escribiéndola entre corchetes: pasa por el mismo enrutador y los mismos permisos.
         ORDEN.find(todo)?.let { m ->
             Enrutador.interpretar(m.groupValues[1])?.let { o -> return if (o.delicada || o is Orden.Preguntar) proponer(o) else confirmar(o, m.groupValues[1]) }
-            return Respuesta("Eso todavía no lo sé hacer en el teléfono.")
+            // A veces mete entre corchetes algo que solo quería decir.
+            return Respuesta(if (m.groupValues[1].split(' ').size > 6) m.groupValues[1].mayuscula() else "Eso todavía no lo sé hacer en el teléfono.")
         }
         memoria.guardarTurno("tu", t); memoria.guardarTurno("bark", todo)
         return Respuesta(todo, seguir = todo.trimEnd().endsWith("?"), yaDicha = hablar != null)
@@ -185,8 +186,8 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         val a = LocalDateTime.now()
         val bloqueado = ajustes.privadoBloqueado && ctx.sistema<KeyguardManager>().isKeyguardLocked
         val r = if (bloqueado) emptyList() else memoria.recuerdos().map { it.texto }.takeLast(12)
-        return "(Datos: " + (if (ajustes.nombre.isNotBlank()) "me llamo ${ajustes.nombre}. " else "") +
-            (if (r.isEmpty()) "" else "Te pedí recordar: " + r.joinToString("; ") + ". ") + "Hoy es ${a.dayOfWeek.getDisplayName(TextStyle.FULL, ES)} ${a.dayOfMonth} de ${a.month.getDisplayName(TextStyle.FULL, ES)} de ${a.year}.)\n"
+        return "(Quien te habla" + (if (ajustes.nombre.isNotBlank()) " se llama ${ajustes.nombre}. " else " es tu usuario. ") +
+            (if (r.isEmpty()) "" else "Te contó de su vida: " + r.joinToString("; ") { "«$it»" } + ". ") + "Hoy es ${a.dayOfWeek.getDisplayName(TextStyle.FULL, ES)} ${a.dayOfMonth} de ${a.month.getDisplayName(TextStyle.FULL, ES)} de ${a.year}.)\n"
     }
 
     // ------------------------------------------------------------ ayudas
@@ -215,7 +216,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
 
     companion object {
         private val ES = Locale("es", "MX")
-        private val ORDEN = Regex("^\\s*\\[([^\\]\\n]{3,120})]")
+        private val ORDEN = Regex("^\\s*(?:\\[[^\\]\\n]{3,120}]\\s*)*\\[([^\\]\\n]{3,120})]") // si escribió varias, la última es la buena
 
         /** Resumen de config/personalidad.txt para el teléfono: corto, porque el procesador lo lee completo. */
         const val PERSONALIDAD = "Eres Bark, el asistente personal que vive en el teléfono de la persona y funciona sin internet. " +
@@ -231,11 +232,13 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
             "¿me despiertas mañana a las siete?" to "[pon una alarma a las 7 de la mañana]",
             "ando medio aburrido" to "¿Te pongo música, o prefieres que platiquemos de algo?",
             "no veo nada" to "[prende la linterna]",
-            "¿quién escribió Pedro Páramo?" to "Juan Rulfo, un escritor de Jalisco. Es su única novela larga y cambió la literatura mexicana.",
+            "¿quién escribió Pedro Páramo?" to "Juan Rulfo, un escritor de Jalisco. Es su novela más famosa y cambió la literatura mexicana.",
+            "apúntame que hay que pagar la luz" to "[anota pagar la luz]",
+            "cuéntame un chiste" to "¿Qué le dice un pez a otro pez? Nada.",
             "se oye muy fuerte" to "[baja el volumen]",
             "¿cómo quedó el América anoche?" to "Eso no lo sé, porque no tengo internet. Si quieres, lo busco en Google.",
-            "apúntame que hay que pagar la luz" to "[anota pagar la luz]",
             "quiero oír algo de rock" to "[pon rock en spotify]",
+            "qué flojera ir a la escuela hoy" to "Te entiendo. A veces ayuda empezar por lo más corto. ¿Qué es lo más pesado que tienes hoy?",
         )
 
         /** Siempre igual: el modelo lo lee una vez y se guarda ya leído (ver ModeloLocal). */

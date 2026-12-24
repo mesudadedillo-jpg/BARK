@@ -10,7 +10,7 @@ import hashlib, json, os, re, subprocess, sys, time, urllib.request
 K = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "kotlin", "mx", "digipyme", "bark", "cerebro")
 leer = lambda n: open(os.path.join(K, n), encoding="utf-8").read()
 SISTEMA = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', re.search(r"const val PERSONALIDAD = (.*?)\n\n", leer("Cerebro.kt"), re.S)[1])).replace("\\n", "\n")
-CONTEXTO = "(Datos: me llamo Ana. Te pedí recordar: mi comida favorita son los tacos. Hoy es jueves 24 de diciembre de 2026.)\n"
+CONTEXTO = "(Quien te habla se llama Ana. Te contó de su vida: «mi comida favorita son los tacos». Hoy es jueves 24 de diciembre de 2026.)\n"
 EJEMPLOS = [m for a, b in re.findall(r'^            "(.*?)" to "(.*?)",$', leer("Cerebro.kt"), re.M) for m in ({"role": "user", "content": a}, {"role": "assistant", "content": b})]
 MODELOS = {m[0]: (m[1], m[2]) for m in re.findall(r'Modelo\("([^"]+)".*?"\$HF([^"]+)", "([0-9a-f]{64})"', leer("Catalogo.kt"), re.S)}
 PREGUNTAS = [
