@@ -21,6 +21,10 @@ object RevisionApps {
 
     private val TIENDAS = setOf("com.android.vending", "com.google.android.feedback", "com.xiaomi.mipicks", "com.xiaomi.market", "com.xiaomi.discover", "com.sec.android.app.samsungapps", "com.amazon.venezia", "org.fdroid.fdroid", "com.huawei.appmarket", "com.heytap.market", "com.oppo.market", "com.vivo.appstore", "com.facebook.system")
 
+    @Suppress("DEPRECATION") private fun dibujaEncima(ops: AppOpsManager, uid: Int, q: String) = runCatching {
+        (if (android.os.Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, uid, q) else ops.checkOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, uid, q)) == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
     fun revisar(ctx: Context): List<App> {
         val pm = ctx.packageManager
         val accesibles = runCatching { ctx.sistema<AccessibilityManager>().getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).map { it.resolveInfo.serviceInfo.packageName }.toSet() }.getOrDefault(emptySet())
@@ -34,7 +38,7 @@ object RevisionApps {
             if (q in accesibles) { m += "Tiene accesibilidad: puede leer tu pantalla y tocar por ti."; p += 3 }
             if (q in admins) { m += "Es administrador del dispositivo: puede bloquearlo y cuesta más desinstalarla."; p += 3 }
             if (q in lectores) { m += "Puede leer tus notificaciones, con todo y mensajes."; p += 2 }
-            if (runCatching { ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, a.uid, q) == AppOpsManager.MODE_ALLOWED }.getOrDefault(false)) { m += "Puede mostrar ventanas encima de otras apps."; p += 1 }
+            if (dibujaEncima(ops, a.uid, q)) { m += "Puede mostrar ventanas encima de otras apps."; p += 1 }
             if (pm.getLaunchIntentForPackage(q) == null) { m += "No tiene icono, así que no la ves en tu lista de apps."; p += 2 }
             if (a.targetSdkVersion < 23) { m += "Está hecha para un Android tan viejo que recibió sus permisos sin preguntarte."; p += 2 }
             // Una sola señal débil es lo normal: solo sale si viene de fuera o si junta algo con peso.
