@@ -70,6 +70,11 @@ export class Pptx {
   mover(d, fig, g) { // g: {x,y,w,h} en puntos
     const e = fig._x; let pr = hijo(e, 'spPr') || hijo(e, 'grpSpPr'), x = hijo(pr, 'xfrm') || hijo(e, 'xfrm'); if (!x) { if (!pr) return; x = trozo(e.ownerDocument, '<a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></a:xfrm>', { a: NS.a }); pr.insertBefore(x, pr.firstChild); } const o = hijo(x, 'off'), s = hijo(x, 'ext'), R = v => Math.round(v * EMU); o.setAttribute('x', R(g.x)); o.setAttribute('y', R(g.y)); s.setAttribute('cx', Math.max(12700, R(g.w))); s.setAttribute('cy', Math.max(0, R(g.h))); this.marcar(d._capas.p);
   }
+  /** {url, bytes, rec} de una foto, o null si la figura no es una. */
+  fotoDe(d, fig) { const e = fig._x; if (e?.localName !== 'pic') return null; const b = hijo(e, 'blipFill'), n = this.pq.porId(d._capas.p, at(hijo(b, 'blip'), 'embed')), r = hijo(b, 'srcRect'); return n && { url: this.pq.imagen(n), bytes: () => this.zip.bytes(n), rec: ['l', 't', 'r', 'b'].map(k => num(r, k) / 1000) }; }
+  recortarFig(d, fig, rec) { const b = hijo(fig._x, 'blipFill'), bl = hijo(b, 'blip'); hijo(b, 'srcRect')?.remove(); if (rec.some(v => v > 0)) { const s = trozo(fig._x.ownerDocument, '<a:srcRect/>', { a: NS.a }); ['l', 't', 'r', 'b'].forEach((k, i) => { if (rec[i] > 0) s.setAttribute(k, Math.round(rec[i] * 1000)); }); bl.after(s); } this.marcar(d._capas.p); }
+  cambiarFoto(d, fig, bytes, ext) { const { id } = this.pq.agregarImagen(d._capas.p, this.parte.split('/')[0], bytes, ext), bl = hijo(hijo(fig._x, 'blipFill'), 'blip'); bl.setAttributeNS(NS.r, 'r:embed', id); hijo(bl, 'extLst')?.remove(); this.marcar(d._capas.p); }
+  capaFig(d, fig, alFrente) { const e = fig._x, a = e.parentNode; if (alFrente) a.insertBefore(e, hijo(a, 'extLst')); else { const f = [...a.children].find(c => !/^(nvGrpSpPr|grpSpPr)$/.test(c.localName)); if (f !== e) a.insertBefore(e, f); } this.marcar(d._capas.p); }
   quitar(d, fig) { fig._x.remove(); this.marcar(d._capas.p); }
   duplicarFig(d, fig) { const c = fig._x.cloneNode(true); for (const q of [...todos(c, 'cNvPr')]) q.setAttribute('id', this.idLibre(d)); fig._x.after(c); const o = todos(c, 'off')[0]; if (o) { o.setAttribute('x', num(o, 'x') + 180000); o.setAttribute('y', num(o, 'y') + 180000); } this.marcar(d._capas.p); }
   idLibre(d) { return Math.max(1, ...todos(d._capas.x, 'cNvPr').map(e => num(e, 'id'))) + 1; }

@@ -57,13 +57,14 @@ object OrdenesDocumentos : Modulo {
         "(?:comprime|comprimir|reduce|achica|aligera|divide|dividir|parte|separa|numera|firma|firmar|protege|bloquea|desbloquea|imprime|imprimir|rellena|llena|resume|resumeme|traduce|corrige|convierte|pasa|presenta|gira|voltea|cifra)(?:me|le|lo)? (?:$UN )(?:$DOC)(?: .*)?",
         "(?:pon(?:le)?|agrega(?:le)?|quita(?:le)?|cambia(?:le)?) (?:la |una )?(?:contraseña|clave|marca de agua|firma|numeracion)(?: .*)? $DOC(?: .*)?|(?:numera|enumera|invierte)(?: el orden de)? las $PAG|(?:baja(?:le)?|reduce(?:le)?) (?:el )?(?:peso|tamaño) (?:al?|del?|de un) $DOC",
         "(?:como se (?:ve|veria)|ver como se (?:ve|veria)|muestrame como se ve) (?:$UN )?(?:$DOC )?(?:ya )?(?:impres[oa]|presentada)(?: $UN $DOC)?",
+        "(?:revisa|corrige|checa)(?:me|le)? (?:la |las )?(?:ortografia|faltas(?: de ortografia)?|redaccion|errores)(?: (?:del?|en|al?) $UN? ?$DOC)?(?: con (?:la )?(?:ia|gemini))?|(?:busca|encuentra)(?:me)? (?:(?:las|los|si hay) )?(?:faltas(?: de ortografia)?|errores(?: de (?:ortografia|redaccion))?)(?: (?:en|del?) $UN? ?$DOC)?(?: con (?:la )?(?:ia|gemini))?|(?:abre |pasa )?(?:el )?(?:corrector|autocorrector)(?: de ortografia)?",
     ).joinToString("|") { "(?:$it)" })
     /** Con el documento a la vista basta con mucho menos: «la 6 a la 5», «más grande», «deshaz». */
     private val A_LA_VISTA = Regex(listOf(
         "(?:cambia|mueve|pasa|pon|manda|lleva|borra|elimina|quita|gira|rota|voltea|duplica|extrae|intercambia|deja)(?:me|le|la|las|lo)? (?:(?:solo|la|las|de|del) )*(?:$NUM)(?: .*)?", "(?:deshaz|deshacer|deshazlo|deshaz eso|rehaz|regresa el cambio|dejalo como estaba|como estaba|me equivoque)(?: .*)?",
         "(?:guarda|guardar|guardalo|guardala|guarda (?:una copia|los cambios|el documento|el archivo)|comparte|compartelo|compartela|imprime|imprimelo|imprimela|imprimir|presenta|presentar|presentala|pantalla completa|firmar|firmalo|comprimelo|comprime|numeralas|dividelo|protegelo|ponle contraseña|quitale la contraseña|resume|resumelo|resumela|corrigelo|traducelo|vista previa|llena el formulario|invierte el orden|une otro|copia el texto|cuantas (?:paginas|hojas|diapositivas) (?:tiene|son|hay)|que hay en [a-z]{1,2}\\d+)(?: .*)?",
         ".*\\b(?:letra|letras|negritas?|cursivas?|subrayad[oa]|subrayalo|fuente|interlineado|justifica(?:do|lo)?|margen(?:es)?|parrafos?|titulos?|encabezado|tabla|filas?|columnas?|celdas?|formula|viñetas|sangria|renglon(?:es)?|marca de agua|contraseña|arial|calibri|times)\\b.*",
-        "(?:cambia|reemplaza|sustituye|corrige) .+ (?:por|con) .+", "(?:busca|encuentra) (?:la palabra |el texto |donde dice )?.+", "(?:suma|promedia|promedio|total|maximo|minimo|ordena)\\b.*", "(?:pon|escribe) .+ en [a-z]{1,2}\\d+", "(?:pasal[oa]|conviertel[oa]|hazl[oa]|exportal[oa]|guardal[oa]) (?:a|en|como) (?:pdf|word|excel|texto|powerpoint)", "(?:centra|centralo|centrado|alinea|alinealo|hazlo mas (?:grande|chico|pequeño|ligero)|mas (?:grande|chico)|ponl[oa] (?:en|a) .+)(?: .*)?",
+        "(?:agrega|inserta|pon|pega|mete|añade)(?:me|le|la|lo)?(?: (?:$UN )?(?:imagen|foto|captura|logo|texto|tabla|fecha|hoja nueva|cuadro de texto).*)?", "(?:revisa|corrige|busca errores|busca faltas).*", "(?:cambia|reemplaza|sustituye|corrige) .+ (?:por|con) .+", "(?:busca|encuentra) (?:la palabra |el texto |donde dice )?.+", "(?:suma|promedia|promedio|total|maximo|minimo|ordena)\\b.*", "(?:pon|escribe) .+ en [a-z]{1,2}\\d+", "(?:pasal[oa]|conviertel[oa]|hazl[oa]|exportal[oa]|guardal[oa]) (?:a|en|como) (?:pdf|word|excel|texto|powerpoint)", "(?:centra|centralo|centrado|alinea|alinealo|hazlo mas (?:grande|chico|pequeño|ligero)|mas (?:grande|chico)|ponl[oa] (?:en|a) .+)(?: .*)?",
     ).joinToString("|") { "(?:$it)" })
     /** Aunque haya un documento abierto, esto le habla al teléfono. */
     private val DEL_TELEFONO = Regex(".*\\b(?:volumen|brillo|linterna|alarmas?|temporizador|recordatorio|musica|cancion(?:es)?|spotify|youtube|whatsapp|notificaciones|google|internet|clima|wifi|bluetooth|bark|chrome|maps)\\b.*|(?:pon|sube|baja) (?:el |la )?(?:telefono|celular|musica|cancion|alarma).*")
@@ -90,12 +91,18 @@ object OrdenesDocumentos : Modulo {
     }
     private fun falta(tema: String, f: String, que: String, sigue: String, clase: String? = null): Orden = if (tema.isBlank()) Orden.Preguntar("¿Sobre qué tema?", sigue) else p("crear", "tema" to tema, "formato" to f, "clase" to clase).also { que.length }
 
-    override val ejemplos = listOf("cambia la página 6 a la posición 5", "elimina la página 3 del pdf", "gira la página 2", "divide un pdf", "comprime un pdf", "ponle contraseña a un pdf", "une varios pdf", "escanea un documento", "convierte mis fotos a pdf", "abre un documento", "abre el pdf NOMBRE", "abre mis documentos", "hazme un documento sobre TEMA", "hazme una presentación sobre TEMA", "hazme un excel de TEMA", "abre plantillas de documentos", "cómo se ve impreso el documento", "elimina la página 3 del pdf NOMBRE")
+    override val ejemplos = listOf("revisa la ortografía", "busca errores en el documento", "cambia la página 6 a la posición 5", "elimina la página 3 del pdf", "gira la página 2", "divide un pdf", "comprime un pdf", "ponle contraseña a un pdf", "une varios pdf", "escanea un documento", "convierte mis fotos a pdf", "abre un documento", "abre el pdf NOMBRE", "abre mis documentos", "hazme un documento sobre TEMA", "hazme una presentación sobre TEMA", "hazme un excel de TEMA", "abre plantillas de documentos", "cómo se ve impreso el documento", "elimina la página 3 del pdf NOMBRE")
 
     override val guias = listOf(
         Guia("Abrir y editar documentos", listOf("documentos", "documento", "word", "excel", "editar documentos", "editar un documento", "abrir documentos", "editor", "editor de documentos", "tamaño de letra", "archivos de word"),
             listOf("En WhatsApp, Drive o tu gestor toca el archivo y elige Bark en «Abrir con».", "También di «abre un documento» o «abre el PDF» y su nombre.", "Toca el texto y escribe. La letra, el tamaño y el color están en la barra de abajo.", "En «Hojas» ves cómo saldría impreso.", "Al guardar hago una copia en Documentos › Bark. El original no cambia, salvo que tú lo pidas."),
             listOf("abre un documento", "abre mis documentos", "cómo se ve impreso el documento", "abre el PDF contrato"), "abre mis documentos"),
+        Guia("Corregir la ortografía", listOf("ortografia", "corrector", "autocorrector", "faltas de ortografia", "corregir ortografia", "buscar errores"),
+            listOf("Con el documento abierto toca «Ortografía» o di «revisa la ortografía».", "Te enseño una falta a la vez: toca la opción correcta, ignórala o agrégala a tus palabras.", "Las faltas salen subrayadas en rojo. Toca una para ver cómo va.", "Para redacción y datos que no cuadran di «busca errores en el documento». Eso usa tu IA y te aviso antes de mandar el texto."),
+            listOf("revisa la ortografía", "busca errores en el documento"), "revisa la ortografía"),
+        Guia("Imágenes en un documento", listOf("imagenes", "insertar imagenes", "agregar una imagen", "mover imagenes", "recortar imagenes", "pegar imagenes"),
+            listOf("Toca «Agregar» y elige la imagen de tu galería, de la cámara o la que copiaste.", "Toca la imagen para hacerla más grande, recortarla, girarla o cambiarla.", "En Word toca «Mover libre» y arrástrala por la hoja. Con «Texto» eliges si va a los lados, encima o detrás.", "En un PDF puedes mover la imagen hasta que tocas «Listo»."),
+            listOf("abre un documento")),
         Guia("Páginas de un PDF", listOf("pdf", "paginas de un pdf", "paginas", "mover paginas", "cambiar paginas", "borrar paginas", "editar pdf", "editar un pdf", "ordenar paginas", "girar paginas", "acomodar paginas"),
             listOf("Abre el PDF y di qué hago, por ejemplo «cambia la página 6 a la posición 5».", "Si no hay un PDF abierto te pregunto cuál. También puedes decir su nombre o su ruta.", "A mano: entra a «Páginas», mantén presionada una hoja y arrástrala.", "Ves el resultado en una copia. Si no era eso, di «deshaz»."),
             listOf("cambia la página 6 a la posición 5", "elimina la página 3", "gira la página 2", "borra de la página 4 a la 7", "extrae las páginas 2 a 4", "elimina la página 3 del PDF contrato"), "elimina la página 3"),
@@ -127,10 +134,10 @@ object OrdenesDocumentos : Modulo {
         return Respuesta(taller.abrir(i, "tus documentos", DICE[dice]!!))
     }
 
-    /** La orden llega sin acentos ni mayúsculas. Si lo último que dijo termina igual, usa sus palabras: importa en «cambia Juan por Andrés». */
+    /** La orden llega en minúsculas. Si está en lo último que dijo, usa sus palabras tal cual: importa en «cambia Juan por Andrés». */
     private fun comoLoDijo(t: String): String {
-        val dicho = Centro.dijiste.trim().trimEnd('.', '?', '!'); val w = dicho.split(Regex("\\s+")); val largo = t.split(' ').size
-        for (desde in w.indices) for (hasta in w.size downTo maxOf(desde + 1, desde + largo - 2)) { val s = w.subList(desde, hasta).joinToString(" "); if (Numeros.aCifras(Arreglos.limpiar(s)) == t) return s.trim(',', ' ') }
+        val dicho = Centro.dijiste.trim().trimEnd('.', '?', '!'); val w = dicho.split(Regex("\\s+")); val largo = t.split(' ').size; val x = Numeros.aCifras(Arreglos.limpiar(t))
+        for (desde in w.indices) for (hasta in w.size downTo maxOf(desde + 1, desde + largo - 2)) { val s = w.subList(desde, hasta).joinToString(" "); if (Numeros.aCifras(Arreglos.limpiar(s)) == x) return s.trim(',', ' ') }
         return t
     }
 }

@@ -176,7 +176,8 @@
             android:label="Bark"
             android:launchMode="singleTask"
             android:taskAffinity="mx.digipyme.bark.documentos"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize"
+            tools:ignore="AppLinkUrlError">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />

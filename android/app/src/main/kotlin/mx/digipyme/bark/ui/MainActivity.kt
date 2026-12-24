@@ -78,7 +78,6 @@ class MainActivity : Activity(), Centro.Oyente {
             addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             sonido = Hud.boton(context, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(context, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
             addView(sonido, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-            addView(Hud.boton(context, "Archivos") { startActivity(Intent(context, mx.digipyme.bark.documentos.DocumentosActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Guía") { startActivity(Intent(context, GuiaActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
@@ -99,7 +98,10 @@ class MainActivity : Activity(), Centro.Oyente {
         }
         raiz.addView(permiso)
         interruptor = Hud.boton(this, "") { if (ajustes.atento) ServicioBark.apagar(this).also { ajustes.atento = false; cambio() } else encender() }
-        raiz.addView(interruptor, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(20), dp(4), dp(20), dp(8)) })
+        raiz.addView(Hud.fila(this).apply {
+            setPadding(dp(20), dp(4), dp(20), dp(8)); addView(interruptor, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.6f).apply { marginEnd = dp(8) })
+            addView(Hud.boton(context, "Documentos") { startActivity(Intent(context, mx.digipyme.bark.documentos.DocumentosActivity::class.java)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        })
         val campo = EditText(this).apply {
             hint = "O escríbele a Bark"; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); textSize = 16f; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEND
             background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), false); setPadding(dp(14), dp(12), dp(14), dp(12))

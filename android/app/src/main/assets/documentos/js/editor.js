@@ -174,16 +174,14 @@ export class Rico {
   parrafo(f) { const l = this.parrafos(); if (!l.length) return false; for (const p of l) this.ponerP(p, typeof f === 'function' ? f(p) : f); const z = this.zonaDe(l[0]); this.dial.refrescar(z); this.tocar(z); return true; }
 
   // ------------------------------------------------------------ buscar
+  /** Los párrafos editables como texto corrido, con el nodo de cada pedazo. */
+  bloques() { const o = []; for (const z of this.zonas) for (const p of z.querySelectorAll('.p')) { if (!editable(p) || p.querySelector('.p')) continue; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), t = []; let s = ''; while (w.nextNode()) { const x = w.currentNode; if (!editable(x.parentElement)) continue; t.push([x, s.length]); s += x.data; } if (t.length) o.push({ p, s, t }); } return o; }
+  rangoDe({ t }, a, b) { const f = (k, fin) => { for (let j = t.length - 1; j >= 0; j--) if (fin ? t[j][1] < k : t[j][1] <= k) return [t[j][0], Math.min(t[j][0].data.length, k - t[j][1])]; return [t[0][0], 0]; }, r = document.createRange(); r.setStart(...f(a)); r.setEnd(...f(b, true)); return r; }
   buscar(q, { mayus = false } = {}) {
-    const res = []; if (!q) return res; const n = s => mayus ? s : s.toLocaleLowerCase('es'); q = n(q);
-    for (const z of this.zonas) for (const p of z.querySelectorAll('.p')) {
-      if (!editable(p) || p.querySelector('.p')) continue;
-      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), t = []; let s = ''; while (w.nextNode()) { const x = w.currentNode; if (!editable(x.parentElement)) continue; t.push([x, s.length]); s += x.data; }
-      const m = n(s); if (m.length !== s.length) continue; let i = -1;
-      while ((i = m.indexOf(q, i + 1)) >= 0) { const f = (k, fin) => { for (let j = t.length - 1; j >= 0; j--) if (fin ? t[j][1] < k : t[j][1] <= k) return [t[j][0], k - t[j][1]]; return [t[0][0], 0]; }; const r = document.createRange(); r.setStart(...f(i)); r.setEnd(...f(i + q.length, true)); res.push(r); i += q.length - 1; }
-    }
-    return res;
+    const res = []; if (!q) return res; const n = s => mayus ? s : s.toLocaleLowerCase('es'); q = n(q); for (const b of this.bloques()) { const m = n(b.s); if (m.length !== b.s.length) continue; for (let i = m.indexOf(q); i >= 0; i = m.indexOf(q, i + q.length)) res.push(this.rangoDe(b, i, i + q.length)); } return res;
   }
+  /** Para el corrector: cada párrafo con cómo cambiarlo y cómo enseñarlo. */
+  trozos() { const E = b => { const d = this.bloques().find(x => x.p === b.p); return d; }; return this.bloques().map(b => ({ t: b.s, cambiar: (a, c, t) => { const d = E(b); if (d) { this.reemplazar(this.rangoDe(d, a, c), t); this.anotar(); } }, ir: (a, c) => { const d = E(b); if (!d) return; const r = this.rangoDe(d, a, c); (r.startContainer.parentElement || b.p).scrollIntoView({ block: 'center' }); CSS.highlights?.set('hallado', new Highlight(r)); } })); }
   reemplazar(r, t) {
     const a = r.startContainer, z = this.zonaDe(a), textos = [];
     if (a === r.endContainer) { a.replaceData(r.startOffset, r.endOffset - r.startOffset, t); this.tocar(z); return; }
