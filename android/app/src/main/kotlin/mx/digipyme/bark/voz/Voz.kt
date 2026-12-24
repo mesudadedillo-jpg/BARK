@@ -83,7 +83,10 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     /** Suelta la memoria de los motores (al cambiar de voz o apagar Bark). */
     @Synchronized
     /** Si justo está generando, espera a que acabe antes de soltar el modelo, sin detener la pantalla. */
-    fun cerrar() { callar(); cerrada = true; sistema?.shutdown(); sistema = null; Thread { synchronized(this) { motor?.release(); motor = null } }.start() }
+    fun cerrar() { cerrada = true; soltar() }
+    /** Suelta los modelos de voz, pero puede volver a cargarlos. */
+    fun soltar() { callar(); sistema?.shutdown(); sistema = null; Thread { synchronized(this) { motor?.release(); motor = null } }.start() }
+    val cargada get() = motor != null || sistema != null
     @Volatile private var cerrada = false
 
     fun callar() { actual?.cortar(); actual = null }
@@ -105,7 +108,7 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     private val clips get() = grabado?.takeIf { ajustes.motorVoz != "sistema" && ajustes.voz == Ajustes.VOZ_GRABADA }
 
     /** Abre lo grabado y lo deja en memoria: la primera respuesta ya no espera al disco. */
-    fun calentar() { clips?.sonido("dime .") }
+    fun calentar() { if (ajustes.hablar) clips?.sonido("dime .") }
 
     inner class Locucion internal constructor(private val alTerminar: (Boolean) -> Unit) {
         private val frases = LinkedBlockingQueue<Any>()
@@ -270,8 +273,9 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
 
     /** Carga mi voz y mide qué tan rápido va aquí, sin que se oiga. */
     fun prepararPropia() {
+        if (!ajustes.hablar) return
         if (ajustes.motorVoz == "sistema") { runCatching { cargarSistema() }; return }
-        try { cargar(); if (cerrada) return cerrar(); if (ajustes.velocidadVoz == 0f) { val f = "Esta es una frase para medir mi velocidad."; repeat(2) { val t = System.nanoTime(); val a = synchronized(this) { (motor ?: return).generateWithConfigAndCallback(f, GenerationConfig(sid = ajustes.voz, numSteps = ajustes.pasosMedidos, extra = mapOf("lang" to "es"))) { 1 } }
+        try { cargar(); if (cerrada || !ajustes.hablar) return soltar(); if (ajustes.velocidadVoz == 0f) { val f = "Esta es una frase para medir mi velocidad."; repeat(2) { val t = System.nanoTime(); val a = synchronized(this) { (motor ?: return).generateWithConfigAndCallback(f, GenerationConfig(sid = ajustes.voz, numSteps = ajustes.pasosMedidos, extra = mapOf("lang" to "es"))) { 1 } }
             if (it == 1) medir((System.nanoTime() - t) / 1e9f / (a.samples.size.toFloat() / a.sampleRate), ajustes.pasosMedidos, 2) } } }
         catch (e: Throwable) { Log.w("Bark", "voz propia", e); noPuede = true; motor = null }
         if (ajustes.motorVoz == "auto") runCatching { cargarSistema() }

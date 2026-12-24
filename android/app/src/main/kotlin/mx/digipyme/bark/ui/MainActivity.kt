@@ -36,6 +36,7 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var fuente: TextView
     private lateinit var permiso: LinearLayout
     private lateinit var interruptor: TextView
+    private lateinit var sonido: TextView
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -75,6 +76,8 @@ class MainActivity : Activity(), Centro.Oyente {
         raiz.addView(Hud.fila(this).apply {
             setPadding(dp(20), dp(8), dp(12), dp(4))
             addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            sonido = Hud.boton(context, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(context, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
+            addView(sonido, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Guía") { startActivity(Intent(context, GuiaActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
             addView(Hud.boton(context, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
@@ -117,6 +120,7 @@ class MainActivity : Activity(), Centro.Oyente {
         fuente.text = Centro.fuente.let { if (it.isBlank()) "" else "Fuente: $it" }
         respuesta.text = Centro.respuesta.ifBlank { if (Centro.dijiste.isBlank() && e == Estado.ESPERA) "«Bark, pon un temporizador de diez minutos»" else "" }
         permiso.visibility = if (Centro.pregunta != null) View.VISIBLE else View.GONE
+        sonido.text = if (ajustes.hablar) "Voz: sí" else "Voz: no"; sonido.contentDescription = if (ajustes.hablar) "Contesto en voz alta. Toca para que solo escriba." else "Contesto por escrito. Toca para que hable."
         interruptor.text = if (ajustes.atento) "Siempre atento: encendido · toca para apagar" else "Siempre atento: apagado · toca para encender"
         orbe?.invalidate()
     }

@@ -26,6 +26,11 @@ class Ajustes(ctx: Context) {
     /** 0 = más estricto, 100 = responde con más facilidad. */
     var sensibilidad get() = datos.getInt("sensibilidad", 50); set(v) = datos.edit().putInt("sensibilidad", v.coerceIn(0, 100)).apply()
 
+    /** Decir las respuestas en voz alta. Apagado, solo se escriben y no se carga ninguna voz. No tiene que ver con escuchar. */
+    var hablar get() = b("hablar", true); set(v) = p("hablar", v)
+    /** Cada cuántos días puede sugerir una limpieza. 0 = nunca. */
+    var avisoLimpieza get() = datos.getInt("aviso_limpieza", 7); set(v) = datos.edit().putInt("aviso_limpieza", v).apply()
+
     /** «auto» (la mía, y la de Android si haría esperar), «bark» (siempre la mía) o «sistema» (siempre la de Android). */
     var motorVoz: String get() = datos.getString("motor_voz", "auto")!!; set(v) = datos.edit().putString("motor_voz", v).apply()
     /** Número de voz de Supertonic: 7 es la M3, la que Joshua eligió para la PC. */

@@ -86,7 +86,16 @@ object Enrutador {
     }
 
     // ------------------------------------------------------------ callarse, dormir
+    private const val LA_VOZ = "(?:(?:el |la |tu |a la |al )?(?:modo (?:de )?)?(?:voz|habla|hablado|voz alta)|(?:tus |las )?respuestas? (?:de|por|en|con) voz(?: alta)?|(?:el |la )?(?:lectura|respuesta) (?:en|por) voz(?: alta)?)"
+    private const val CONTESTA = "(?:contesta(?:me)?|responde(?:me)?|contestes|respondas|habla(?:me)?|dime(?: todo)?|dimelo(?: todo)?|quiero que (?:me )?(?:contestes|respondas))"
+    private const val DESDE = "(?: (?:ya|bark|por favor|por ahora|ahora|ahorita|otra vez|de nuevo|mas|de ahora en adelante|desde ahora|a partir de ahora|nada mas|solamente|solo))*"
+    /** «Ya no hables» es callarse una vez; esto es quedarse sin voz hasta que la pidas. */
+    private val SIN_VOZ = r("(?:(?:ya )?(?:desactiva|desactivame|desactivar|desactives|apaga|apagame|apagar|quita|quitame|quitar|quitate|deshabilita|silencia|sin|cancela) $LA_VOZ|(?:modo|activa (?:el )?modo|pon(?:te)?(?: en)?(?: el)? modo|ponte) (?:texto|solo texto|mudo|escrito|sin voz|silencioso bark)|sin voz|solo (?:texto|escribe(?:me)?|escrito|por escrito|escribelo)|(?:solo )?$CONTESTA (?:solo |nada mas |mejor )?(?:por escrito|escrito|escribiendo|en texto|por texto|con texto|sin voz|sin hablar|en silencio)|(?:ya )?no (?:me )?(?:contestes|respondas|hables|digas nada|digas todo|lo digas)(?: todo)? (?:en|con|por) voz(?: alta)?|no (?:digas|leas) (?:todo|las respuestas|lo que escribes)(?: en voz alta)?|(?:mejor )?(?:escribe(?:me)?|escribemelo)(?: (?:las|tus) respuestas)?(?: y no hables| en vez de hablar| no hables)?|no quiero (?:que (?:me )?hables|oir(?:te)?|escuchar(?:te)?|tu voz|que hables)|quedate mudo|vuelvete mudo)$DESDE")
+    private val CON_VOZ = r("(?:(?:ya )?(?:activa|activame|activar|actives|prende|prendeme|prender|enciende|encender|pon|ponme|poner|habilita|regresa|devuelve|quiero|con|vuelve a poner|vuelve a activar) (?:otra vez )?$LA_VOZ|(?:quita|desactiva|sal del?|apaga)(?: el)? modo (?:texto|solo texto|mudo|escrito)|(?:ya )?(?:puedes|vuelve a|vuelve) hablar(?:me)?|(?:ya )?habla(?:me)? (?:otra vez|de nuevo|ya)|$CONTESTA (?:en|con|por) voz(?: alta)?|$CONTESTA hablando|quiero (?:que (?:me )?hables|oir(?:te)?|escuchar(?:te)?)|(?:que )?me hables|recupera (?:la|tu) voz)$DESDE")
+
     private fun control(t: String): Orden? = when {
+        t.matches(SIN_VOZ) -> Orden.Hablar(false)
+        t.matches(CON_VOZ) -> Orden.Hablar(true)
         t.matches(r("(?:cierra|calla) (?:la|esa) boca|ya no hables|deja de hablar|guarda silencio")) -> Orden.Callar
         t.matches(r("(?:ya )?(?:callate|silencio|calla|detente|para|parale|basta|ya|alto|stop|shh+|cancela|cancelar|olvidalo|nada|dejalo)(?: ya| bark)?")) -> Orden.Callar
         r("^(?:$DORMIR|pausa la escucha|pausate)(?: ya| bark)? (?:por |durante |unos |un rato de )?(.+)$").find(t)?.let { Fechas.duracion(t) } != null -> Orden.PausarEscucha(Fechas.duracion(t)!!.first)

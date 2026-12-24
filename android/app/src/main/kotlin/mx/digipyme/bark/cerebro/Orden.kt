@@ -46,6 +46,8 @@ sealed class Orden(val delicada: Boolean = false) {
     data class Calcular(val expresion: String) : Orden()
     object Ayuda : Orden()
     object Callar : Orden()
+    /** Decir las respuestas en voz alta, o solo escribirlas. */
+    data class Hablar(val si: Boolean) : Orden()
     object Dormir : Orden()
     data class PausarEscucha(val segundos: Long) : Orden()
     /** silencio, vibrar o normal. */
@@ -80,7 +82,7 @@ sealed class Orden(val delicada: Boolean = false) {
 
     /** Ya está completa: no hace falta esperar a ver si la persona sigue hablando («…a las siete» puede seguir con «y media»). */
     val cerrada get() = when (this) {
-        is Linterna, is Sonido, is NoMolestar, CerrarRecientes, PestanasNavegador, BorrarNotificaciones, is Pantalla, is Camara, is Musica, Hora, Bateria, Espacio, Callar, Dormir, Repetir, Ayuda, ComoMeLlamo, LeerNotas, LeerPendientes, LeerRecuerdos, Sismos, is Fecha, is AbrirAjustes, is Cripto, is CuantoFalta, is UsarIA, is ComoSeUsa -> true
+        is Linterna, is Sonido, is NoMolestar, CerrarRecientes, PestanasNavegador, BorrarNotificaciones, is Pantalla, is Camara, is Musica, Hora, Bateria, Espacio, Callar, Dormir, Repetir, Ayuda, ComoMeLlamo, LeerNotas, LeerPendientes, LeerRecuerdos, Sismos, is Fecha, is AbrirAjustes, is Cripto, is CuantoFalta, is UsarIA, is Hablar, is ComoSeUsa -> true
         is AbrirApp -> nombre.length >= 3
         is Propia -> completa
         // «sube el volumen… de la alarma», «ponlo al cinco… cincuenta»: con número ya dicho sí está completa

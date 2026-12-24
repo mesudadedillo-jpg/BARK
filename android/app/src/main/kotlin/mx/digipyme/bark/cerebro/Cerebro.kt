@@ -40,7 +40,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private var pendiente: Orden? = null
 
     /** Lo que el cerebro le pide al servicio. */
-    interface Servicio { fun dormir(); fun pausar(segundos: Long) }
+    interface Servicio { fun dormir(); fun pausar(segundos: Long); fun cambiarVoz(si: Boolean) }
 
     /** [seguir]: Bark hizo una pregunta y conviene escuchar la respuesta sin que digan «Bark». */
     data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "", /** Lo que se pone antes de tu siguiente frase, si falta un dato. */ val completar: String = "")
@@ -95,6 +95,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         if (orden is Orden.PreguntarIA) return conLaExterna(completo.trim().split(Regex("\\s+")).takeLast(orden.pregunta.split(' ').size).joinToString(" "), hablar)
         // «échate un chiste» parece pedir música: lo que está escrito tal cual gana.
         if (orden != null && orden !is Orden.Saber && !((orden is Orden.PonerMusica || orden is Orden.AbrirApp) && respuestas.exacta(completo) != null)) return proponer(orden)
+        if (respuestas.exacta(completo) == null) Modulos.quiza(Arreglos.limpiar(completo))?.let { return if (it.pregunta == null) proponer(it.orden) else { porConfirmar = it.orden; Centro.preguntar(it.pregunta); Respuesta(it.pregunta, seguir = true) } }
         hecha(completo)?.let { return it }
         if (orden is Orden.Saber) {
             try { if (ajustes.datosEnVivo && vivo.hayRed()) return dato(vivo.saber(orden.tema)) } catch (e: EnVivo.SinDatos) { Log.i("Bark", "wikipedia: ${e.message}") }
@@ -259,6 +260,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Espacio -> di(acciones.espacio())
         is Orden.Calcular -> di(Calculadora.evaluar(o.expresion)?.let { "Son $it." } ?: "Esa cuenta no la puedo hacer.")
         is Orden.Ayuda -> { acciones.abrirGuia(null); di("Puedo abrir apps, poner música, alarmas, temporizadores y recordatorios, mover el volumen y la linterna, tomar notas y pendientes, hacer cuentas, y decirte el clima, el dólar, las noticias y lo que sepa Wikipedia.") }
+        is Orden.Hablar -> { val igual = ajustes.hablar == o.si; servicio.cambiarVoz(o.si); di(if (o.si) (if (igual) "Aquí sigo, hablando." else "Listo, ya te hablo otra vez.") else if (igual) "Ya estoy sin voz: te contesto por escrito." else "Listo, me quedo sin voz y te contesto por escrito. Te sigo escuchando.") }
         is Orden.Callar -> { soltarPregunta(); Respuesta("") }
         is Orden.Dormir -> { servicio.dormir(); di("Dejo de escuchar. Tócame cuando me necesites.") }
         is Orden.PausarEscucha -> { servicio.pausar(o.segundos); di("No escucho por ${duracion(o.segundos)}.") }

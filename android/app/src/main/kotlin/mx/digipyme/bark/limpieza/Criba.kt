@@ -13,6 +13,7 @@ object Criba {
         WHATSAPP("whatsapp", "Lo que llegó por WhatsApp", "Si lo borras aquí, también deja de verse en el chat."),
         DESCARGAS("descargas", "Descargas", ""),
         SOBRAS("sobras", "Instaladores y descargas a medias", "Los instaladores ya usados se pueden borrar: la app instalada no se toca."),
+        FACILES("faciles", "Lo más fácil de borrar", "Capturas de hace más de dos meses, instaladores y descargas a medias. Revisa antes de borrar."),
         PAPELERA("papelera", "Papelera", "Android borra solo lo que lleva 30 días aquí. Hasta entonces sigue ocupando espacio."),
     }
 
@@ -26,8 +27,12 @@ object Criba {
         Lista.WHATSAPP -> l.filter { "whatsapp" in it.ruta.lowercase() }.sortedByDescending { it.tamano }
         Lista.DESCARGAS -> l.filter { Regex("/downloads?/", RegexOption.IGNORE_CASE).containsMatchIn(it.ruta) }.sortedByDescending { it.tamano }
         Lista.SOBRAS -> l.filter { it.ruta.substringAfterLast('.', "").lowercase() in SOBRAS || it.mime == "application/vnd.android.package-archive" }.sortedByDescending { it.tamano }
+        Lista.FACILES -> faciles(l, System.currentTimeMillis()).sortedByDescending { it.tamano }
         else -> l.sortedByDescending { it.tamano }
     }
+
+    /** Lo que casi nadie extraña: capturas de hace más de dos meses, instaladores y descargas a medias. Solo se sugiere; se elige y se confirma igual. */
+    fun faciles(l: List<Cosa>, ahora: Long): List<Cosa> = (lista(Lista.SOBRAS, l) + lista(Lista.CAPTURAS, l).filter { ahora - it.fecha > 60 * 86_400_000L }).distinctBy { it.id }
 
     /**
      * Grupos de archivos con exactamente el mismo contenido, los que más espacio devuelven primero. El primero de cada grupo es el que conviene conservar.

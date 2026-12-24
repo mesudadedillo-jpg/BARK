@@ -22,8 +22,13 @@ object Modulos {
     )
 
     fun entender(t: String): Orden? = TODOS.firstNotNullOfOrNull { it.entender(t) }
+    /** Nadie la reconoció tal cual: ¿trae palabras que apunten a una herramienta? */
+    fun quiza(t: String): Quiza? = TODOS.firstNotNullOfOrNull { it.quiza(t) }
     fun de(o: Orden.Propia): Modulo = TODOS.first { it.nombre == o.modulo }
 }
+
+/** Una corazonada. [pregunta] null = está claro y se hace; si no, primero se pregunta. */
+class Quiza(val orden: Orden, val pregunta: String? = null)
 
 interface Modulo {
     /** Corto y sin espacios. Va en cada [Orden.Propia] que devuelve. */
@@ -35,6 +40,9 @@ interface Modulo {
      * no «contiene»). null = no es mío. [Orden.Preguntar] = es mío pero falta un dato.
      */
     fun entender(t: String): Orden?
+
+    /** Lo que se dijo con otras palabras, o con una sola palabra suelta. Se pregunta al final, cuando nadie más entendió la frase. */
+    fun quiza(t: String): Quiza? = null
 
     /** Una frase de ejemplo por función, tal como se dice. Las aprende la IA y sirven para «¿quisiste decir…?». Los datos van en MAYÚSCULAS. */
     val ejemplos: List<String>

@@ -37,6 +37,7 @@ import mx.digipyme.bark.cerebro.ModeloLocal
 import mx.digipyme.bark.datos.Memoria
 import mx.digipyme.bark.texto.Texto
 import mx.digipyme.bark.ui.MainActivity
+import mx.digipyme.bark.limpieza.AvisoLimpieza
 import mx.digipyme.bark.voz.Voz
 import java.util.concurrent.Executors
 
@@ -63,7 +64,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     override val hablando get() = voz.hablando
     override val ignorarNombre get() = voz.diceSuNombre
 
-    private val condiciones = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { evaluar(); if (i.action == Intent.ACTION_POWER_CONNECTED) cola.execute { runCatching { Avisos.pocoEspacio(c) } } } }
+    private val condiciones = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { evaluar(); if (i.action == Intent.ACTION_POWER_CONNECTED) cola.execute { runCatching { AvisoLimpieza.revisar(c) } } } }
     private val finPausa = Runnable { evaluar() }
 
     override fun onBind(i: Intent?): IBinder? = null
@@ -79,7 +80,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         registerReceiver(condiciones, f)
         oidoAndroid = OidoAndroid(this)
         Centro.fijar(Estado.CARGANDO)
-        cola.execute { runCatching { voz.calentar(); cerebro.calentar(); Avisos.pocoEspacio(this) } } // escribir ya funciona, aunque el dictado siga cargando
+        cola.execute { runCatching { voz.calentar(); cerebro.calentar(); AvisoLimpieza.programar(this); AvisoLimpieza.revisar(this) } } // escribir ya funciona, aunque el dictado siga cargando
         oidos.execute { cargarOido() }
     }
 
@@ -257,7 +258,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
             var seguir = false
             val alTerminar = { completa: Boolean -> if (mio == turno) { if (completa && seguir) seguirEscuchando() else volverAEsperar() } }
             val r = cerebro.atender(texto) { frase ->
-                if (mio != turno) return@atender
+                if (mio != turno || !ajustes.hablar) return@atender
                 val l = locucion ?: voz.abrir(alTerminar).also { locucion = it; Centro.fijar(Estado.HABLANDO) }
                 Tiempos.respondio(); l.agregar(frase)
             }
@@ -268,6 +269,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
             when {
                 l != null -> l.cerrar()
                 r.texto.isBlank() -> volverAEsperar()
+                !ajustes.hablar -> { mostrar(r.texto); if (seguir) seguirEscuchando() else volverAEsperar() }
                 else -> { Centro.fijar(Estado.HABLANDO); voz.decir(r.voz, alTerminar) }
             }
         } finally { if (despierto.isHeld) despierto.release() }
@@ -289,7 +291,17 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         }
     }
 
-    fun anunciar(t: String) { if (Centro.estado != Estado.ESCUCHANDO) principal.post { val mio = ++turno; Centro.responde(t); Centro.fijar(Estado.HABLANDO); voz.decir(t) { if (mio == turno) volverAEsperar() } } }
+    /** Sin voz: la respuesta se lee en la pantalla de Bark y, si no está a la vista, en una notificación. */
+    private fun mostrar(t: String) { if (!MainActivity.visible) Avisos.respuesta(this, t) }
+
+    /** Hablar o solo escribir. Apagarlo suelta los modelos de voz; el micrófono no cambia. */
+    override fun cambiarVoz(si: Boolean) { ajustes.hablar = si; if (si) oidos.execute { runCatching { voz.calentar(); voz.prepararPropia() } } else voz.soltar() }
+
+    val platicaCargada get() = modelo.despierto
+    /** Suelta el modelo de plática si está cargado. Vuelve solo cuando haga falta. */
+    fun soltarPlatica(): Boolean = modelo.despierto.also { if (it) modelo.cerrar() }
+
+    fun anunciar(t: String) { if (!ajustes.hablar) { Centro.responde(t); mostrar(t) } else if (Centro.estado != Estado.ESCUCHANDO) principal.post { val mio = ++turno; Centro.responde(t); Centro.fijar(Estado.HABLANDO); voz.decir(t) { if (mio == turno) volverAEsperar() } } }
 
     override fun dormir() { ajustes.atento = false; principal.postDelayed({ apagarSiCallado() }, 1500) }
     private fun apagarSiCallado() { if (voz.hablando) principal.postDelayed({ apagarSiCallado() }, 500) else apagar() }

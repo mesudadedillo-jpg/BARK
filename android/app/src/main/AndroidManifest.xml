@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Escuchar: el único permiso que Bark pide con el micrófono -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -34,6 +34,9 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Solo abre la ventana de Android que pregunta si desinstalar -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Opcional: saber qué apps no abres y cuánto pesan. Se activa a mano en los ajustes de Android -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <!-- Conectores del teléfono: opcionales, se piden en su pantalla -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -228,6 +231,11 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name="mx.digipyme.bark.limpieza.AvisoLimpieza"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name="mx.digipyme.bark.limpieza.AvisoLimpieza$Apagar" android:exported="false" />
         <receiver android:name="mx.digipyme.bark.servicio.ReceptorAviso" android:exported="false" />
         <receiver android:name="mx.digipyme.bark.servicio.ReceptorArranque" android:exported="false">
             <intent-filter>

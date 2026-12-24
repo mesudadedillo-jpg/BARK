@@ -28,7 +28,9 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.limpieza.Almacen.Companion.peso
+import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.limpieza.Criba.Lista
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.agregar
@@ -62,13 +64,13 @@ class LimpiarActivity : Activity() {
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("ver", viendo) }
     override fun onStart() { super.onStart(); Pantallas.entra() }
     override fun onStop() { super.onStop(); Pantallas.sale() }
-    override fun onRestart() { super.onRestart(); if (pidiendo) { pidiendo = false; todo = null; ir(viendo) } else if (viendo == "apps") ir(viendo) } // volvió de dar un permiso o de desinstalar
+    override fun onRestart() { super.onRestart(); if (pidiendo) { pidiendo = false; todo = null; ir(viendo) } else if (viendo == "apps" || viendo == "sin_usar" || viendo == "inicio") ir(viendo) } // volvió de dar un permiso o de desinstalar
     override fun onDestroy() { vuelta++; fotos.shutdownNow(); super.onDestroy() }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (viendo == "inicio" || intent.getStringExtra("ver") == viendo) @Suppress("DEPRECATION") super.onBackPressed() else ir("inicio") }
 
     private fun ir(a: String) {
         viendo = a; vuelta++; elegidas.clear(); grupos = emptyList(); lista = null
-        when { a == "apps" -> apps(); a == "cache" -> { cache(); viendo = "inicio"; inicio() }; else -> OrdenesLimpieza.lista(a)?.let { orden = it; elegir(it) } ?: inicio() }
+        when { a == "apps" -> apps(); a == "sin_usar" -> sinUsar(); a == "optimizar" -> { viendo = "inicio"; intent.putExtra("ver", "inicio"); inicio(true) }; a == "cache" -> { cache(); viendo = "inicio"; inicio() }; else -> OrdenesLimpieza.lista(a)?.let { orden = it; elegir(it) } ?: inicio() }
     }
 
     private fun marco(titulo: String, atras: Boolean, dentro: LinearLayout.() -> Unit) {
@@ -85,32 +87,125 @@ class LimpiarActivity : Activity() {
     }
 
     // ------------------------------------------------------------ inicio
-    private fun inicio() = marco("Limpiar", false) {
+    /** Arriba, cómo está el teléfono en una frase y un botón. Luego, qué lo frena, qué se puede borrar y qué lo haría sentirse más rápido. */
+    private fun inicio(optimizar: Boolean = false) = marco("Limpiar y acelerar", false) {
         val c = Hud.columna(context).apply { setPadding(dp(16), dp(4), dp(16), dp(32)) }
         addView(ScrollView(context).apply { addView(c) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        val e = almacen.espacio()
-        c.addView(Hud.panel(context, "Espacio").apply {
-            agregar(Hud.texto(context, "${peso(e.libre)} libres de ${peso(e.total)}", 22f, if (e.lleno) Hud.AMBAR else Hud.TEXTO))
-            agregar(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = e.porciento; progressTintList = android.content.res.ColorStateList.valueOf(if (e.lleno) Hud.AMBAR else Hud.LINEA) }, 6)
-            if (e.lleno) agregar(Hud.texto(context, "Está casi lleno. Así Android se vuelve lento, no actualiza y puede no dejarte tomar fotos. Libera por lo menos 5 GB.", 14f, Hud.AMBAR))
-        })
+        val e = almacen.espacio(); val mia = vuelta; val d = Diagnostico(this@LimpiarActivity)
+
+        val como = Hud.panel(context, "Cómo está tu teléfono"); c.addView(como)
+        val frase = Hud.texto(context, "Revisando…", 22f); como.agregar(frase)
+        val hecho = Hud.texto(context, intent.getStringExtra("hecho").orEmpty(), 15f, Hud.VERDE).apply { visibility = if (text.isBlank()) View.GONE else View.VISIBLE }; como.agregar(hecho, 6)
+        como.addView(medidor("Espacio", "${peso(e.libre)} libres de ${peso(e.total)}", e.porciento, e.lleno))
+        val resto = Hud.columna(context); como.addView(resto)
+        val boton = Hud.boton(context, "Optimizar", Hud.VERDE) {}; como.agregar(boton, 14)
+        val nota = Hud.texto(context, "", 13f, Hud.SUAVE); como.agregar(nota, 6)
+        val frenos = Hud.panel(context, "Qué lo frena").apply { visibility = View.GONE }; c.addView(frenos)
+
         if (!almacen.veMedios) c.addView(Hud.panel(context, "Permiso").apply {
             agregar(Hud.texto(context, "Para enseñarte qué ocupa espacio necesito ver tus fotos, videos y audios. Se quedan en el teléfono: no los subo ni los mando a ningún lado.", 14f, Hud.SUAVE))
             agregar(Hud.boton(context, "Dar permiso", Hud.VERDE) { pidiendo = false; requestPermissions(almacen.permisosDeMedios(), 1) }, 10, WRAP_CONTENT)
         })
-        val p = Hud.panel(context, "Qué quieres limpiar"); c.addView(p)
-        val botones = Lista.entries.filter { it != Lista.PAPELERA || almacen.hayPapelera }.associateWith { l -> Hud.boton(context, l.titulo) { ir(l.id) }.also { p.agregar(it, 10) } }
-        if (almacen.veMedios) conTodo { t -> for ((l, b) in botones) if (l != Lista.REPETIDOS && l != Lista.PAPELERA) Criba.lista(l, t).let { x -> b.text = if (x.isEmpty()) "${l.titulo} · nada" else "${l.titulo} · ${x.size} · ${peso(x.sumOf { it.tamano })}" } }
-        if (!almacen.veTodo && Build.VERSION.SDK_INT >= 30) c.addView(Hud.panel(context, "Ver también documentos").apply {
-            agregar(Hud.texto(context, "Es opcional. Android lo llama «Acceso a todos los archivos» y es un permiso amplio: con él puedo ver documentos, descargas e instaladores, y mover a la papelera sin una segunda ventana. Sin él, solo fotos, videos y audios. No lo uso para nada más y lo quitas ahí mismo.", 14f, Hud.SUAVE))
-            agregar(Hud.boton(context, "Abrir el permiso") { pidiendo = true; abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }, 10, WRAP_CONTENT)
+        val p = Hud.panel(context, "Qué puedes borrar"); c.addView(p)
+        val listas = Hud.columna(context); p.addView(listas)
+        fun poner(t: List<Cosa>?) {
+            listas.removeAllViews()
+            val l = Lista.entries.filter { it != Lista.PAPELERA || almacen.hayPapelera }.map { x -> x to if (t == null || x == Lista.REPETIDOS || x == Lista.PAPELERA) null else Criba.lista(x, t).let { y -> y.size to y.sumOf { it.tamano } } }
+            val orden = listOf(Lista.FACILES, Lista.REPETIDOS, Lista.PESADOS)
+            for ((x, n) in l.sortedWith(compareBy({ orden.indexOf(it.first).let { i -> if (i < 0) 9 else i } }, { if (it.first == Lista.PAPELERA) 1 else 0 }, { -(it.second?.second ?: 0) }))) if (n == null || n.first > 0)
+                listas.agregar(renglon(x.titulo, when { n != null -> "${peso(n.second)} · ${n.first} ${if (n.first == 1) "archivo" else "archivos"}"; x == Lista.REPETIDOS -> "Copias idénticas; siempre se queda una"; x == Lista.PAPELERA -> "Lo borrado se guarda aquí 30 días"; else -> "" }) { ir(x.id) }, 8)
+        }
+        poner(null); if (almacen.veMedios) conTodo { poner(it) }
+        if (!almacen.veTodo && Build.VERSION.SDK_INT >= 30) p.addView(Hud.columna(context).apply {
+            agregar(Hud.texto(context, "Para ver también documentos, descargas e instaladores hace falta «Acceso a todos los archivos». Es opcional y es un permiso amplio: lo uso solo para esto y lo quitas ahí mismo. Sin él, solo fotos, videos y audios.", 13f, Hud.SUAVE), 14)
+            agregar(Hud.boton(context, "Abrir el permiso") { pidiendo = true; abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }, 8, WRAP_CONTENT)
         })
+        val rapido = Hud.panel(context, "Para que se sienta más rápido").apply { visibility = View.GONE }; c.addView(rapido)
         c.addView(Hud.panel(context, "Apps").apply {
-            agregar(Hud.texto(context, "Android no deja que una app cierre a otras ni vea sus procesos, y cerrarlas a cada rato no acelera el teléfono: se vuelven a abrir. Lo que sí ayuda es tener espacio libre y quitar lo que no usas.", 14f, Hud.SUAVE))
-            agregar(Hud.boton(context, "Revisar mis apps") { ir("apps") }, 10)
-            if (almacen.veTodo && Build.VERSION.SDK_INT >= 30) agregar(Hud.boton(context, "Borrar la caché de las apps") { cache() }, 10)
-            agregar(Hud.boton(context, "Cuánto ocupa cada app") { abrir(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)) }, 10)
+            agregar(renglon("Revisar mis apps", "Las que tienen permisos fuertes o llegaron por fuera de una tienda") { ir("apps") }, 8)
+            agregar(renglon("Apps que no uso", if (d.veUso) "Las que no abres hace más de un mes" else "Necesita un permiso opcional; te lo explico ahí") { ir("sin_usar") }, 8)
+            agregar(renglon("Cuánto ocupa cada app", "Lo abre Android") { abrir(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)) }, 8)
+            if (almacen.veTodo && Build.VERSION.SDK_INT >= 30) agregar(renglon("Borrar la caché de las apps", "Android te pide confirmarlo") { cache() }, 8)
         })
+        c.addView(Hud.panel(context, "Avisarme").apply {
+            val a = Ajustes(context); val b = Hud.boton(context, "") {}
+            fun pinta() { b.text = AvisoLimpieza.CADA.firstOrNull { it.second == a.avisoLimpieza }?.first ?: "Cada ${a.avisoLimpieza} días" }; pinta()
+            agregar(Hud.texto(context, "Reviso el teléfono y te dejo una notificación solo si encuentro algo que valga la pena.", 14f, Hud.SUAVE))
+            b.setOnClickListener { AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("¿Cada cuánto te aviso?").setItems(AvisoLimpieza.CADA.map { it.first }.toTypedArray()) { _, i -> a.avisoLimpieza = AvisoLimpieza.CADA[i].second; AvisoLimpieza.programar(context); pinta() }.show() }
+            agregar(b, 10, WRAP_CONTENT)
+        })
+
+        fun mostrar(m: Medidas) {
+            val l = Diagnostico.revisar(m); val f = Diagnostico.frenos(l)
+            frase.text = when (f.size) { 0 -> "Va bien. No encontré nada que lo frene."; 1 -> "Encontré una cosa que lo frena."; else -> "Encontré ${f.size} cosas que lo frenan." }; frase.setTextColor(if (f.isEmpty()) Hud.VERDE else Hud.AMBAR)
+            resto.removeAllViews()
+            resto.addView(medidor("Memoria", "${peso(m.ramLibre)} libres de ${peso(m.ramTotal)}", ((m.ramTotal - m.ramLibre) * 100 / m.ramTotal.coerceAtLeast(1)).toInt(), m.ramApretada))
+            resto.addView(medidor("Temperatura", "${"%.0f".format(m.grados)} °C", (m.grados * 2).toInt(), m.termico >= 2 || m.grados >= 42f))
+            val puedo = buildList { if (m.platica) add("suelto mi modelo de plática (${peso(m.bark)})"); if (m.ramApretada) add("cierro tus apps abiertas") }
+            nota.text = if (puedo.isEmpty()) "Ahora no hay nada que yo pueda arreglar solo." + (if (l.isNotEmpty()) " Abajo está lo que puedes cambiar tú." else "") else "No borro nada: ${puedo.joinToString(" y ")}."
+            boton.visibility = if (puedo.isEmpty()) View.GONE else View.VISIBLE
+            for ((panel, x) in listOf(frenos to f, rapido to l.filter { it.que.consejo })) {
+                while (panel.childCount > 1) panel.removeViewAt(1); panel.visibility = if (x.isEmpty()) View.GONE else View.VISIBLE
+                for (h in x) {
+                    panel.agregar(Hud.texto(context, h.que.titulo, 17f, if (h.que.consejo) Hud.TEXTO else Hud.AMBAR), 14); panel.agregar(Hud.texto(context, h.detalle + if (h.que == Freno.REINICIO && BarkBotones.actual == null) " Deja apretado el botón de encendido." else "", 14f, Hud.SUAVE), 4)
+                    h.que.boton?.takeIf { h.que != Freno.REINICIO || BarkBotones.actual != null }?.let { t -> panel.agregar(Hud.boton(context, t, if (h.que.solo) Hud.VERDE else Hud.LINEA) { arreglar(h.que) }, 8, WRAP_CONTENT) }
+                }
+            }
+        }
+        boton.setOnClickListener { optimizar() }
+        thread { val m = runCatching { d.medir() }.getOrNull(); runOnUiThread { if (mia == vuelta && !isDestroyed && m != null) { mostrar(m); if (optimizar) { if (boton.visibility == View.VISIBLE) optimizar() else { hecho.text = "Ya está: no había nada que yo pudiera arreglar solo."; hecho.visibility = View.VISIBLE } } } } }
+    }
+
+    private fun medidor(que: String, valor: String, lleno: Int, mal: Boolean) = Hud.columna(this).apply {
+        setPadding(0, dp(10), 0, 0); val color = if (mal) Hud.AMBAR else Hud.LINEA
+        addView(Hud.fila(context).apply { addView(Hud.texto(context, que, 14f, Hud.SUAVE), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.texto(context, valor, 14f, if (mal) Hud.AMBAR else Hud.TEXTO)) })
+        agregar(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = lleno.coerceIn(0, 100); progressTintList = android.content.res.ColorStateList.valueOf(color); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, 2)
+    }
+
+    /** Un renglón grande que se toca completo. */
+    private fun renglon(titulo: String, nota: String, f: () -> Unit) = Hud.fila(this).apply {
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Hud.LINEA_SUAVE), Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f), false), null); setPadding(dp(14), dp(10), dp(12), dp(10)); minimumHeight = dp(56); isClickable = true; isFocusable = true
+        addView(Hud.columna(context).apply { addView(Hud.texto(context, titulo, 16f)); if (nota.isNotBlank()) addView(Hud.texto(context, nota, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.texto(context, "›", 22f, Hud.LINEA)); setOnClickListener { f() }
+    }
+
+    private fun arreglar(q: Freno) { when (q) {
+        Freno.ESPACIO -> ir(if (almacen.veMedios) "pesados" else "inicio")
+        Freno.MEMORIA, Freno.BARK -> optimizar(q == Freno.MEMORIA)
+        Freno.AHORRO -> abrir(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
+        Freno.REINICIO -> BarkBotones.actual?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+        Freno.LECTORES -> abrir(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        Freno.ANIMACIONES -> if (Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1) abrir(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) else abrir(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        Freno.ARRANQUE -> abrir(Intent().setComponent(android.content.ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")), Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+        Freno.SIN_USAR -> ir("sin_usar")
+        Freno.CACHE -> cache()
+        Freno.FONDO -> abrir(Intent(Intent.ACTION_SET_WALLPAPER))
+        Freno.CALOR -> Unit
+    } }
+
+    /** Cerrar las apps recientes también quita esta pantalla: al terminar se vuelve a abrir con lo que cambió. */
+    private fun optimizar(cerrar: Boolean = true) {
+        val ctx = applicationContext; aviso("Optimizando…")
+        thread { val r = Diagnostico(ctx).optimizar(cerrar)
+            val i = Intent(ctx, LimpiarActivity::class.java).putExtra("ver", "inicio").putExtra("hecho", r.texto).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { ctx.startActivity(i) }; mx.digipyme.bark.servicio.ServicioBark.actual?.anunciar(r.texto) }
+    }
+
+    // ------------------------------------------------------------ apps que no usa
+    private fun sinUsar() = marco("Apps que no uso", intent.getStringExtra("ver") != "sin_usar") {
+        val c = Hud.columna(context).apply { setPadding(dp(16), dp(4), dp(16), dp(32)) }
+        addView(ScrollView(context).apply { addView(c) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); val d = Diagnostico(this@LimpiarActivity)
+        if (!d.veUso) {
+            c.agregar(Hud.texto(context, "Para saber cuáles no abres, Android pide un permiso que se llama «Acceso al uso». Deja ver qué apps abres y cuándo, y cuánto pesa cada una. Es opcional, no sale del teléfono y lo quitas ahí mismo.", 15f, Hud.SUAVE), 0)
+            c.agregar(Hud.boton(context, "Abrir el permiso", Hud.VERDE) { pidiendo = true; abrir(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:$packageName")), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }, 12, WRAP_CONTENT); return@marco
+        }
+        val espera = Hud.texto(context, "Revisando…", 15f); c.agregar(espera, 0); val mia = vuelta
+        thread { val l = d.sinUsar(); runOnUiThread { if (mia == vuelta && !isDestroyed) {
+            espera.text = if (l.isEmpty()) "No encontré apps que lleves más de un mes sin abrir." else "Sin abrir hace más de un mes, las más pesadas primero. Android te pregunta antes de quitar cada una, y se borra lo que tengas guardado en ella."
+            for (a in l) c.addView(Hud.panel(context, a.nombre).apply {
+                agregar(Hud.texto(context, "${a.dias} días sin abrir" + if (a.peso > 0) " · ${peso(a.peso)}" else "", 14f, Hud.SUAVE), 6)
+                agregar(Hud.boton(context, "Desinstalar", Hud.ROSA) { abrir(Intent(Intent.ACTION_DELETE, Uri.parse("package:${a.paquete}"))) }, 10, WRAP_CONTENT)
+            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(14) })
+        } } }
     }
 
     private fun cache() { if (almacen.veTodo && Build.VERSION.SDK_INT >= 30) runCatching { @Suppress("DEPRECATION") startActivityForResult(Intent(StorageManager.ACTION_CLEAR_APP_CACHE), 3) }.onFailure { abrir(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) } else abrir(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }

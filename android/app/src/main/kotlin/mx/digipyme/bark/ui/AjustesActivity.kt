@@ -285,6 +285,10 @@ class AjustesActivity : Activity() {
     // ------------------------------------------------------------ voz
     private fun voz() = Hud.panel(this, "Voz").apply {
         val propia = a.motorVoz != "sistema"
+        agregar(interruptor("Decir las respuestas en voz alta", "Apagado, te contesto solo por escrito y no cargo ninguna voz. Te sigo escuchando igual.", a.hablar) { si -> ServicioBark.actual?.cambiarVoz(si) ?: run { a.hablar = si }; reloj.postDelayed({ armar() }, 1500) }, 4)
+        val uso = Hud.texto(context, "", 13f, Hud.SUAVE); agregar(uso, 4)
+        Thread { val m = runCatching { mx.digipyme.bark.limpieza.Diagnostico(applicationContext).mio() }.getOrDefault(0L); runOnUiThread { uso.text = if (m > 0) "Ahora mismo ocupo ${mx.digipyme.bark.limpieza.Almacen.peso(m)} de memoria en total." else "" } }.start()
+        if (!a.hablar) return@apply
         agregar(Hud.texto(context, if (propia) "Uso mi voz: ${Voz.VOCES[a.voz.coerceIn(0, 9)]}." + (if (a.voz == Ajustes.VOZ_GRABADA) " Con esta tengo las respuestas ya grabadas, así que contesto al instante." else " Las respuestas grabadas son de la voz 8; con esta tardo más porque genero cada frase.") else "Uso la voz de Android. Es más ligera; cuál suena depende de tu teléfono.", 14f, Hud.SUAVE))
         agregar(Hud.fila(context).apply {
             addView(Hud.boton(context, "Elegir voz") {
@@ -311,7 +315,7 @@ class AjustesActivity : Activity() {
     private fun herramientas() = Hud.panel(this, "Herramientas").apply {
         agregar(Hud.boton(context, "Mi música y mi reproductor") { startActivity(Intent(context, mx.digipyme.bark.musica.MusicaActivity::class.java)) }, 10)
         agregar(Hud.boton(context, "Conectores: calendario, contactos y servicios") { startActivity(Intent(context, mx.digipyme.bark.conectores.ConectoresActivity::class.java)) }, 10)
-        agregar(Hud.boton(context, "Limpiar el teléfono") { startActivity(Intent(context, mx.digipyme.bark.limpieza.LimpiarActivity::class.java)) }, 10)
+        agregar(Hud.boton(context, "Limpiar y acelerar el teléfono") { startActivity(Intent(context, mx.digipyme.bark.limpieza.LimpiarActivity::class.java)) }, 10)
         agregar(Hud.boton(context, "Sacar el audio de un video") { startActivity(Intent(context, mx.digipyme.bark.musica.AudioActivity::class.java)) }, 10)
     }
 

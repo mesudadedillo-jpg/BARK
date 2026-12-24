@@ -23,6 +23,8 @@ object Avisos {
     private const val CANAL_TOQUES = "toques"
     const val ID_ESCUCHA = 1
     private const val ID_TOQUE = 2
+    private const val ID_RESPUESTA = 5
+    private const val CANAL_RESPUESTAS = "respuestas"
 
     fun canales(ctx: Context) {
         val nm = ctx.sistema<NotificationManager>()
@@ -31,6 +33,7 @@ object Avisos {
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
             enableVibration(true); vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 800)
         })
+        nm.createNotificationChannel(NotificationChannel(CANAL_RESPUESTAS, "Respuestas escritas", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false) })
         nm.createNotificationChannel(NotificationChannel(CANAL_TOQUES, "Toca para abrir", NotificationManager.IMPORTANCE_HIGH))
     }
 
@@ -72,14 +75,11 @@ object Avisos {
             .setContentTitle("Toca para abrir").setContentText(que).setContentIntent(abrir).setAutoCancel(true).setTimeoutAfter(120_000).setColor(0xFF18C8DC.toInt()).build())
     }
 
-    /** Aviso tranquilo de poco espacio: como mucho uno cada tres días. */
-    fun pocoEspacio(ctx: Context) {
-        val a = mx.digipyme.bark.Ajustes(ctx); val e = mx.digipyme.bark.limpieza.Almacen(ctx).espacio(); val ahora = System.currentTimeMillis()
-        if (!e.lleno || ahora - a.datos.getLong("aviso_espacio", 0) < 3 * 24 * 3600_000L) return
-        a.datos.edit().putLong("aviso_espacio", ahora).apply(); canales(ctx)
-        val abrir = PendingIntent.getActivity(ctx, 10, Intent(ctx, mx.digipyme.bark.limpieza.LimpiarActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        ctx.sistema<NotificationManager>().notify(4, Notification.Builder(ctx, CANAL_TOQUES).setSmallIcon(R.drawable.ic_bark).setContentTitle("Tu teléfono se está quedando sin espacio")
-            .setContentText("Quedan ${mx.digipyme.bark.limpieza.Almacen.peso(e.libre)}. Toca para ver qué puedes borrar.").setContentIntent(abrir).setAutoCancel(true).setColor(0xFF18C8DC.toInt()).build())
+    /** Lo que contestó Bark cuando no habla y su pantalla no está a la vista. Con el teléfono bloqueado no enseña el texto. */
+    fun respuesta(ctx: Context, t: String) {
+        canales(ctx); val abrir = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        ctx.sistema<NotificationManager>().notify(ID_RESPUESTA, Notification.Builder(ctx, CANAL_RESPUESTAS).setSmallIcon(R.drawable.ic_bark).setContentTitle("Bark").setContentText(t).setStyle(Notification.BigTextStyle().bigText(t))
+            .setContentIntent(abrir).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setTimeoutAfter(120_000).setColor(0xFF18C8DC.toInt()).build())
     }
 
     fun ofrecerVolver(ctx: Context) {
@@ -102,6 +102,7 @@ class ReceptorArranque : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Memoria(ctx).use { Avisos.restaurar(ctx, it) }
+        runCatching { mx.digipyme.bark.limpieza.AvisoLimpieza.programar(ctx) }
         if (mx.digipyme.bark.Ajustes(ctx).atento && !BarkInteraccion.esAsistente(ctx)) Avisos.ofrecerVolver(ctx)
     }
 }
