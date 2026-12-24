@@ -1,5 +1,6 @@
 package mx.digipyme.bark
 
+import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -11,6 +12,7 @@ import mx.digipyme.bark.acciones.Acciones
 import mx.digipyme.bark.audio.Escucha
 import mx.digipyme.bark.audio.Modelos
 import mx.digipyme.bark.audio.Oido
+import mx.digipyme.bark.cerebro.Catalogo
 import mx.digipyme.bark.datos.Memoria
 import mx.digipyme.bark.servicio.ServicioBark
 import mx.digipyme.bark.ui.AjustesActivity
@@ -19,6 +21,7 @@ import mx.digipyme.bark.voz.Voz
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,5 +103,19 @@ class PruebaCompleta {
         assertEquals(Estado.APAGADO, Centro.estado)
         Escucha.prueba = null
         assertNotNull(ins)
+    }
+
+    /** Baja de verdad el modelo más chico y comprueba su huella. Solo si se pide: am instrument -e bajar si */
+    @Test fun e_bajarModelo() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("bajar") == "si")
+        val m = Catalogo.porClave("qwen3.5-0.8b")!!; val id = Catalogo.descargar(ctx, m, soloWifi = false)
+        val t = SystemClock.uptimeMillis(); var a = Catalogo.avance(ctx, id)!!
+        while (a.estado != DownloadManager.STATUS_SUCCESSFUL) {
+            assertTrue("falló: ${a.motivo}", a.estado != DownloadManager.STATUS_FAILED); assertTrue("tardó: $a", SystemClock.uptimeMillis() - t < 400_000)
+            SystemClock.sleep(1000); a = Catalogo.avance(ctx, id)!!
+        }
+        assertTrue(Catalogo.verificar(ctx, m)); assertTrue(Catalogo.descargado(ctx, m))
+        Log.i("BarkPrueba", "modelo bajado y comprobado en ${(SystemClock.uptimeMillis() - t) / 1000} s")
+        Catalogo.borrar(ctx, m); assertTrue(!Catalogo.descargado(ctx, m))
     }
 }

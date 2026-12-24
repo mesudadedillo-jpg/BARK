@@ -57,7 +57,7 @@ object Catalogo {
     }
 
     /** Comprueba que el archivo sea exactamente el publicado antes de usarlo. */
-    fun verificar(ctx: Context, m: Modelo): Boolean {
+    @Synchronized fun verificar(ctx: Context, m: Modelo): Boolean {
         val parte = File(carpeta(ctx), m.archivo + ".parte")
         if (!parte.isFile) return descargado(ctx, m)
         val h = MessageDigest.getInstance("SHA-256"); val b = ByteArray(1 shl 20)
