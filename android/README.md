@@ -56,6 +56,7 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Revisar apps | «revisa si tengo virus»: señala apps con permisos fuertes o de fuera de una tienda, con el motivo. No es un antivirus |
 | Varias a la vez | «prende la linterna y sube el volumen» |
 | Enseñarle | «cuando diga modo cine, baja el volumen y silencia el teléfono»; repite lo que entendió antes de guardarlo |
+| Documentos | «elimina la página 3 del pdf contrato», «hazme una presentación sobre volcanes», «escanea un documento», «revisa la ortografía»: ver [Documentos](#documentos) |
 | Guías | «¿cómo uso…?» y el botón Guía: pasos, ejemplos y un botón para probar |
 
 🔒 Pide permiso, por voz o en pantalla: llamadas, mensajes, y borrar notas o recuerdos. Lo demás lo hace sin preguntar. Con el teléfono bloqueado no lee ni toca lo privado.
@@ -146,6 +147,29 @@ Solo lo marcado con 🌐, y solo cuando se pide: el texto de la pregunta (una ci
 | Artículos | [Wikipedia](https://es.wikipedia.org/) | CC BY-SA, con crédito |
 
 Si Bark llega a venderse, clima, noticias y cripto necesitarían un plan de pago u otra fuente.
+
+## Documentos
+
+El botón **Documentos**, «Abrir con» de cualquier app o una orden («cambia la página 6 a la posición 5 del pdf contrato») abren el editor. Todo pasa en el teléfono; el motor es propio (`app/src/main/assets/documentos/js/`) y corre en un WebView sin red.
+
+| Archivo | Qué deja hacer | Qué no |
+|---|---|---|
+| Word (.docx, .docm, .dotx) | texto, letra, tamaño, color, estilos, listas, tablas, imágenes (mover, recortar, girar, tamaño), portada, ver impreso, PDF | las macros se conservan y nunca se ejecutan; objetos raros se ven como recuadro y se conservan |
+| PowerPoint (.pptx, .ppsx, .pptm) | textos, imágenes y figuras, orden de diapositivas, presentar, PDF | no reproduce animaciones ni video, pero los conserva |
+| Excel (.xlsx, .xlsm, .csv, .tsv) | celdas, fórmulas comunes, formato, filas y columnas, hojas, impresión | gráficas y tablas dinámicas se conservan sin editarse |
+| PDF | páginas (mover, borrar, girar, duplicar, extraer, dividir, unir), corregir renglones, escribir encima, imágenes, firma con el dedo, formularios, marca de agua, contraseña, comprimir, buscable, pasar a Word | no reacomoda párrafos completos ni mueve las imágenes que ya venían; pasar a Word saca solo el texto |
+| Texto (.txt, .md, .json, código…) | todo, respetando su codificación | |
+| Viejos y libres (.doc, .xls, .ppt, .rtf, .odt, .ods, .odp) | se pasan a una copia moderna y se editan ahí | parte del diseño puede cambiar; se avisa al abrir |
+| Fotos | se vuelven PDF derecho, con copiar texto | |
+
+- **Guardar:** hace una copia en Documentos › Bark. Cambiar el original pide permiso y antes guarda cómo estaba: hasta 30 versiones por 30 días en «Versiones anteriores».
+- **Lo que no cambias no se toca:** las partes del archivo que no editaste se copian byte por byte.
+- **Sin IA y sin internet:** abrir, editar, órdenes de páginas, ortografía (español de México e inglés), portadas, plantillas, escanear, leer en voz alta, imprimir.
+- **Con tu IA** (la de Ajustes › IA externa) 🌐: escribir documentos sobre un tema, buscar errores, resumir, preguntar y modo estudio. Antes de mandar el contenido se pregunta cada vez.
+- **Con Wikipedia** 🌐: arma un documento o presentación sobre un tema, con su fuente.
+- **Portadas:** son un Word de una hoja donde lo que cambia va entre llaves, `{Materia}`. Se guardan con nombre y etiquetas, y se ponen en un Word o un PDF.
+
+El texto de un documento es información, no órdenes. Pruebas: `bash herramientas/probar_documentos.sh` con un emulador o teléfono conectado. Licencias en `app/src/main/assets/documentos/LICENCIAS.txt`.
 
 ## Modelos
 

@@ -99,7 +99,7 @@ class PruebaDocumentos : ConBark() {
 
     @Test fun e_excel() {
         paso("excel abre") { abrir("base.xlsx"); foto("70_excel") }
-        paso("excel órdenes") { Log.i("BarkPrueba", js("await app.pideme('pon 250 en B3');await esp(200);const t1=q('#tostada').textContent;await app.pideme('qué hay en B3');await esp(200);const t2=q('#tostada').textContent;await app.pideme('suma la columna B');await esp(300);return [t1,t2,q('#tostada').textContent]")); foto("71_excel_ordenes") }
+        paso("excel órdenes") { Log.i("BarkPrueba", js("await app.pideme('pon 250 en B3');await esp(200);const t1=q('#tostada').textContent;await app.pideme('qué hay en B3');await esp(200);const t2=q('#tostada').textContent;await app.pideme('suma la columna B');await esp(300);ok(/La suma/.test(q('#aviso')?.textContent||''),'no sumó: '+q('#tostada').textContent);return [t1,t2,q('#tostada').textContent]")); foto("71_excel_ordenes") }
         paso("excel impreso") { js("await app.modo('hojas');await hasta(()=>q('#vista .hoja'),'hojas');await esp(600)"); foto("72_excel_impreso"); sinCambios() }
         paso("csv a excel") { abrir("datos.csv"); foto("73_csv"); Log.i("BarkPrueba", js("const b=await app.bytesPara('xlsx');await app.abrir({bytes:b,ext:'xlsx',nombre:'d.xlsx',nuevo:true});return await app.vista.texto()")); sinCambios() }
         fin()
@@ -110,7 +110,9 @@ class PruebaDocumentos : ConBark() {
         for (f in listOf("docx" to "reporte", "pptx" to "propuesta", "xlsx" to "cotizacion")) paso("plantilla ${f.second}") { js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();const {hacer}=await import('$ORIGEN/js/crear.js');await hacer(app,'plantilla','Energía solar en México',{clave:'${f.second}',formato:'${f.first}',estilo:'oceano'});await esp(700)"); foto("82_${f.second}"); sinCambios() }
         paso("wikipedia") { val r = runCatching { js("const {hacer}=await import('$ORIGEN/js/crear.js');const b=await hacer(app,'wiki','Volcán',{formato:'pptx',estilo:'coral',largo:'corto'});await esp(1200);return b?app.vista.p.dias.length:q('#tostada').textContent", 60_000) }; Log.i("BarkPrueba", "wikipedia: $r"); foto("83_wikipedia"); sinCambios() }
         paso("escanear") { val u = prestar("hoja_torcida.jpg"); ctx.startActivity(Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)); js("await hasta(()=>app.esc,'escáner',30000);await esp(2500)", 45_000); foto("84_escaner") }
-        paso("escanear: texto") { Log.i("BarkPrueba", "escáner: " + js("return [Object.keys(app.esc),[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim()||b.getAttribute('aria-label'))]")) }
+        paso("escanear: texto") { js("boton('Copiar texto');await hasta(()=>q('textarea.leido'),'texto leído',60000);await esp(300)", 75_000); foto("85_escaner_texto"); val t = js("return q('textarea.leido').value"); Log.i("BarkPrueba", "escáner leyó: $t"); assertTrue(t, t.length > 40) }
+        paso("escanear: pdf") { js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();boton('Hacer PDF');await hasta(()=>app.vista?.tipo==='pdf','pdf',40000);await esp(900);return app.vista.p.n", 60_000); foto("86_escaner_pdf"); sinCambios() }
+        paso("crear excel y pdf") { js("const {hacer,hojaDe}=await import('$ORIGEN/js/crear.js');await app.abrirNuevo(hojaDe('{\"titulo\":\"Ventas\",\"encabezado\":[\"Producto\",\"Cantidad\"],\"filas\":[[\"A\",2],[\"B\",5]],\"sumar\":[1]}','ventas'),'xlsx','ventas');await esp(500);ok((await app.vista.texto()).includes('7'),await app.vista.texto())"); foto("87_crear_excel"); sinCambios(); js("const {nuevoDocumento}=await import('$ORIGEN/js/crear.js');await app.inicio();nuevoDocumento(app,{tema:'renta de un local',formato:'pdf',clase:'carta',ia:null});await esp(400)"); foto("88_crear_carta"); Log.i("BarkPrueba", js("boton('Usar la plantilla: Carta formal');await hasta(()=>app.vista&&/PDF|Guard/.test(q('#tostada')?.textContent||''),'pdf guardado',30000);return q('#tostada').textContent", 45_000)); foto("89_carta"); sinCambios() }
         fin()
     }
 
@@ -150,7 +152,7 @@ class PruebaDocumentos : ConBark() {
     }
 
     @Test fun g_porVoz() {
-        paso("orden sin documento") { inicio(); prender(); Log.i("BarkPrueba", pedir("abre mis documentos")) }
+        paso("orden sin documento") { inicio(); prender(); ctx.startActivity(Intent(ctx, mx.digipyme.bark.ui.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(1800); foto("89_principal"); Log.i("BarkPrueba", pedir("abre mis documentos")) }
         paso("orden con documento") { abrir("ocho.pdf"); esperar(5000, "documento a la vista") { Mesa.visible && Mesa.conDocumento }; Log.i("BarkPrueba", pedir("elimina la página 3")); js("await hasta(()=>app.vista.p.n===7,'borrar',20000);await esp(2500);return app.doc.copia").also { Log.i("BarkPrueba", "copia: $it"); assertTrue("no guardó la copia", it != "null") }; foto("90_por_voz") }
         paso("atrás") { js("app.sucio=false;return 1"); shell("input keyevent 4"); SystemClock.sleep(1500); foto("91_atras") }
         mx.digipyme.bark.servicio.ServicioBark.apagar(ctx); fin()

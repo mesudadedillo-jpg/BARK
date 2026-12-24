@@ -1,0 +1,87 @@
+Lo que usa el editor de documentos de Bark y su licencia. El resto del editor se escribió para Bark.
+
+pdf.js 6.5 (Mozilla)              Apache-2.0       https://github.com/mozilla/pdf.js
+pdf-lib, versión de Cantoo 2.11   MIT              https://github.com/cantoo-scribe/pdf-lib
+fontkit, versión de Cantoo 2.0    MIT              https://github.com/cantoo-scribe/fontkit
+fflate 0.8                        MIT              https://github.com/101arrowz/fflate
+Tesseract.js 7 y su núcleo        Apache-2.0       https://github.com/naptha/tesseract.js
+Datos de español para Tesseract   Apache-2.0       https://github.com/tesseract-ocr/tessdata_fast
+Diccionario es-MX (RLA-ES)        MPL-1.1 (también GPL-3 o LGPL-3), en lib/dic/LICENCIA-es.txt
+Diccionario en (SCOWL)            en lib/dic/LICENCIA-en.txt
+Liberation Sans, Serif y Mono     SIL OFL 1.1      https://github.com/liberationfonts/liberation-fonts
+Carlito                           SIL OFL 1.1      https://github.com/googlefonts/carlito
+Caladea                           SIL OFL 1.1 / Apache-2.0  https://github.com/huertatipografica/Caladea
+
+Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0
+SIL OFL 1.1: https://openfontlicense.org
+MPL-1.1: https://www.mozilla.org/MPL/1.1/
+MIT: se permite usar, copiar, cambiar y repartir, conservando el aviso de derechos de cada autor. Sin garantía.
+
+------------------------------------------------------------ pdf-lib (Cantoo)
+MIT License
+
+Copyright (c) 2019 Andrew Dillon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------ fontkit (Cantoo)
+MIT License
+
+Copyright (c) 2014-present Devon Govett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------ fflate
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
