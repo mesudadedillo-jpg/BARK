@@ -174,7 +174,7 @@ class EnVivo(private val ctx: Context, private val ajustes: Ajustes) {
         fun textoSismos(l: JSONArray, ahora: Long): String {
             if (l.length() == 0) return "En las últimas veinticuatro horas no hubo sismos fuertes en México."
             val p = l.getJSONObject(0).getJSONObject("properties"); val min = (ahora - p.getLong("time")) / 60_000
-            val donde = Regex("^(\\d+) km \\w+ of (.+?)(?:, .*)?$").find(p.optString("place"))?.let { "a ${it.groupValues[1]} kilómetros de ${it.groupValues[2]}" } ?: p.optString("place")
+            val donde = Regex("^(\\d+) km \\w+ of (.+?)(?:, .*)?$").find(p.optString("place"))?.let { "a ${it.groupValues[1]} kilómetros de ${it.groupValues[2]}" } ?: ("en la región de " + p.optString("place").removeSuffix(" region").replace("Revilla Gigedo Islands", "las islas Revillagigedo").replace("Gulf of California", "el golfo de California").replace("offshore ", "la costa de ").replace("near the coast of ", "la costa de "))
             return "El más reciente fue de magnitud ${Saber.numero(p.getDouble("mag"))} hace ${if (min < 60) "$min minutos" else if (min < 120) "una hora" else "${min / 60} horas"}, $donde."
         }
 

@@ -172,6 +172,19 @@ class PruebaCompleta {
         esperar(30_000, "apagarse sin preguntar") { ServicioBark.actual == null }; assertTrue(!Ajustes(ctx).atento); Escucha.prueba = null
     }
 
+    /** Un teléfono que no carga ningún modelo: ni dictado, ni voz generada, ni plática. Escribir contesta y suena. */
+    @Test fun i_sinModelos() {
+        val a = Ajustes(ctx); a.bienvenida = true; a.motorOido = "android"; a.usarModelo = false; a.atento = false
+        Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
+        try {
+            ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true)); esperar(20_000, "arrancar") { ServicioBark.actual != null }
+            Log.i("BarkPrueba", "sin modelos: hay dictado de Android ${mx.digipyme.bark.audio.OidoAndroid(ctx).disponible}, estado ${Centro.estado} ${Centro.detalle}")
+            assertTrue(pedir("hola").isNotBlank()); esperar(8_000, "sonar") { Centro.estado == Estado.HABLANDO && Centro.nivel > 0.001f }
+            assertTrue("por ciento de batería" in pedir("cuánta batería tengo")); assertEquals("Eso no lo sé. ¿Lo busco en Google?", pedir("por qué los gatos ronronean cuando duermen"))
+            assertEquals("La capital de Japón es Tokio.", pedir("capital de Japón"))
+        } finally { a.motorOido = "auto"; a.usarModelo = true; ServicioBark.apagar(ctx); Escucha.prueba = null; SystemClock.sleep(1500) }
+    }
+
     /** Baja de verdad el modelo más chico y comprueba su huella. Solo si se pide: am instrument -e bajar si */
     @Test fun e_bajarModelo() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("bajar") == "si")
