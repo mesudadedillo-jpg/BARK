@@ -56,6 +56,7 @@ class LimpiarActivity : Activity() {
     @Volatile private var vuelta = 0
     private var alConfirmar: (() -> Unit)? = null
     private var pidiendo = false
+    @Volatile private var ocupado = false
     private val fotos = Executors.newFixedThreadPool(3)
     private val guardadas = object : LruCache<Long, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(k: Long, v: Bitmap) = v.byteCount }
 
@@ -95,7 +96,7 @@ class LimpiarActivity : Activity() {
 
         val como = Hud.panel(context, "Cómo está tu teléfono"); c.addView(como)
         val frase = Hud.texto(context, "Revisando…", 22f); como.agregar(frase)
-        val hecho = Hud.texto(context, intent.getStringExtra("hecho").orEmpty(), 15f, Hud.VERDE).apply { visibility = if (text.isBlank()) View.GONE else View.VISIBLE }; como.agregar(hecho, 6)
+        val hecho = Hud.texto(context, intent.getStringExtra("hecho").orEmpty(), 15f, Hud.VERDE).apply { visibility = if (text.isBlank()) View.GONE else View.VISIBLE }; intent.removeExtra("hecho"); como.agregar(hecho, 6)
         como.addView(medidor("Espacio", "${peso(e.libre)} libres de ${peso(e.total)}", e.porciento, e.lleno))
         val resto = Hud.columna(context); como.addView(resto)
         val boton = Hud.boton(context, "Optimizar", Hud.VERDE) {}; como.agregar(boton, 14)
@@ -141,7 +142,7 @@ class LimpiarActivity : Activity() {
             resto.removeAllViews()
             resto.addView(medidor("Memoria", "${peso(m.ramLibre)} libres de ${peso(m.ramTotal)}", ((m.ramTotal - m.ramLibre) * 100 / m.ramTotal.coerceAtLeast(1)).toInt(), m.ramApretada))
             resto.addView(medidor("Temperatura", "${"%.0f".format(m.grados)} °C", (m.grados * 2).toInt(), m.termico >= 2 || m.grados >= 42f))
-            val puedo = buildList { if (m.platica) add("suelto mi modelo de plática (${peso(m.bark)})"); if (m.ramApretada) add("cierro tus apps abiertas") }
+            val puedo = buildList { if (m.platica) add("suelto mi modelo de plática (${peso(m.bark)})"); if (m.ramApretada && BarkBotones.actual != null) add("cierro tus apps abiertas") }
             nota.text = if (puedo.isEmpty()) "Ahora no hay nada que yo pueda arreglar solo." + (if (l.isNotEmpty()) " Abajo está lo que puedes cambiar tú." else "") else "No borro nada: ${puedo.joinToString(" y ")}."
             boton.visibility = if (puedo.isEmpty()) View.GONE else View.VISIBLE
             for ((panel, x) in listOf(frenos to f, rapido to l.filter { it.que.consejo })) {
@@ -170,7 +171,8 @@ class LimpiarActivity : Activity() {
 
     private fun arreglar(q: Freno) { when (q) {
         Freno.ESPACIO -> ir(if (almacen.veMedios) "pesados" else "inicio")
-        Freno.MEMORIA, Freno.BARK -> optimizar(q == Freno.MEMORIA)
+        Freno.MEMORIA -> if (BarkBotones.actual != null) optimizar() else { aviso("Para eso necesito el permiso de accesibilidad. Es opcional y está explicado aquí."); startActivity(Intent(this, mx.digipyme.bark.ui.AjustesActivity::class.java).putExtra("ir", "permisos")) }
+        Freno.BARK -> optimizar(false)
         Freno.AHORRO -> abrir(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
         Freno.REINICIO -> BarkBotones.actual?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
         Freno.LECTORES -> abrir(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -184,8 +186,8 @@ class LimpiarActivity : Activity() {
 
     /** Cerrar las apps recientes también quita esta pantalla: al terminar se vuelve a abrir con lo que cambió. */
     private fun optimizar(cerrar: Boolean = true) {
-        val ctx = applicationContext; aviso("Optimizando…")
-        thread { val r = Diagnostico(ctx).optimizar(cerrar)
+        if (ocupado) return; ocupado = true; val ctx = applicationContext; aviso("Optimizando…")
+        thread { val r = Diagnostico(ctx).optimizar(cerrar); ocupado = false
             val i = Intent(ctx, LimpiarActivity::class.java).putExtra("ver", "inicio").putExtra("hecho", r.texto).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { ctx.startActivity(i) }; mx.digipyme.bark.servicio.ServicioBark.actual?.anunciar(r.texto) }
     }

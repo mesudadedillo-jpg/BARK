@@ -61,6 +61,9 @@
         <intent>
             <action android:name="android.intent.action.BOOT_COMPLETED" />
         </intent>
+        <intent>
+            <action android:name="android.service.wallpaper.WallpaperService" />
+        </intent>
         <package android:name="com.google.android.gms" />
         <!-- Las que tocan música, para que elijas tu reproductor -->
         <intent>

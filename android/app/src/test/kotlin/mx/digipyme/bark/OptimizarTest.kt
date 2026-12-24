@@ -44,7 +44,7 @@ class OptimizarTest {
     }
 
     @Test fun loQueNoEs() {
-        for (t in listOf("el internet está lento", "estoy muy lento hoy", "mi perro anda lento", "qué calor hace", "saca la basura de la casa", "no limpies el teléfono", "no quiero borrar nada", "mi mamá tiene un virus", "limpia la cocina mañana", "cuéntame un chiste", "hola", "me siento pesado", "la tortuga es un animal lento que vive muchos años en el mar y en la tierra y nadie sabe por qué"))
+        for (t in listOf("el internet está lento", "estoy muy lento hoy", "mi perro anda lento", "qué calor hace", "saca la basura de la casa", "no limpies el teléfono", "no quiero borrar nada", "mi mamá tiene un virus", "limpia la cocina mañana", "qué teléfono me recomiendas que no sea lento", "quiero comprar un celular más rápido", "cuéntame un chiste", "hola", "me siento pesado", "la tortuga es un animal lento que vive muchos años en el mar y en la tierra y nadie sabe por qué"))
             assertTrue("$t -> ${queHace(t)}", queHace(t).let { it == null || it == "otra" })
         assertTrue(Enrutador.interpretar("cierra todas las apps") is Orden.CerrarRecientes); assertTrue(Enrutador.interpretar("borra las notificaciones") is Orden.BorrarNotificaciones); assertTrue(Enrutador.interpretar("pon una alarma a las 7") is Orden.Alarma)
     }

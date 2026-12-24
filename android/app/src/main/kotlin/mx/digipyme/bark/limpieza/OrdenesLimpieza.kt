@@ -67,7 +67,7 @@ object OrdenesLimpieza : Modulo {
         "Aquí sigo, hablando.", "Listo, ya te hablo otra vez.") + Freno.entries.map { it.frase }.filter { it.isNotEmpty() } + PREGUNTAS.values
 
     override fun hacer(taller: Taller, o: Orden.Propia): Respuesta {
-        if (o.accion == "lento") { val d = Diagnostico.revisar(Diagnostico(taller.ctx).medir()); return taller.abrir(pantalla(taller).putExtra("ver", "inicio"), "la revisión", Diagnostico.decir(d)).let { Respuesta(it) } }
+        if (o.accion == "lento") { val d = Diagnostico.revisar(Diagnostico(taller.ctx).medir(false)); return taller.abrir(pantalla(taller).putExtra("ver", "inicio"), "la revisión", Diagnostico.decir(d)).let { Respuesta(it) } }
         if (o.accion == "optimizar") return Respuesta(taller.abrir(pantalla(taller).putExtra("ver", "optimizar"), "la optimización", "Va, lo reviso y lo optimizo."))
         val a = if (o.accion == "procesos") "apps" else o.accion
         val r = taller.abrir(pantalla(taller).putExtra("ver", a), "la limpieza", DICE[o.accion]!!)
@@ -79,7 +79,7 @@ object OrdenesLimpieza : Modulo {
     // ------------------------------------------------------------ frases parecidas y palabras sueltas
     private val DEL_TEL = Regex("\\b(?:telefono|telefon|celular|cel|celu|movil|aparato|equipo|dispositivo|android|redmi|xiaomi|apps?|aplicaciones|almacenamiento|bark|pantalla|galeria)\\b")
     /** De lo que se habla no es del teléfono. */
-    private val DE_OTRA_COSA = Regex("\\b(?:internet|wifi|red|datos|carro|coche|moto|compu|computadora|laptop|pc|tele|television|consola|juego|cancion|musica|video|perro|gato|novi[oa]|mama|papa|casa|cuarto|cocina|ropa|cafe|comida|agua|clima|calor|dia|trafico|maestr[oa]|profe|tarea|receta|pelicula|libro|estoy|ando|me siento|soy|vas|hablas|habla|cancha|zapatos|mesa|baño|plato|patio|corazon|alma|alarma|volumen|brillo|temporizador|nota|notas|recordatorio|pendiente|pendientes|notificacion|notificaciones|pestañas?|historial|contactos?|llamadas?|cita|citas|evento)\\b")
+    private val DE_OTRA_COSA = Regex("\\b(?:internet|wifi|red|datos|carro|coche|moto|compu|computadora|laptop|pc|tele|television|consola|juego|cancion|musica|video|perro|gato|novi[oa]|mama|papa|casa|cuarto|cocina|ropa|cafe|comida|agua|clima|calor|dia|trafico|maestr[oa]|profe|tarea|receta|pelicula|libro|estoy|ando|me siento|soy|vas|hablas|habla|cancha|zapatos|mesa|baño|plato|patio|corazon|alma|alarma|volumen|brillo|temporizador|nota|notas|recordatorio|pendiente|pendientes|notificacion|notificaciones|pestañas?|historial|contactos?|llamadas?|recomiend[a-z]*|compr[a-z]+|vend[a-z]+|cuestan?|marcas?|cita|citas|evento)\\b")
     private val PISTAS = listOf(
         "repetidos" to Regex("\\b(?:repetid|duplicad|clonad|repitid|reptid)"),
         "apps" to Regex("\\b(?:virus|birus|biru|malware|malwer|troyan|hacke|jacke|espiando|spyware|espayware)"),
