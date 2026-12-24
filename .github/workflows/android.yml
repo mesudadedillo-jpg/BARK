@@ -25,7 +25,13 @@ jobs:
         with: { path: android/.descargas, key: "bark-modelos-${{ hashFiles('android/herramientas/preparar.py') }}" }
       - run: python3 herramientas/preparar.py
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-      - run: ls -la app/build/outputs/apk/debug
+      - name: Resumen del APK (permisos, componentes y contenido)
+        run: |
+          A=app/build/outputs/apk/debug/app-debug.apk; ls -la $A
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          $B/aapt2 dump badging $A; $B/aapt2 dump xmltree --file AndroidManifest.xml $A; $B/aapt2 dump resources $A
+          unzip -v $A | awk '{print $7, $8, $1}'
+          for d in $(unzip -Z1 $A '*.dex'); do unzip -p $A $d > /tmp/x.dex; $B/dexdump /tmp/x.dex | grep 'Class descriptor.*bark'; done | sort
       - if: failure()
         run: cat app/build/reports/lint-results-debug.txt || true
 
