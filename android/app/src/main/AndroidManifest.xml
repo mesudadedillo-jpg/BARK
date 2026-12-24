@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Para que tu música siga con la pantalla apagada -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Para que una transcripción o un video largo no se corte al salir de Bark -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -24,7 +27,7 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
-    <!-- Limpieza y música: se piden solo al entrar ahí -->
+    <!-- Limpieza, música, audio, video y fotos: se piden solo al entrar ahí -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -166,6 +169,58 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+        <!-- Audio a texto, subtítulos y fotos -->
+        <activity
+            android:name="mx.digipyme.bark.medios.MediosActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Lo que sale en «Compartir» de WhatsApp, la galería y la grabadora. Otra app solo puede entrar por aquí, y por aquí no se puede pedir que grabe. -->
+        <activity-alias
+            android:name="mx.digipyme.bark.medios.Compartir"
+            android:exported="true"
+            android:label="Bark: texto, subtítulos o fotos"
+            android:targetActivity="mx.digipyme.bark.medios.MediosActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+        </activity-alias>
+        <activity
+            android:name="mx.digipyme.bark.medios.TranscripcionActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="mx.digipyme.bark.medios.SubtitulosActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="mx.digipyme.bark.medios.FotosActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name="mx.digipyme.bark.medios.ServicioMedios"
+            android:exported="false"
+            android:foregroundServiceType="mediaProcessing|dataSync|microphone" />
         <service
             android:name="mx.digipyme.bark.musica.Reproductor"
             android:exported="false"

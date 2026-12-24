@@ -15,7 +15,11 @@ APP = os.path.join(BASE, "app")
 SHERPA = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 LLAMA = "https://github.com/ggml-org/llama.cpp/releases/download/b13400/llama-b13400-bin-android-arm64.tar.gz"
 ARCHIVOS = {
-    "sherpa.aar": (f"{SHERPA}/v2.0.4/sherpa-onnx-static-link-onnxruntime-2.0.4.aar", "0a8a733aeec4da28f0a22375606ee1c7d8b9c7125babd707a9a0d4e3a3975087"),
+    # Con ONNX Runtime aparte (y no adentro) para que también lo use el recorte de fotos, sin llevarlo dos veces.
+    "sherpa.aar": (f"{SHERPA}/v2.0.4/sherpa-onnx-2.0.4.aar", "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc"),
+    "onnxruntime.aar": ("https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.28.0/onnxruntime-android-1.28.0.aar", "f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"),
+    # U²-Net chico (Apache-2.0), de las descargas de rembg: separa a la persona o el objeto del fondo.
+    "fondo.onnx": ("https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx", "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"),
     "oido.tar.bz2": (f"{SHERPA}/asr-models/sherpa-onnx-nemo-fast-conformer-ctc-es-1424-int8.tar.bz2", "75053ea480a95eb9df7831cf085e016dbde34fb99d017a85faec964bef395b6f"),
     "voz.tar.bz2": (f"{SHERPA}/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"),
     "silero_vad.onnx": (f"{SHERPA}/asr-models/silero_vad.onnx", "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
@@ -94,6 +98,23 @@ def adelgazar(elf: bytes) -> bytes:
     return bytes(salida)
 
 
+def misma_version(elf: bytes, vieja: str, nueva: str) -> bytes:
+    """El puente de Java de ONNX Runtime 1.28.0 pide los símbolos de esa versión y sherpa trae la 1.28.2, que es compatible
+    (solo arregla fallas) pero no está publicada en Maven. Cambia el nombre de versión que pide y su suma, sin mover nada más."""
+    def suma(t):
+        h = 0
+        for c in t.encode():
+            h = (h << 4) + c; g = h & 0xF0000000
+            h = (h ^ (g >> 24)) & ~g & 0xFFFFFFFF
+        return struct.pack("<I", h)
+    pares = [(vieja.encode() + b"\0", nueva.encode() + b"\0"), (suma(vieja), suma(nueva))]
+    for a, b in pares:
+        if elf.count(a) != 1 or len(a) != len(b):
+            sys.exit("El puente de ONNX Runtime no es el que se esperaba: no se usa.")
+        elf = elf.replace(a, b)
+    return elf
+
+
 def extraer(tar: str, elegidos, destino: str) -> None:
     faltan = set(elegidos)
     with tarfile.open(tar) as t:
@@ -111,13 +132,19 @@ def main() -> None:
     extraer(bajar("voz.tar.bz2"), VOZ, os.path.join(assets, "modelos", "voz"))
     with open(bajar("silero_vad.onnx"), "rb") as f:
         guardar(os.path.join(assets, "silero_vad.onnx"), f.read())
+    with open(bajar("fondo.onnx"), "rb") as f:
+        guardar(os.path.join(assets, "fondo.onnx"), f.read())
     abis = ["arm64-v8a"] + (["x86_64"] if "--emulador" in sys.argv else [])
     with zipfile.ZipFile(bajar("sherpa.aar")) as z:
         guardar(os.path.join(APP, "libs", "sherpa-onnx.jar"), z.read("classes.jar"))
         for abi in abis:
             for n in z.namelist():
-                if n.startswith(f"jni/{abi}/") and n.endswith(".so"):
+                if n in (f"jni/{abi}/libsherpa-onnx-jni.so", f"jni/{abi}/libonnxruntime.so"):
                     guardar(os.path.join(jni, abi, os.path.basename(n)), z.read(n))
+    with zipfile.ZipFile(bajar("onnxruntime.aar")) as z:
+        guardar(os.path.join(APP, "libs", "onnxruntime.jar"), z.read("classes.jar"))
+        for abi in abis:
+            guardar(os.path.join(jni, abi, "libonnxruntime4j_jni.so"), misma_version(z.read(f"jni/{abi}/libonnxruntime4j_jni.so"), "VERS_1.28.0", "VERS_1.28.2"))
     with tarfile.open(bajar("llama.tar.gz")) as t:
         for m in t:
             b = os.path.basename(m.name)

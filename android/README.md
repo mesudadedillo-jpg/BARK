@@ -54,6 +54,9 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Con voz o por escrito | «desactiva la voz», «contéstame por escrito», «activa la voz»: sigue escuchando igual |
 | Limpiar | «limpia mi teléfono», «busca archivos repetidos», «qué archivos pesan más»: se ven, se eligen, se confirman 🔒 y van a la papelera de Android |
 | Revisar apps | «revisa si tengo virus»: señala apps con permisos fuertes o de fuera de una tienda, con el motivo. No es un antivirus |
+| Audio a texto | «transcribe el último audio», «graba la clase»: por párrafos, se corrige, se copia y se guarda. También desde «Compartir» de WhatsApp |
+| Subtítulos | «ponle subtítulos al último video»: se corrigen texto y tiempos, se elige cómo se ven, y sale el SRT o el video con ellos puestos |
+| Fotos | «quítale el fondo a la última foto», «comprime las últimas 10 fotos a menos de 500 kb», «convierte la foto logo a png». Siempre en una copia |
 | Varias a la vez | «prende la linterna y sube el volumen» |
 | Enseñarle | «cuando diga modo cine, baja el volumen y silencia el teléfono»; repite lo que entendió antes de guardarlo |
 | Guías | «¿cómo uso…?» y el botón Guía: pasos, ejemplos y un botón para probar |
@@ -74,7 +77,7 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Calendario | leer y agendar | Tus eventos. Sin él, «agenda…» abre tu calendario con todo escrito |
 | Acceso al uso | «qué apps no uso» | Qué apps abres y cuándo, y cuánto pesa cada una. No sale del teléfono |
 | Contactos | llamar y escribir por nombre | Nombres y números, solo al buscar uno |
-| Fotos, videos y audios | Limpiar | Nombre, tamaño, carpeta y miniatura. El contenido solo se lee para comparar repetidos, en el teléfono |
+| Fotos, videos y audios | Limpiar, y encontrar «el último audio» o uno por su nombre. Para elegirlos a mano no hace falta | Nombre, tamaño, carpeta y miniatura. El contenido solo se lee para comparar repetidos, en el teléfono |
 | Acceso a todos los archivos | Limpiar también documentos, descargas e instaladores | Lo mismo, de esos archivos. Sin él, Limpiar solo ve fotos, videos y audios |
 
 «Pestañas» son las apps recientes: es a lo que casi todos les dicen así en un teléfono. Las de Chrome no se pueden cerrar desde otra app; si pides esas, Bark abre Chrome y dice dónde tocar.
@@ -124,6 +127,16 @@ El audio de un video se copia sin convertir (AAC a `.m4a`, Opus a `.ogg`); solo 
 - Después de leer algo que escribió otra persona, cualquier cambio se pregunta, y lo leído en un servicio no se lleva a otro sin permiso.
 - Tu calendario y tus contactos no se le mandan a la IA: los dice Bark.
 
+### Audio, video y fotos
+
+Todo pasa dentro del teléfono, y lo que sale es una copia en la carpeta **Bark** de Música, Películas, Imágenes o Documentos.
+
+- **Audio a texto** usa el mismo dictado que ya trae Bark. Corta el audio en los silencios, así que no hay límite de duración, y guarda cada minuto: si se cancela o se apaga el teléfono, sigue donde se quedó. En 25 minutos de voces reales latinoamericanas ([FLEURS](https://huggingface.co/datasets/google/fleurs), CC BY 4.0) falló 6.3 de cada 100 palabras. Lo que más se le escapa son los nombres propios; si se oye lejos y con ruido puede fallar una de cada tres. Solo entiende español y no separa quién habla.
+- **Grabar** suelta la escucha de «Bark» mientras dura, porque Android solo le da el micrófono a uno, y recuerda pedir permiso a la gente.
+- **Subtítulos**: el video sale en H.264 de 1080p como máximo, con el sonido original.
+- **Quitar el fondo** separa lo que está al frente. Lo que quede mal se repasa con el dedo. Le cuesta el pelo suelto, el vidrio y las fotos sin un sujeto claro.
+- **Lo largo** corre de uno en uno en un servicio con notificación, avance y «Cancelar», y espera cuando le hablas a Bark. Android 15 permite unas 6 horas al día de este trabajo con la app cerrada; si se acaban, avisa y se retoma con un toque.
+
 ### La IA externa
 
 Es opcional y está apagada. En Ajustes › IA externa se elige Gemini, OpenAI o cualquier servidor compatible y se pega la clave, que se cifra con una llave guardada en el Android Keystore y solo se manda a ese servicio.
@@ -155,9 +168,10 @@ Si Bark llega a venderse, clima, noticias y cripto necesitarían un plan de pago
 | Voz / silencio | Silero VAD | 0.6 MB | MIT |
 | Dictado | NVIDIA FastConformer CTC es, int8 | 132 MB | CC BY 4.0 |
 | Voz | Supertonic 3, int8 (voz M3, la misma de la PC) | 145 MB | OpenRAIL-M |
+| Fondo de fotos | U²-Net chico (u2netp) | 4.6 MB | Apache 2.0 |
 | Plática (opcional) | Qwen3 1.7B (sugerido), Qwen3.5 0.8B o 2B, Q4_K_M | 0.5 a 1.3 GB | Apache 2.0 |
 
-Los tres primeros y la voz vienen dentro del APK. Corren con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) y el modelo de plática con [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) en un proceso aparte.
+Todos menos el de plática vienen dentro del APK. Corren con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) y [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), y el modelo de plática con [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) en un proceso aparte.
 
 ### Qué esperar de la plática
 
@@ -217,6 +231,7 @@ android/app/src/main/kotlin/mx/digipyme/bark/
 ├── ia/         IA externa y su clave cifrada
 ├── musica/     biblioteca, reproductor, app preferida, audio de videos, enlaces
 ├── conectores/ calendario, contactos y servicios por MCP
+├── medios/     audio a texto, subtítulos y fotos
 ├── limpieza/   espacio, repetidos, papelera y revisión de apps
 ├── cerebro/    enrutador, respuestas, datos en vivo, cuentas, modelo local
 ├── acciones/   lo que hace en el teléfono
