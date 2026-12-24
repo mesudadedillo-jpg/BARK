@@ -72,6 +72,16 @@ object Avisos {
             .setContentTitle("Toca para abrir").setContentText(que).setContentIntent(abrir).setAutoCancel(true).setTimeoutAfter(120_000).setColor(0xFF18C8DC.toInt()).build())
     }
 
+    /** Aviso tranquilo de poco espacio: como mucho uno cada tres días. */
+    fun pocoEspacio(ctx: Context) {
+        val a = mx.digipyme.bark.Ajustes(ctx); val e = mx.digipyme.bark.limpieza.Almacen(ctx).espacio(); val ahora = System.currentTimeMillis()
+        if (!e.lleno || ahora - a.datos.getLong("aviso_espacio", 0) < 3 * 24 * 3600_000L) return
+        a.datos.edit().putLong("aviso_espacio", ahora).apply(); canales(ctx)
+        val abrir = PendingIntent.getActivity(ctx, 10, Intent(ctx, mx.digipyme.bark.limpieza.LimpiarActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        ctx.sistema<NotificationManager>().notify(4, Notification.Builder(ctx, CANAL_TOQUES).setSmallIcon(R.drawable.ic_bark).setContentTitle("Tu teléfono se está quedando sin espacio")
+            .setContentText("Quedan ${mx.digipyme.bark.limpieza.Almacen.peso(e.libre)}. Toca para ver qué puedes borrar.").setContentIntent(abrir).setAutoCancel(true).setColor(0xFF18C8DC.toInt()).build())
+    }
+
     fun ofrecerVolver(ctx: Context) {
         canales(ctx)
         val abrir = PendingIntent.getActivity(ctx, 9, Intent(ctx, MainActivity::class.java).putExtra("encender", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)

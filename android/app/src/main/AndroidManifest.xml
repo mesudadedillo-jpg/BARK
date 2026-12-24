@@ -22,11 +22,36 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
+    <!-- Limpieza y música: se piden solo al entrar ahí -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- Amplio y opcional: para ver también documentos y descargas -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Solo abre la ventana de Android que pregunta si desinstalar -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
-    <!-- Para encontrar tus apps por nombre, sin pedir acceso a todo lo instalado -->
+    <!-- Para encontrar tus apps por nombre, sin pedir acceso a todo lo instalado. Las demás son para «Revisar mis apps»:
+         las que tienen accesibilidad, administran el teléfono, leen notificaciones o arrancan solas, aunque no tengan icono. -->
     <queries>
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
+        <intent>
+            <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+        </intent>
+        <intent>
+            <action android:name="android.service.notification.NotificationListenerService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.BOOT_COMPLETED" />
+        </intent>
+        <package android:name="com.google.android.gms" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -51,6 +76,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Bark"
         android:largeHeap="true"
+        android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/red"
         android:supportsRtl="false"
         android:theme="@style/Bark">
@@ -79,6 +105,12 @@
             android:name="mx.digipyme.bark.ui.GuiaActivity"
             android:exported="false"
             android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name="mx.digipyme.bark.limpieza.LimpiarActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize"
             android:screenOrientation="portrait" />
 
         <service

@@ -63,7 +63,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     override val hablando get() = voz.hablando
     override val ignorarNombre get() = voz.diceSuNombre
 
-    private val condiciones = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = evaluar() }
+    private val condiciones = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { evaluar(); if (i.action == Intent.ACTION_POWER_CONNECTED) cola.execute { runCatching { Avisos.pocoEspacio(c) } } } }
     private val finPausa = Runnable { evaluar() }
 
     override fun onBind(i: Intent?): IBinder? = null
@@ -79,7 +79,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         registerReceiver(condiciones, f)
         oidoAndroid = OidoAndroid(this)
         Centro.fijar(Estado.CARGANDO)
-        cola.execute { runCatching { voz.calentar(); cerebro.calentar() } } // escribir ya funciona, aunque el dictado siga cargando
+        cola.execute { runCatching { voz.calentar(); cerebro.calentar(); Avisos.pocoEspacio(this) } } // escribir ya funciona, aunque el dictado siga cargando
         oidos.execute { cargarOido() }
     }
 

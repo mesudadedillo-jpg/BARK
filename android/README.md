@@ -44,7 +44,12 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Plática corta | saludos, chistes, adivinanzas, capitales, unidades, inglés básico, cuentas, fechas |
 | Comunicación | deja listos llamadas y WhatsApp; **tú tocas llamar o enviar** 🔒 |
 | Apagarse | «deja de escucharme», «apágate», «duérmete una hora» |
-| Plática larga | con un modelo que se baja una vez desde Ajustes |
+| Plática larga | con un modelo que se baja una vez desde Ajustes, o con una IA externa si la conectas 🌐 |
+| Limpiar | «limpia mi teléfono», «busca archivos repetidos», «qué archivos pesan más»: se ven, se eligen, se confirman 🔒 y van a la papelera de Android |
+| Revisar apps | «revisa si tengo virus»: señala apps con permisos fuertes o de fuera de una tienda, con el motivo. No es un antivirus |
+| Varias a la vez | «prende la linterna y sube el volumen» |
+| Enseñarle | «cuando diga modo cine, baja el volumen y silencia el teléfono»; repite lo que entendió antes de guardarlo |
+| Guías | «¿cómo uso…?» y el botón Guía: pasos, ejemplos y un botón para probar |
 
 🔒 Pide permiso, por voz o en pantalla: llamadas, mensajes, y borrar notas o recuerdos. Lo demás lo hace sin preguntar. Con el teléfono bloqueado no lee ni toca lo privado.
 
@@ -59,8 +64,24 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 | Mostrar sobre otras apps | abrir apps y música desde atrás | Nada; no dibuja encima |
 | No molestar | silencio total | Nada |
 | Modificar ajustes del sistema | brillo | Nada |
+| Fotos, videos y audios | Limpiar | Nombre, tamaño, carpeta y miniatura. El contenido solo se lee para comparar repetidos, en el teléfono |
+| Acceso a todos los archivos | Limpiar también documentos, descargas e instaladores | Lo mismo, de esos archivos. Sin él, Limpiar solo ve fotos, videos y audios |
 
 «Pestañas» son las apps recientes: es a lo que casi todos les dicen así en un teléfono. Las de Chrome no se pueden cerrar desde otra app; si pides esas, Bark abre Chrome y dice dónde tocar.
+
+### Limpiar
+
+El espacio sale del índice de Android. Los repetidos se comparan por tamaño, luego por una parte y al final por el SHA-256 de todo el archivo, así que «iguales» quiere decir idénticos. Siempre queda sin marcar una copia, nada se borra sin enseñar la lista y confirmarla, y en Android 11 o más va a la papelera por 30 días.
+
+Android no deja que una app vea ni cierre los procesos de otras, y Bark lo dice en vez de fingirlo.
+
+### La IA externa
+
+Es opcional y está apagada. En Ajustes › IA externa se elige Gemini, OpenAI o cualquier servidor compatible y se pega la clave, que se cifra con una llave guardada en el Android Keystore y solo se manda a ese servicio.
+
+- Entra **solo cuando Bark no entendió**, o cuando le dices «pregúntale a la IA…».
+- Recibe lo que escribiste o dijiste, los últimos mensajes de esa plática y, si lo activas aparte, tus recuerdos. Nunca audio, notas ni pendientes.
+- Puede pedir las mismas órdenes que tú. Las que piden permiso lo siguen pidiendo, y lo que la IA lea en un archivo o una página no cuenta como orden tuya.
 
 ### Qué sale a internet
 
@@ -144,6 +165,8 @@ Edita `app/src/main/assets/respuestas.txt` o `voz/Guion.kt`, corre las pruebas (
 android/app/src/main/kotlin/mx/digipyme/bark/
 ├── audio/      micrófono, detector de «Bark», dictado
 ├── voz/        frases grabadas, voz generada y la de Android
+├── ia/         IA externa y su clave cifrada
+├── limpieza/   espacio, repetidos, papelera y revisión de apps
 ├── cerebro/    enrutador, respuestas, datos en vivo, cuentas, modelo local
 ├── acciones/   lo que hace en el teléfono
 ├── datos/      notas, pendientes, recuerdos (SQLite)
