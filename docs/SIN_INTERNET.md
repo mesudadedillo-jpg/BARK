@@ -10,11 +10,10 @@ esto los toca. Cierra Bark, abre PowerShell en la carpeta del proyecto y sigue l
 
 1. Trae la versión nueva:
    ```
-   git fetch origin
-   git switch siempre-atento
+   git switch main
+   git pull
    ```
-   Si Git dice que tienes cambios sin guardar, corre `git stash` y repite. Cuando la rama ya esté unida,
-   usa `git switch main` y `git pull`.
+   Si Git dice que tienes cambios sin guardar, corre `git stash` y repite.
 2. Instala lo que falta (si usas un entorno virtual, actívalo antes):
    ```
    pip install onnxruntime sounddevice numpy
@@ -37,7 +36,7 @@ esto los toca. Cierra Bark, abre PowerShell en la carpeta del proyecto y sigue l
 Si tienes clave de Gemini en `.env`, Bark la sigue usando para pensar cuando hay internet. Para que nunca
 gaste tokens, pon `BARK_PROVEEDOR=local` en `.env`.
 
-Para regresar a la versión anterior: `git switch main`.
+Para regresar a la versión anterior: `git switch --detach 8f0b44a`. Para volver a la nueva: `git switch main`.
 
 ## Cómo se usa
 
