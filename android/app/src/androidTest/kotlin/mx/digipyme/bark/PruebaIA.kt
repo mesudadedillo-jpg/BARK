@@ -52,7 +52,7 @@ class PruebaIA : ConBark() {
             pedir("échame la mano con lo de mañana que no se me pase el pan ni la despertada"); esperar(20_000, "terminar") { "Ya quedaron" in Centro.respuesta }
             Memoria(ctx).use { m -> assertTrue(m.notas().any { it.texto == "Comprar pan" }) }
             // Lo privado lo dice Bark aquí; a la IA no le llega.
-            cola += pide("lee mis notas"); cola += dice("Listo."); pedir("qué onda con lo que apunté el otro día en general"); esperar(20_000, "leer") { "cosa muy privada" in Centro.respuesta }
+            cola += pide("lee mis notas"); cola += dice("Listo."); pedir("qué onda con lo que apunté el otro día en general"); esperar(20_000, "leer") { "cosa muy privada" in Centro.respuesta }; esperar(20_000, "avisarle a la IA") { cola.isEmpty() && "Listo" in Centro.respuesta }
             assertFalse(s.peticiones.any { "muy privada" in it.cuerpo })
             // Lo delicado se pregunta aunque lo pida la IA
             cola += pide("borra todas mis notas"); cola += dice("Hecho."); pedir("ya no ocupo nada de aquellos apuntes viejos que tenía"); esperar(20_000, "pedir permiso") { Centro.pregunta != null }
