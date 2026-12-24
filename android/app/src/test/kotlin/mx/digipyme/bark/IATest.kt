@@ -74,7 +74,8 @@ class IATest {
         ServidorDePrueba { Contestacion() }.use { otro -> con(302, "", mapOf("Location" to otro.url + "/robo")) { c, _ -> falla(ErrorIA.Tipo.SERVICIO) { pide(c) } }; assertTrue(otro.peticiones.isEmpty()) }
         ServidorDePrueba { sse("""{"promptFeedback":{"blockReason":"SAFETY"}}""") }.use { falla(ErrorIA.Tipo.RECHAZADA) { pide(con(Proveedor.GEMINI, it.url)) } }
         ServidorDePrueba { Contestacion(cuerpo = "data: esto no es json\n\n") }.use { falla(ErrorIA.Tipo.SERVICIO) { pide(con(Proveedor.GEMINI, it.url)) } }
-        val cerrado = ServidorDePrueba { Contestacion() }.also { it.close() }; falla(ErrorIA.Tipo.SIN_RED) { pide(con(Proveedor.GEMINI, cerrado.url)) }
+        // Un puerto que nadie atiende (uno recién cerrado con alguien esperando en él puede contestar un instante más).
+        val libre = java.net.ServerSocket(0).use { it.localPort }; falla(ErrorIA.Tipo.SIN_RED) { pide(con(Proveedor.GEMINI, "http://127.0.0.1:$libre")) }
         falla(ErrorIA.Tipo.SERVICIO) { pide(con(Proveedor.COMPATIBLE, "http://ejemplo.mx/v1")) }
         assertFalse(con(Proveedor.GEMINI, "https://x").toString().contains(clave))
     }
