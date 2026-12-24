@@ -2,15 +2,14 @@ name: Bark Android
 
 on:
   push:
-    branches: [android-bark]
-  pull_request:
+    branches: [main, android-bark]
     paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.head_ref || github.ref_name }}
+  group: android-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
