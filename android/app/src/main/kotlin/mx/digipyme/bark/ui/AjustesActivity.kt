@@ -1,0 +1,240 @@
+package mx.digipyme.bark.ui
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.ComponentName
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import mx.digipyme.bark.sistema
+import mx.digipyme.bark.Ajustes
+import mx.digipyme.bark.audio.Escucha
+import mx.digipyme.bark.cerebro.Catalogo
+import mx.digipyme.bark.datos.Memoria
+import mx.digipyme.bark.servicio.BarkInteraccion
+import mx.digipyme.bark.servicio.ServicioBark
+import mx.digipyme.bark.ui.Hud.agregar
+import mx.digipyme.bark.ui.Hud.dp
+import mx.digipyme.bark.voz.Voz
+import kotlin.concurrent.thread
+
+class AjustesActivity : Activity() {
+    private lateinit var a: Ajustes
+    private val reloj = Handler(Looper.getMainLooper())
+
+    override fun onCreate(b: Bundle?) { super.onCreate(b); a = Ajustes(this); armar() }
+    override fun onResume() { super.onResume(); armar() } // al volver de los ajustes de Android se actualizan las palomitas
+    override fun onPause() { super.onPause(); reloj.removeCallbacksAndMessages(null); ServicioBark.actual?.escucha?.calibrando = null }
+
+    private var desplazamiento: ScrollView? = null
+
+    private fun armar() {
+        reloj.removeCallbacksAndMessages(null)
+        val y = desplazamiento?.scrollY ?: 0
+        val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
+        c.addView(Hud.fila(this).apply {
+            setPadding(0, 0, 0, dp(12))
+            addView(Hud.texto(context, "AJUSTES", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() })
+        })
+        c.addView(cerebro()); c.addView(vivo()); c.addView(escucha()); c.addView(voz()); c.addView(memoria()); c.addView(limites())
+        val s = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; addView(c) }
+        desplazamiento = s
+        setContentView(s); s.post { s.scrollTo(0, y) }
+    }
+
+    private fun interruptor(t: String, nota: String, valor: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply {
+        val s = Switch(context).apply { isChecked = valor; contentDescription = t; setOnCheckedChangeListener { _: CompoundButton, v -> cambia(v); ServicioBark.actual?.evaluar() } }
+        addView(Hud.columna(context).apply { addView(Hud.texto(context, t)); if (nota.isNotEmpty()) addView(Hud.texto(context, nota, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
+        addView(s); setOnClickListener { s.toggle() }; minimumHeight = dp(48)
+    }
+
+    private fun deslizador(valor: Int, maximo: Int, nombre: String, cambia: (Int) -> Unit) = SeekBar(this).apply {
+        max = maximo; progress = valor; contentDescription = nombre; minimumHeight = dp(48)
+        progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); thumbTintList = progressTintList
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) cambia(v) }
+            override fun onStartTrackingTouch(s: SeekBar?) = Unit
+            override fun onStopTrackingTouch(s: SeekBar?) = Unit
+        })
+    }
+
+    // ------------------------------------------------------------ cerebro
+    private fun cerebro() = Hud.panel(this, "Cerebro sin internet").apply {
+        val ram = Catalogo.ramGb(context); val rec = Catalogo.recomendado(context)
+        agregar(Hud.texto(context, "Las órdenes comunes ya funcionan. Para platicar, baja un modelo una sola vez. Tu teléfono tiene $ram GB de RAM reales; te sugiero ${rec.nombre.substringBefore(" ·")}.", 14f, Hud.SUAVE))
+        if (a.velocidadModelo > 0) agregar(Hud.texto(context, "Medido en tu teléfono: %.1f palabras por segundo, más o menos.".format(a.velocidadModelo * 0.7f), 13f, Hud.VERDE))
+        val activo = Catalogo.porClave(a.modelo)?.takeIf { Catalogo.descargado(context, it) } ?: Catalogo.TODOS.firstOrNull { Catalogo.descargado(context, it) }
+        for (m in Catalogo.TODOS) {
+            val listo = Catalogo.descargado(context, m)
+            val estado = Hud.texto(context, when { m == activo -> "En uso"; listo -> "Descargado"; else -> "%.1f GB".format(m.mb / 1000f) }, 13f, if (listo) Hud.VERDE else Hud.SUAVE)
+            agregar(Hud.texto(context, m.nombre + if (m == rec) " (sugerido)" else "", 16f), 16)
+            agregar(Hud.texto(context, m.descripcion, 13f, Hud.SUAVE), 2); agregar(estado, 2)
+            val id = a.datos.getLong("bajando_${m.clave}", -1)
+            agregar(Hud.fila(context).apply {
+                when {
+                    id >= 0 && !listo -> { addView(Hud.boton(context, "Cancelar descarga", Hud.ROSA) { sistema<DownloadManager>().remove(id); a.datos.edit().remove("bajando_${m.clave}").apply(); armar() }); seguir(m, id, estado) }
+                    listo -> {
+                        if (m != activo) addView(Hud.boton(context, "Usar") { a.modelo = m.clave; a.velocidadModelo = 0f; armar() })
+                        addView(Hud.boton(context, "Borrar", Hud.ROSA) { preguntar("¿Borro ${m.nombre}? Tendrías que bajarlo otra vez.") { Catalogo.borrar(context, m); armar() } })
+                    }
+                    else -> addView(Hud.boton(context, "Bajar ${"%.1f".format(m.mb / 1000f)} GB") { bajar(m) })
+                }
+            }, 6, WRAP_CONTENT)
+        }
+    }
+
+    private fun bajar(m: Catalogo.Modelo) {
+        val datos = sistema<ConnectivityManager>().isActiveNetworkMetered
+        fun ya(soloWifi: Boolean) = try { a.datos.edit().putLong("bajando_${m.clave}", Catalogo.descargar(this, m, soloWifi)).apply(); armar() } catch (e: Exception) { aviso(e.message ?: "No pude empezar la descarga.") }
+        if (datos) AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Son %.1f GB".format(m.mb / 1000f)).setMessage("Estás usando datos móviles.")
+            .setPositiveButton("Esperar a Wi-Fi") { _, _ -> ya(true) }.setNeutralButton("Bajar con datos") { _, _ -> ya(false) }.setNegativeButton("Cancelar", null).show()
+        else ya(true)
+    }
+
+    private fun seguir(m: Catalogo.Modelo, id: Long, estado: TextView) {
+        val v = Catalogo.avance(this, id)
+        fun olvidar() = a.datos.edit().remove("bajando_${m.clave}").apply()
+        when {
+            v == null -> { olvidar(); reloj.post { armar() } }
+            v.estado == DownloadManager.STATUS_SUCCESSFUL -> {
+                estado.text = "Comprobando el archivo…"
+                thread { val bien = Catalogo.verificar(applicationContext, m); olvidar(); if (bien && a.modelo.isEmpty()) a.modelo = m.clave
+                    runOnUiThread { if (!isDestroyed) { if (!bien) aviso("El archivo llegó dañado y lo borré. Intenta otra vez."); armar() } } }
+            }
+            v.estado == DownloadManager.STATUS_FAILED -> { olvidar(); Catalogo.borrar(this, m); aviso("La descarga falló (código ${v.motivo})."); reloj.post { armar() } }
+            else -> { estado.text = if (v.estado == DownloadManager.STATUS_PAUSED) "En pausa: esperando red (${v.porcentaje} %)" else "Bajando ${v.porcentaje} %"; reloj.postDelayed({ seguir(m, id, estado) }, 1000) }
+        }
+    }
+
+    // ------------------------------------------------------------ que no lo cierren
+    private fun vivo() = Hud.panel(this, "Que no me cierren").apply {
+        val xiaomi = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco")
+        agregar(Hud.texto(context, if (xiaomi) "Xiaomi cierra las apps que siguen trabajando atrás. Con estos pasos me dejas vivir:" else "Algunas marcas cierran las apps que trabajan atrás. Estos pasos ayudan:", 14f, Hud.SUAVE))
+        val asistente = BarkInteraccion.esAsistente(context)
+        paso("Asistente predeterminado", if (asistente) "Listo: puedo abrir apps desde atrás y volver solo al reiniciar." else "Elige Bark en «App de asistencia digital». Así abro apps desde atrás y vuelvo solo al reiniciar. Reemplaza a Gemini en ese puesto; lo puedes regresar cuando quieras.", asistente) {
+            abrir(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"), Intent(Settings.ACTION_SETTINGS))
+        }
+        val sinLimite = sistema<PowerManager>().isIgnoringBatteryOptimizations(packageName)
+        paso("Batería sin restricciones", if (sinLimite) "Listo." else if (xiaomi) "En la pantalla de Bark entra a «Ahorro de batería» y elige «Sin restricciones»." else "Entra a «Batería» y elige «Sin restricciones».", sinLimite) { abrir(detalles()) }
+        if (xiaomi) paso("Inicio automático", "Activa el interruptor de Bark en la lista. Android no me deja ver si ya lo hiciste.", null) {
+            abrir(Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")), detalles())
+        }
+        paso("Candado en recientes", "Abre las apps recientes, deja presionado Bark y toca el candado.", null, null)
+    }
+
+    private fun detalles() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+    private fun abrir(vararg i: Intent) { for (x in i) { try { startActivity(x); return } catch (e: Exception) { continue } }; aviso("No encontré esa pantalla en este teléfono.") }
+
+    private fun LinearLayout.paso(t: String, nota: String, hecho: Boolean?, accion: (() -> Unit)?) {
+        agregar(Hud.texto(context, (if (hecho == true) "✓ " else "") + t, 16f, if (hecho == true) Hud.VERDE else Hud.TEXTO), 16); agregar(Hud.texto(context, nota, 13f, Hud.SUAVE), 2)
+        if (accion != null && hecho != true) agregar(Hud.boton(context, "Abrir") { accion() }, 6, WRAP_CONTENT)
+    }
+
+    // ------------------------------------------------------------ escucha
+    private fun escucha() = Hud.panel(this, "Escucha").apply {
+        val n = Hud.texto(context, "", 13f, Hud.SUAVE); fun pinta() { n.text = when { a.sensibilidad < 35 -> "Estricto: pocas falsas alarmas, hay que decirlo claro."; a.sensibilidad > 70 -> "Muy atento: responde más fácil, también por error."; else -> "Equilibrado." } }
+        agregar(Hud.texto(context, "Qué tan fácil me despierto")); agregar(deslizador(a.sensibilidad, 100, "Sensibilidad") { a.sensibilidad = it; pinta() }, 0); pinta(); agregar(n, 0)
+        val r = Hud.texto(context, "Di «Bark» cinco veces y me ajusto a tu voz.", 13f, Hud.SUAVE)
+        agregar(Hud.boton(context, "Ajustar a mi voz") { calibrar(r) }, 10, WRAP_CONTENT); agregar(r, 6)
+        agregar(interruptor("Seguir platicando", "Después de contestarte escucho unos segundos sin que digas «Bark».", a.seguirPlatica) { a.seguirPlatica = it }, 14)
+        agregar(interruptor("Tono al escuchar", "", a.tonos) { a.tonos = it })
+        agregar(interruptor("Solo con la pantalla encendida", "Ahorra mucha batería.", a.soloPantalla) { a.soloPantalla = it })
+        agregar(interruptor("Solo mientras se carga", "Como una bocina en tu buró.", a.soloCargando) { a.soloCargando = it })
+        agregar(interruptor("Pausar con 15 % de batería", "", a.pausaBateriaBaja) { a.pausaBateriaBaja = it })
+        agregar(interruptor("Proteger lo privado", "Con el teléfono bloqueado no leo notas ni recuerdos, ni preparo llamadas o mensajes.", a.privadoBloqueado) { a.privadoBloqueado = it })
+    }
+
+    private fun calibrar(r: TextView) {
+        val e = ServicioBark.actual?.escucha?.takeIf { it.encendida } ?: return aviso("Primero enciéndeme en la pantalla principal.")
+        val muestras = ArrayList<Float>(); r.text = "Di «Bark»…"
+        e.calibrando = { p -> runOnUiThread {
+            if (e.calibrando != null) {
+                if (p > -2.5f) muestras += p
+                r.text = if (p > -2.5f) "Oído ${muestras.size} de 5. Otra vez…" else "Eso no me sonó a «Bark». Otra vez…"
+                if (muestras.size >= 5) { e.calibrando = null; a.sensibilidad = Escucha.sensibilidadPara(muestras); aviso("Listo, me ajusté a tu voz."); armar() }
+            }
+        } }
+        reloj.postDelayed({ if (e.calibrando != null) { e.calibrando = null; r.text = "Se acabó el tiempo. Inténtalo en un lugar más tranquilo." } }, 45_000)
+    }
+
+    // ------------------------------------------------------------ voz
+    private fun voz() = Hud.panel(this, "Voz").apply {
+        val propia = a.motorVoz != "sistema"
+        agregar(Hud.texto(context, if (propia) "Uso mi voz: ${Voz.VOCES[a.voz.coerceIn(0, 9)]}. Todas funcionan sin internet." else "Uso la voz de Android. Es más ligera; cuál suena depende de tu teléfono.", 14f, Hud.SUAVE))
+        agregar(Hud.fila(context).apply {
+            addView(Hud.boton(context, "Elegir voz") {
+                AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Voz de Bark").setSingleChoiceItems((Voz.VOCES + "Voz de Android (ligera)").toTypedArray(), if (propia) a.voz else Voz.VOCES.size) { d, i ->
+                    if (i < Voz.VOCES.size) { a.motorVoz = "bark"; a.voz = i } else a.motorVoz = "sistema"
+                    d.dismiss(); probar(); armar()
+                }.show()
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+            addView(Hud.boton(context, "Probar") { probar() })
+        }, 8, WRAP_CONTENT)
+        agregar(Hud.texto(context, "Velocidad"), 14); agregar(deslizador(((a.ritmo - 0.8f) * 100).toInt(), 60, "Velocidad de la voz") { a.ritmo = 0.8f + it / 100f }, 0)
+        if (propia) {
+            agregar(Hud.texto(context, "Calidad"), 6)
+            val op = listOf("Automática" to 0, "Rápida" to 3, "Alta" to 8)
+            agregar(Hud.fila(context).apply { for ((t, v) in op) addView(Hud.boton(context, t, if (a.pasosVoz == v) Hud.VERDE else Hud.LINEA) { a.pasosVoz = v; a.velocidadVoz = 0f; armar() }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }, 4, WRAP_CONTENT)
+            if (a.velocidadVoz > 0) agregar(Hud.texto(context, "Medido aquí: tarda %.2f s en preparar cada segundo de voz.%s".format(a.velocidadVoz, if (a.velocidadVoz > 1f) " Tu teléfono va justo; si oyes pausas, prueba «Rápida» o la voz de Android." else ""), 13f, if (a.velocidadVoz > 1f) Hud.AMBAR else Hud.SUAVE))
+        }
+    }
+
+    private fun probar() { ServicioBark.actual?.anunciar("Hola, soy Bark. Así sueno en tu teléfono.") ?: aviso("Enciéndeme primero en la pantalla principal.") }
+
+    // ------------------------------------------------------------ memoria
+    private fun memoria() = Hud.panel(this, "Memoria").apply {
+        agregar(Hud.texto(context, "Notas, pendientes, recuerdos y contactos dictados. Todo vive solo en este teléfono.", 14f, Hud.SUAVE))
+        agregar(Hud.texto(context, "¿Cómo te digo?"), 10)
+        val campo = EditText(context).apply { setText(a.nombre); hint = "Tu nombre"; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f), false); setPadding(dp(12), dp(10), dp(12), dp(10)); setOnFocusChangeListener { _, f -> if (!f) a.nombre = text.toString() }
+            setOnEditorActionListener { _, _, _ -> a.nombre = text.toString(); clearFocus(); false } }
+        agregar(campo, 4)
+        agregar(Hud.fila(context).apply {
+            addView(Hud.boton(context, "Guardar copia") { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, "bark-memoria.json"), 1) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
+            addView(Hud.boton(context, "Traer copia") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 2) })
+        }, 12, WRAP_CONTENT)
+        agregar(Hud.boton(context, "Borrar historial de plática", Hud.ROSA) { preguntar("¿Borro lo que hemos platicado? Tus notas y recuerdos se quedan.") { Memoria(context).use { it.borrarHistorial() }; aviso("Historial borrado.") } }, 8, WRAP_CONTENT)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(q: Int, r: Int, d: Intent?) {
+        super.onActivityResult(q, r, d)
+        val u = d?.data ?: return
+        try {
+            Memoria(this).use { m ->
+                if (q == 1) { contentResolver.openOutputStream(u)!!.use { it.write(m.exportar().toByteArray()) }; aviso("Copia guardada.") }
+                else { val n = m.importar(contentResolver.openInputStream(u)!!.use { it.readBytes().decodeToString() }); aviso("Traje $n cosas.") }
+            }
+        } catch (e: Exception) { aviso("No pude usar ese archivo.") }
+    }
+
+    // ------------------------------------------------------------ límites
+    private fun limites() = Hud.panel(this, "Lo que Android no me deja").apply {
+        for (t in listOf("Después de reiniciar no puedo encender el micrófono solo, a menos que sea tu asistente predeterminado. Si no lo soy, te dejo una notificación.",
+            "Si otra app usa el micrófono (llamadas, notas de voz, videos), yo oigo silencio hasta que lo suelta.",
+            "Gasto más batería que «Ok Google», porque ellos usan un chip especial que Android no presta a otras apps.",
+            "No puedo prender Wi-Fi, Bluetooth ni datos por ti, ni cerrar otras apps, apagar el teléfono o mandar mensajes sin que toques enviar.",
+            "Con música fuerte o de lejos me cuesta oírte: el teléfono no trae los micrófonos de una bocina.")) agregar(Hud.texto(context, "·  $t", 14f, Hud.SUAVE), 10)
+    }
+
+    private fun preguntar(t: String, si: () -> Unit) { AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(t).setPositiveButton("Sí") { _, _ -> si() }.setNegativeButton("No", null).show() }
+    private fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
+}

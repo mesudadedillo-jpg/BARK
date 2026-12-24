@@ -1,0 +1,10 @@
+<!-- El orbe de interfaz/recursos/bark.png, en vector -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#04131D" android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48" />
+    <path android:strokeColor="#0B5868" android:strokeWidth="6" android:pathData="M54,29a25,25 0,1 1,0 50a25,25 0,1 1,0 -50" />
+    <path android:strokeColor="#2FF3FF" android:strokeWidth="3.2" android:pathData="M54,30.5a23.5,23.5 0,1 1,0 47a23.5,23.5 0,1 1,0 -47" />
+    <path android:strokeColor="#7FD9E2" android:strokeWidth="0.9" android:pathData="M54,36.5a17.5,17.5 0,1 1,0 35a17.5,17.5 0,1 1,0 -35" />
+    <path android:strokeColor="#8FEFF7" android:strokeWidth="1.2" android:pathData="M56.3,48.5L60.7,37.8M48,55L36.7,56.7M58,58.8L66,68" />
+    <path android:fillColor="#9FFCFF" android:pathData="M54,48.4a5.6,5.6 0,1 1,0 11.2a5.6,5.6 0,1 1,0 -11.2" />
+    <path android:strokeColor="#FF4F7B" android:strokeWidth="2" android:pathData="M80.5,64.5A28.5,28.5 0,0 1,67.5,79" />
+</vector>

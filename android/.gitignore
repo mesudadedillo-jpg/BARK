@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.jks
+*.keystore
+# se bajan con herramientas/preparar.py
+.descargas/
+app/libs/
+app/src/main/jniLibs/
+app/src/main/assets/modelos/
+app/src/main/assets/silero_vad.onnx
+fotos/
+salida.txt

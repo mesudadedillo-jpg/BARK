@@ -1,0 +1,51 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val emulador = providers.gradleProperty("emulador").isPresent
+
+android {
+    namespace = "mx.digipyme.bark"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "mx.digipyme.bark"
+        minSdk = 28          // Android 9: lo que pide llama.cpp
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Los teléfonos actuales son arm64; x86_64 solo hace falta en el emulador.
+        ndk { abiFilters += if (emulador) listOf("x86_64") else listOf("arm64-v8a") }
+    }
+
+    sourceSets["main"].kotlin.srcDir("src/main/kotlin")
+    sourceSets["test"].kotlin.srcDir("src/test/kotlin")
+    sourceSets["androidTest"].kotlin.srcDir("src/androidTest/kotlin")
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // El servidor del modelo se ejecuta como archivo, así que debe quedar extraído al instalar.
+    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libllama*.so" } }
+    lint { abortOnError = true; checkReleaseBuilds = false; disable += setOf("HardcodedText", "SetTextI18n", "OldTargetApi", "GradleDependency") }
+}
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+
+dependencies {
+    // Bark no usa AndroidX ni otras librerías: solo Kotlin y sherpa-onnx (oído, voz y detección de voz).
+    implementation(files("libs/sherpa-onnx.jar"))
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    doFirst {
+        if (!file("libs/sherpa-onnx.jar").exists()) throw GradleException("Primero corre: python herramientas/preparar.py")
+    }
+}
