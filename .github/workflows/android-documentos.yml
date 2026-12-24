@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: ["a_abrirCon", "b_word d_presentacion", "c_pdf", "e_excel f_crearYEscanear", "g_porVoz h_corrector", "i_imagenes"]
+        parte: ["a_abrirCon", "b_word d_presentacion", "c_pdf", "e_excel f_crearYEscanear", "g_porVoz h_corrector", "i_imagenes", "j_portadas k_leerYEstudiar"]
     defaults: { run: { working-directory: android } }
     steps:
       - uses: actions/checkout@v4

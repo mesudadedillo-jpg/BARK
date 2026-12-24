@@ -67,7 +67,7 @@ class Archivero(private val ctx: Context) {
     }
     /** Guarda en Documentos › Bark. [antes]: la copia que ya se había hecho, para actualizarla en vez de llenar la carpeta. */
     fun copia(f: File, nombre: String, mime: String, antes: String): JSONObject {
-        if (antes.isNotEmpty()) { val u = Uri.parse(antes); try { escribir(u, f); return listo(u, info(u).nombre) } catch (_: Exception) { /* la borraron o la movieron: se hace otra */ } }
+        if (antes.isNotEmpty()) { val u = Uri.parse(antes); try { runCatching { respaldar(u) }; escribir(u, f); return listo(u, info(u).nombre) } catch (_: Exception) { /* la borraron o la movieron: se hace otra */ } }
         val n = limpio(nombre)
         if (Build.VERSION.SDK_INT >= 29) {
             val v = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, n); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, "$CARPETA/"); put(MediaStore.MediaColumns.IS_PENDING, 1) }
@@ -83,14 +83,26 @@ class Archivero(private val ctx: Context) {
     fun en(u: Uri, f: File): JSONObject { try { escribir(u, f) } catch (e: Exception) { throw Falla("No pude guardar ahí. Prueba con otra carpeta.") }; return listo(u, info(u).nombre, "la carpeta que elegiste") }
     /** Cambia el original. Antes guarda un respaldo y, si algo falla, lo regresa. */
     fun original(u: Uri, f: File): JSONObject {
-        val i = info(u); limpiarRespaldos(); val b = File(respaldos, "${System.currentTimeMillis()}-${limpio(i.nombre)}")
-        try { abrir(u).use { e -> b.outputStream().use { e.copyTo(it) } } } catch (e: Exception) { b.delete(); throw Falla("No pude hacer el respaldo, así que no toqué el original. Guarda una copia.") }
+        val i = info(u); val b = try { respaldar(u) } catch (e: Exception) { throw Falla("No pude hacer el respaldo, así que no toqué el original. Guarda una copia.") }
         try { escribir(u, f) } catch (e: Exception) { val volvio = runCatching { escribir(u, b) }.isSuccess; throw Falla(if (volvio) "Ese lugar no me deja cambiar el archivo. Quedó como estaba; guarda una copia." else "No pude cambiarlo bien. Tengo el respaldo a salvo en Bark; guarda una copia ahora.") }
         return listo(u, i.nombre, "el mismo lugar")
     }
     private fun listo(u: Uri, nombre: String, lugar: String = "Documentos › Bark"): JSONObject { recordar(u, nombre); return JSONObject().put("uri", u.toString()).put("nombre", nombre).put("lugar", lugar) }
     private fun sinEspacio(f: File) = if (ctx.filesDir.usableSpace < f.length() * 2 + 5_000_000) "Tu teléfono no tiene espacio para guardarlo. Libera un poco y vuelve a intentar." else "No pude guardar la copia. Prueba con «Elegir carpeta y nombre»."
-    private fun limpiarRespaldos() { val viejo = System.currentTimeMillis() - 30L * 86_400_000; val l = respaldos.listFiles().orEmpty().sortedByDescending { it.name }; var t = 0L; for (x in l) { t += x.length(); if (x.lastModified() < viejo || t > 300_000_000) x.delete() } }
+// ------------------------------------------------------------ versiones: cómo estaba el archivo antes de cada guardado
+    private fun de(u: Uri) = File(respaldos, java.lang.Long.toHexString(u.toString().hashCode() * 31L + u.toString().length).trimStart('-'))
+    private fun respaldar(u: Uri): File {
+        val i = info(u); val d = de(u).apply { mkdirs() }; File(d, "nombre").writeText(i.nombre); val b = File(d, "${System.currentTimeMillis()}.${i.ext.ifEmpty { "x" }}")
+        try { abrir(u).use { e -> b.outputStream().use { e.copyTo(it, 1 shl 16) } } } catch (e: Exception) { b.delete(); throw e }
+        // Si no cambió desde el último respaldo, no se guarda dos veces.
+        lista(d).drop(1).firstOrNull()?.let { if (it.length() == b.length() && huella(it.inputStream()) == huella(b.inputStream())) it.delete() }; limpiarRespaldos(d); return b
+    }
+    internal fun respaldarParaPruebas(u: Uri) = respaldar(u)
+    private fun lista(d: File) = d.listFiles { f -> f.name != "nombre" }.orEmpty().sortedByDescending { it.name }
+    /** Hasta 30 por documento, 30 días y 300 MB en total. */
+    private fun limpiarRespaldos(d: File) { val viejo = System.currentTimeMillis() - 30L * 86_400_000; lista(d).drop(30).forEach { it.delete() }; var t = 0L; respaldos.walk().filter { it.isFile && it.name != "nombre" }.sortedByDescending { it.name }.forEach { t += it.length(); if (it.lastModified() < viejo || t > 300_000_000) it.delete() }; respaldos.listFiles()?.forEach { x -> if (x.isDirectory && x != d && lista(x).isEmpty()) x.deleteRecursively() } }
+    fun versiones(u: Uri) = JSONArray(lista(de(u)).map { JSONObject().put("n", it.name).put("cuando", it.nameWithoutExtension.toLongOrNull() ?: it.lastModified()).put("tam", it.length()) })
+    fun version(u: Uri, n: String): JSONObject { if (!n.matches(Regex("\\d{10,16}\\.[a-z0-9]{1,6}"))) throw Falla("Ya no tengo esa versión."); val x = File(de(u), n); if (!x.exists()) throw Falla("Ya no tengo esa versión."); val (id, f) = nuevo(); x.copyTo(f, true); return JSONObject().put("id", id).put("ext", x.extension) }
     fun limpio(n: String): String { val e = n.substringAfterLast('.', ""); return n.substringBeforeLast('.').replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('.').take(100).ifBlank { "Documento" } + if (e.isEmpty()) "" else ".$e" }
 
     // ------------------------------------------------------------ borrador, por si Android cierra a Bark
