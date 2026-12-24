@@ -141,6 +141,7 @@ class EnrutadorTest {
         assertEquals(null, mx.digipyme.bark.texto.Texto.despuesDelLlamado("Var cuánta batería tengo"))
         assertEquals(true, mx.digipyme.bark.texto.Texto.quizaLlamado("Var cuánta batería tengo"))
         assertEquals("cuánta batería tengo", mx.digipyme.bark.texto.Texto.quitarLlamado("Var cuánta batería tengo"))
+        assertEquals("qué hora es?", mx.digipyme.bark.texto.Texto.quitarLlamado("¿Varr qué hora es?"))
         for (x in listOf("Barcelona ganó ayer", "Vamos al parque", "El barco zarpó", "Para mañana")) assertEquals(x, false, mx.digipyme.bark.texto.Texto.quizaLlamado(x))
     }
 

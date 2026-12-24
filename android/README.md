@@ -1,35 +1,81 @@
 # Bark para Android
 
-El mismo Bark de la PC, hecho para el teléfono: dices **«Bark, pon una alarma a las siete»** y lo hace, sin internet.
+El mismo Bark de la PC, hecho para el teléfono: dices **«Bark, pon una alarma a las siete»** y lo hace, sin internet y sin esperar.
 Es una app nativa en Kotlin, sin librerías de interfaz. No es el programa de Windows empaquetado: comparte la idea (enrutador directo, permiso antes de lo delicado, memoria local, el orbe) y la voz.
 
 ## Cómo escucha
 
 ```
-micrófono ─► ¿hay sonido? ─► detector de «Bark» ─► dictado en español ─► enrutador ─► acción
-             (casi gratis)    (dos redes, 0.6 MB)   (FastConformer)       └► modelo local ─► voz
+micrófono ─► ¿hay sonido? ─► detector de «Bark» ─► dictado en español ─► enrutador ─► acción ─► voz ya grabada
+             (casi gratis)    (dos redes, 0.6 MB)   (FastConformer)       ├► respuestas ya escritas
+                                                                          ├► datos en vivo (internet)
+                                                                          └► modelo local, solo si nada de lo anterior contestó
 ```
 
 1. **En silencio** solo mide el volumen.
 2. **Si hay sonido**, dos redes muy chicas buscan la palabra «Bark» en el último segundo. Se entrenaron para este proyecto solo con voces sintéticas (ver `herramientas/detector/`).
 3. **Después de «Bark»** graba la orden en memoria, la transcribe y la descarta. Si el detector dudó y el dictado tampoco oyó «Bark», no hace nada.
 
-Nunca escribe audio en disco. Mientras escucha hay una notificación fija con **Apagar** y **Pausar 1 hora**, y un botón para los ajustes rápidos.
+### Por qué contesta rápido
+
+- **Corta en cuanto ya entendió.** A los 0.2 s de silencio transcribe por adelantado; si la orden ya está completa («qué hora es»), no espera los 0.9 s normales.
+- **El modelo es el último recurso.** Un «hola» o un chiste salen de `assets/respuestas.txt`; capitales, unidades, inglés y fechas, de `cerebro/Saber.kt`.
+- **La voz ya está grabada.** `assets/clips.bin` trae unas 1,400 frases y pedazos con la voz 8, que se unen al vuelo («Son las ocho» + «y cuarto»). Lo que no está se genera y se guarda para la próxima; si generarlo tardaría más de un segundo, lo dice la voz de Android.
+- **Se mide solo.** Ajustes › Qué tan rápido soy enseña cuánto tardó cada parte en ese teléfono.
+
+### Sin modelos
+
+Si el teléfono tiene menos de 3 GB de RAM o el dictado no carga, Bark usa el dictado y la voz de Android. El dictado de Android puede necesitar internet y mandar el audio a quien lo hizo; se elige en Ajustes › Escucha. Escribir siempre funciona.
+
+El dictado propio nunca escribe audio en disco. Mientras escucha hay una notificación fija con **Apagar** y **Pausar 1 hora**, y un botón para los ajustes rápidos.
 
 ## Qué sabe hacer
 
 | | |
 |---|---|
-| Apps | «abre WhatsApp», también con nombres aproximados («wasap», «yutub») |
+| Apps | «abre WhatsApp», «Spotify», también mal dictadas («wasap», «yutub»); «cierra todas las pestañas» ⚙️ |
+| Notificaciones | «borra las notificaciones» ⚙️ |
+| Volumen | música, alarma, timbre, notificaciones o llamada: «pon el volumen de la alarma a 100»; vibrador, silencio ⚙️ y brillo ⚙️ |
+| Botones | inicio, atrás ⚙️, bloquear ⚙️, captura ⚙️, cámara, linterna |
 | Reloj | alarmas en el reloj del teléfono, temporizadores, recordatorios, «cuánto falta» |
-| Teléfono | volumen, linterna, batería, espacio, abrir ajustes |
-| Música | pausa, siguiente, «pon Daft Punk en Spotify» |
+| Música | «pon Daft Punk», pausa, siguiente. Con Spotify gratis puede sonar otra canción: así lo limita Spotify |
 | Listas | notas, pendientes, «recuerda que…», «¿qué sabes de mí?» |
+| En vivo 🌐 | clima, calidad del aire, dólar y otras monedas, bitcoin, noticias, sismos, «¿quién fue…?» |
+| Plática corta | saludos, chistes, adivinanzas, capitales, unidades, inglés básico, cuentas, fechas |
 | Comunicación | deja listos llamadas y WhatsApp; **tú tocas llamar o enviar** 🔒 |
-| Otras | cuentas, fecha y hora, búsquedas (esas sí usan internet) |
-| Plática | con un modelo que se baja una vez desde Ajustes |
+| Apagarse | «deja de escucharme», «apágate», «duérmete una hora» |
+| Plática larga | con un modelo que se baja una vez desde Ajustes |
 
-🔒 Pide permiso, por voz o en pantalla: llamadas, mensajes, y borrar notas, recuerdos o avisos. Con el teléfono bloqueado no lee ni toca lo privado.
+🔒 Pide permiso, por voz o en pantalla: llamadas, mensajes, y borrar notas o recuerdos. Lo demás lo hace sin preguntar. Con el teléfono bloqueado no lee ni toca lo privado.
+
+⚙️ Necesita un permiso opcional que se activa en Ajustes › Permisos opcionales. Sin él, Bark dice cuál falta.
+
+### Permisos opcionales
+
+| Permiso | Para qué | Qué ve |
+|---|---|---|
+| Accesibilidad | cerrar recientes, inicio, atrás, bloquear, captura | No recibe eventos. Al cerrar todo busca solo el botón de «cerrar todo» en la pantalla de recientes |
+| Acceso a notificaciones | borrarlas todas | Se conecta un momento, las borra y se desconecta. Nunca pide la lista ni el contenido |
+| Mostrar sobre otras apps | abrir apps y música desde atrás | Nada; no dibuja encima |
+| No molestar | silencio total | Nada |
+| Modificar ajustes del sistema | brillo | Nada |
+
+«Pestañas» son las apps recientes: es a lo que casi todos les dicen así en un teléfono. Las de Chrome no se pueden cerrar desde otra app; si pides esas, Bark abre Chrome y dice dónde tocar.
+
+### Qué sale a internet
+
+Solo lo marcado con 🌐, y solo cuando se pide: el texto de la pregunta (una ciudad, un tema), nunca audio, notas ni nombre. Se apaga en Ajustes › Datos en vivo. Ninguna fuente pide clave ni cuenta:
+
+| Dato | Fuente | Condiciones |
+|---|---|---|
+| Clima, aire | [Open-Meteo](https://open-meteo.com/en/terms) (aire: CAMS) | uso no comercial, menos de 10,000 consultas al día, CC BY 4.0 |
+| Monedas | [ExchangeRate-API](https://www.exchangerate-api.com/docs/free) abierta | con crédito, un dato al día, sin redistribuir |
+| Cripto | [CoinGecko](https://www.coingecko.com/) público | pocas consultas por minuto, con crédito |
+| Noticias | Google Noticias (RSS) | lector personal no comercial |
+| Sismos | [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | dominio público |
+| Artículos | [Wikipedia](https://es.wikipedia.org/) | CC BY-SA, con crédito |
+
+Si Bark llega a venderse, clima, noticias y cripto necesitarían un plan de pago u otra fuente.
 
 ## Modelos
 
@@ -45,7 +91,7 @@ Los tres primeros y la voz vienen dentro del APK. Corren con [sherpa-onnx](https
 
 ### Qué esperar de la plática
 
-Un modelo que cabe en un teléfono es chico: sirve para charlar y explicar cosas sencillas, pero **inventa datos** (al probarlo se equivocó con Benito Juárez). Por eso las órdenes comunes no pasan por él, y cuando él deduce una acción, Bark dice qué entendió y pregunta antes de hacerla. `herramientas/probar_cerebro.py` compara los modelos con la misma personalidad de la app.
+Un modelo que cabe en un teléfono es chico: sirve para charlar y explicar cosas sencillas, pero **inventa datos** (al probarlo se equivocó con Benito Juárez). Por eso entra al final. Si él deduce una acción fácil de deshacer (volumen, linterna, música, abrir una app), Bark la hace; si es otra y no se parece a lo que dijiste, pregunta antes. `herramientas/probar_cerebro.py` compara los modelos con la misma personalidad de la app.
 
 ## Compilar
 
@@ -65,13 +111,19 @@ Abre la carpeta `android/` en Android Studio y ejecuta `app`, o desde la termina
 
 Para el emulador agrega `--emulador` a `preparar.py` y `-Pemulador` a `gradlew`; `herramientas/probar_emulador.sh` corre la prueba de punta a punta. En el emulador no hay modelo de plática, porque llama.cpp solo publica la versión arm64.
 
+### Cambiar lo que contesta
+
+Edita `app/src/main/assets/respuestas.txt` o `voz/Guion.kt`, corre las pruebas (dejan la lista en `app/build/guion.tsv`) y graba con `herramientas/voces/grabar.py`. Lo que no esté grabado igual se dice, solo que tarda más.
+
 ## Lo que Android no deja
 
 - **Volver a escuchar solo después de reiniciar.** Desde Android 14 el micrófono se toma con la app a la vista. La excepción es el asistente predeterminado; si Bark no lo es, deja una notificación para volver con un toque.
-- **Abrir apps desde atrás**, salvo que Bark sea el asistente predeterminado. Si no, deja una notificación.
+- **Abrir apps desde atrás**, salvo que Bark sea el asistente predeterminado o tenga «Mostrar sobre otras apps». Xiaomi pide además «ventanas emergentes en segundo plano». Si falta, deja una notificación.
 - **Oír mientras otra app usa el micrófono** (llamadas, notas de voz): Android le entrega silencio.
 - **Escuchar con el chip de bajo consumo** que usan «Ok Google» y Alexa: solo es para apps del fabricante. Bark usa el procesador y gasta más.
-- **Cambiar Wi-Fi, Bluetooth, datos o modo avión**, cerrar otras apps o apagar el teléfono.
+- **Cambiar Wi-Fi, Bluetooth, datos o modo avión**, o apagar el teléfono sin que lo confirmes.
+- **Cerrar una app por su nombre.** «Cierra Spotify» la pausa y te saca de ella.
+- **Dar permisos especiales a una app instalada desde un archivo** sin un paso más: en la información de Bark, los tres puntos y «Permitir ajustes restringidos».
 - **Vivir en paz en Xiaomi, Redmi y POCO**: hay que darle inicio automático y batería sin restricciones. En Ajustes › Que no me cierren están los pasos.
 
 ## Estructura
@@ -79,10 +131,10 @@ Para el emulador agrega `--emulador` a `preparar.py` y `-Pemulador` a `gradlew`;
 ```
 android/app/src/main/kotlin/mx/digipyme/bark/
 ├── audio/      micrófono, detector de «Bark», dictado
-├── voz/        voz por frases, con interrupción
-├── cerebro/    enrutador, fechas, cuentas, modelo local, descargas
+├── voz/        frases grabadas, voz generada y la de Android
+├── cerebro/    enrutador, respuestas, datos en vivo, cuentas, modelo local
 ├── acciones/   lo que hace en el teléfono
 ├── datos/      notas, pendientes, recuerdos (SQLite)
-├── servicio/   servicio en primer plano, avisos, asistente, botón rápido
+├── servicio/   servicio en primer plano, avisos, asistente, permisos opcionales
 └── ui/         orbe, pantalla principal, ajustes
 ```

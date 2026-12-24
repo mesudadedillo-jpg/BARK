@@ -19,7 +19,7 @@ object Texto {
             .replace(Regex("\\s+"), " ").trim()
 
     // El dictado escribe «Bark» de muchas formas: bark, barc, bart, park, barque, back, mark…
-    private const val NOMBRE = "(?:[bvpmw]+a+r*(?:c|k|ck|ks|que|qu|q|g|t|th|rk|x|ch)s?|bar|barr|var|par|ba)"
+    private const val NOMBRE = "(?:[bvpmw]+a+r*(?:c|k|ck|ks|que|qu|q|g|t|th|rk|x|ch)s?|bar|barr|[bv]ar{1,4}|par|ba)"
     private val LLAMADO = Regex("^(?:(?:oye|oie|ey|hey|hola|ok|okey|a ver)\\s+)?$NOMBRE\\b[\\s,.:]*", RegexOption.IGNORE_CASE)
     private val LLAMADO_CLARO = Regex("^(?:(?:oye|oie|ey|hey|hola|ok|okey|a ver)\\s+)?(?:[bvpm]a+r+(?:c|k|ck|ks|que|q|g|t|th|x)|back|bak|bac)\\b", RegexOption.IGNORE_CASE)
     private val PEGADO = Regex("^(?:oye|hola)?[bvp]ar[ck]+(?=(?:abre|pon|prende|apaga|sube|baja|que|cuant|anota|recuerd|llama|busca|manda|lee|dime|cuent)[a-z ]*)", RegexOption.IGNORE_CASE)

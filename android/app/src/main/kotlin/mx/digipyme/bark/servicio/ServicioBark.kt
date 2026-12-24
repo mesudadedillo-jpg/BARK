@@ -206,7 +206,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         if (oido == null) return
         val mio = turno
         oidos.execute {
-            if (mio != turno) return@execute
+            if (mio != turno || escucha.pausaActual != pausa) return@execute
             val dicho = transcribir(audio); adelanto = Adelanto(pausa, dicho)
             val texto = limpiar(dicho, puntaje) ?: return@execute
             if (texto.isBlank()) { if (!huboVoz) escucha.invitar() } else if (cerebro.completa(texto)) escucha.cerrarEn(pausa)

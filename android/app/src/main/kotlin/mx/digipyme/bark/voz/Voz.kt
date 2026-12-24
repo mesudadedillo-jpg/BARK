@@ -117,8 +117,13 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
             if (t.contains("bark", true)) diceNombre = true
             val c = clips
             if (c == null) { Texto.frases(t).forEach { frases.put(it) }; return }
-            for (p in c.partir(t)) if (p is Clips.Parte.Libre) trocear(p.texto).forEach { frases.put(it) } else frases.put(p)
+            val partes = c.partir(t)
+            // Si algo de la frase lo tendrá que decir la voz de Android, que la diga completa: dos voces en una frase suenan mal.
+            if (ajustes.motorVoz == "auto" && !sinVozAndroid && partes.any { it is Clips.Parte.Libre && !guardada(it.texto).isFile && tardaria(it.texto) }) { frases.put(Entera(t, partes)); return }
+            poner(partes) { frases.put(it) }
         }
+
+        private fun poner(partes: List<Clips.Parte>, a: (Any) -> Unit) { for (p in partes) if (p is Clips.Parte.Libre) trocear(p.texto).forEach(a) else a(p) }
 
         /** El primer pedazo corto, para que empiece a sonar pronto. */
         private fun trocear(t: String): List<String> {
@@ -144,10 +149,13 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
         }
 
         private fun preparar() {
+            val resto = ArrayDeque<Any>()
             try {
                 while (!cortada) {
-                    val s = when (val f = frases.take()) {
+                    val f = resto.removeFirstOrNull() ?: frases.take()
+                    val s = when (f) {
                         FIN -> break
+                        is Entera -> conAndroid(f.texto) ?: run { poner(f.partes) { resto.addLast(it) }; null } ?: continue
                         is Clips.Parte.Grabada -> Adpcm.doble(clips?.sonido(f.clave) ?: continue)
                         is Clips.Parte.Pausa -> FloatArray(HZ * f.ms / 1000)
                         else -> sintetizar(f as String) { cortada } ?: continue
@@ -199,7 +207,7 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     /** Convierte una frase en audio a 44 100 Hz: de lo que ya dijo antes, con mi voz, o con la de Android si mi voz tardaría. */
     private fun sintetizar(f: String, cortada: () -> Boolean = { false }): FloatArray? {
         val propia = ajustes.motorVoz != "sistema"
-        val guardada = File(ctx.cacheDir, "voz/" + java.lang.Long.toHexString(f.hashCode().toLong() * 1_000_003 + f.length * 31L + ajustes.voz) + ".adp")
+        val guardada = guardada(f)
         if (propia && guardada.isFile) runCatching { guardada.setLastModified(System.currentTimeMillis()); val b = guardada.readBytes(); return Adpcm.doble(Adpcm.abrir(ByteBuffer.wrap(b), 0, b.size * 2)) }
         if (!propia || (ajustes.motorVoz == "auto" && tardaria(f))) conAndroid(f)?.let { return it }
         try { cargar() } catch (e: Throwable) { Log.w("Bark", "voz propia", e); return if (propia) conAndroid(f) else null } // sin la voz propia, mejor la de Android que quedarse callado
@@ -215,6 +223,9 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
         if (ajustes.voz == Ajustes.VOZ_GRABADA) runCatching { guardada.parentFile!!.mkdirs(); guardada.writeBytes(Adpcm.cerrar(Adpcm.mitad(s))); limpiar(guardada.parentFile!!) }
         return s
     }
+
+    private class Entera(val texto: String, val partes: List<Clips.Parte>)
+    private fun guardada(f: String) = File(ctx.cacheDir, "voz/" + java.lang.Long.toHexString(f.hashCode().toLong() * 1_000_003 + f.length * 31L + ajustes.voz) + ".adp")
 
     /** ¿Mi voz haría esperar más de un segundo? (o nunca se cargó, porque este teléfono no puede) */
     private fun tardaria(f: String): Boolean {

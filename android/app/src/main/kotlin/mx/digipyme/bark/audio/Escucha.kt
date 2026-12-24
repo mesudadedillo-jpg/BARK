@@ -79,6 +79,8 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
     /** La orden de esa pausa ya estaba completa: no esperar más silencio. */
     fun cerrarEn(pausa: Int) { cerrar = pausa }
     @Volatile private var cerrar = 0
+    /** La pausa en curso, o 0 si ya siguió hablando: lo que se entendió de una anterior ya no sirve. */
+    @Volatile var pausaActual = 0; private set
     /** Dijo solo «Bark»: suena el tono para que siga. */
     fun invitar() { invita = true }
     @Volatile private var invita = false
@@ -135,11 +137,11 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                         var voz = false
                         for (i in 0 until n) { paraVad[enVad++] = bloque[i]; if (enVad == 512) { enVad = 0; if (vad != null && vad.compute(paraVad) > 0.5f) voz = true } }
                         if (vad == null) voz = rms > max(0.004f, ruido * 3f)
-                        if (voz && orden.cuenta(n / HZ.toFloat())) pausa = 0
+                        if (voz && orden.cuenta(n / HZ.toFloat())) { pausa = 0; pausaActual = 0 }
                         if (invita) { invita = false; if (pausa != 0 && !orden.huboVoz && ajustes.tonos && !eventos.hablando) tono?.startTone(ToneGenerator.TONE_PROP_BEEP, 60) }
                         val paso = orden.paso(voz, n / HZ.toFloat())
                         when (if (cerrar != 0 && cerrar == pausa) Grabacion.Paso.FIN else paso) {
-                            Grabacion.Paso.PAUSA -> { pausa = ++pausas; eventos.pausa(orden.copia(), orden.puntaje, orden.huboVoz, pausa) }
+                            Grabacion.Paso.PAUSA -> { pausa = ++pausas; pausaActual = pausa; eventos.pausa(orden.copia(), orden.puntaje, orden.huboVoz, pausa) }
                             Grabacion.Paso.FIN -> {
                                 modo = Modo.PROCESANDO; Centro.fijar(Estado.PENSANDO); cerrar = 0
                                 Tiempos.termino(SystemClock.elapsedRealtime() - (orden.silencio * 1000).toLong())
@@ -238,5 +240,5 @@ class Grabacion {
         return r
     }
 
-    companion object { const val SILENCIO_FINAL = 0.9f; const val PAUSA = 0.3f; const val MAXIMO = 15f }
+    companion object { const val SILENCIO_FINAL = 0.9f; const val PAUSA = 0.2f; const val MAXIMO = 15f }
 }

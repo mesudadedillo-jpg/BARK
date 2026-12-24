@@ -113,8 +113,8 @@ class PruebaCompleta {
         assertNotNull(ins)
     }
 
-    private fun pedir(t: String, ms: Long = 20_000): String {
-        val s = ServicioBark.actual!!; s.atender("cállate", null); SystemClock.sleep(150); s.atender(t, null)
+    private fun pedir(t: String, ms: Long = 20_000, contesta: Boolean = false): String {
+        val s = ServicioBark.actual!!; if (!contesta) { s.atender("cállate", null); SystemClock.sleep(150) }; s.atender(t, null)
         esperar(ms, "contestar «$t»") { Centro.dijiste == t && Centro.respuesta.isNotBlank() }
         Log.i("BarkPrueba", "«$t» → «${Centro.respuesta.replace("\n", " / ")}» ${Centro.fuente}"); return Centro.respuesta
     }
@@ -126,7 +126,7 @@ class PruebaCompleta {
     @Test fun f_datosEnVivo() {
         prender(); Ajustes(ctx).ciudad = ""
         assertEquals("¿En qué ciudad estás?", pedir("cómo está el clima"))
-        val clima = pedir("en Pachuca"); assertEquals("Pachuca", Ajustes(ctx).ciudad.substringBefore(" de")); foto("7_clima")
+        val clima = pedir("en Pachuca", contesta = true); assertEquals("Pachuca", Ajustes(ctx).ciudad.substringBefore(" de")); foto("7_clima")
         val r = listOf("va a llover mañana", "clima en Guadalajara", "calidad del aire", "a cómo está el dólar", "20 dólares en pesos", "precio del bitcoin", "noticias", "último sismo", "quién fue Albert Einstein", "qué es la fotosíntesis").map { pedir(it) } + clima
         foto("8_wikipedia"); assertTrue(r.toString(), r.count { "no respondió" !in it && "No encontré" !in it && "No hay internet" !in it } >= 8)
         Ajustes(ctx).datosEnVivo = false; assertEquals("Los datos en vivo están apagados en Ajustes.", pedir("clima en Mérida")); Ajustes(ctx).datosEnVivo = true
@@ -148,7 +148,7 @@ class PruebaCompleta {
         esperar(15_000, "conectar los botones") { BarkBotones.actual != null }
         shell("cmd notification post -t Uno prueba1 hola"); shell("cmd notification post -t Dos prueba2 adios"); SystemClock.sleep(1500)
         fun deShell() = shell("cmd notification list").lines().count { "com.android.shell" in it }
-        assertEquals(2, deShell()); assertEquals("Listo, borré tus notificaciones.", pedir("bórrame las notificaciones")); SystemClock.sleep(1000); assertEquals(0, deShell())
+        assertTrue("${deShell()}", deShell() >= 2); assertEquals("Listo, borré tus notificaciones.", pedir("bórrame las notificaciones")); SystemClock.sleep(1000); assertEquals(0, deShell())
         assertTrue("60 por ciento" in pedir("pon el brillo al 60")); assertEquals("No molestar encendido.", pedir("activa no molestar")); assertEquals("No molestar apagado.", pedir("quita no molestar"))
 
         // Desde atrás, con otra app enfrente

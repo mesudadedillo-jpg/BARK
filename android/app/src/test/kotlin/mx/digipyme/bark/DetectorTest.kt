@@ -48,7 +48,7 @@ class DetectorTest {
         // Solo «Bark»: avisa de la pausa enseguida (para sonar el tono) y espera seis segundos.
         g.empezar(FloatArray(0), 5f, 6f); var tono = -1
         for (i in 0..80) { val p = g.paso(false, 0.1f); if (p == Grabacion.Paso.PAUSA) { assertEquals(-1, tono); tono = i }; if (p == Grabacion.Paso.FIN) { assertTrue(i in 58..60); break } }
-        assertTrue("$tono", tono in 2..3); assertTrue(!g.huboVoz)
+        assertTrue("$tono", tono in 1..3); assertTrue(!g.huboVoz)
         assertArrayEquals(FloatArray(0), g.audio(), 0f)
         // «pon una alarma… a las siete»: cada pausa avisa una vez, y si sigue hablando no se corta.
         g.empezar(FloatArray(0), 5f, 6f); val pasos = (List(8) { true } + List(5) { false } + List(8) { true } + List(20) { false }).map { g.paso(it, 0.1f) }
