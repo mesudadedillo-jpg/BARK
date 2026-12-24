@@ -93,7 +93,7 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 
 Después de optimizar mide otra vez y dice cuánta memoria libre había y cuánta hay. Si no cambió, lo dice.
 
-`limpieza/AvisoLimpieza.kt` revisa cada seis horas y avisa como mucho una vez por semana, de 10 a 21 h y solo si hay algo que atender. Se cambia o se apaga en la pantalla de Limpiar y en la misma notificación.
+`limpieza/AvisoLimpieza.kt` revisa cada seis horas y avisa como mucho una vez por semana (cada tres días si casi no queda espacio), de 10 a 21 h y solo si hay algo que atender. Se cambia o se apaga en la pantalla de Limpiar y en la misma notificación.
 
 ### Frases parecidas
 
