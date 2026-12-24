@@ -292,6 +292,11 @@
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/html" />
                 <data android:mimeType="application/json" />
+            </intent-filter>
+            <!-- Una foto también la reciben los subtítulos y fotos de Bark: el nombre dice qué hace cada una -->
+            <intent-filter android:label="Bark: escanear a PDF">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
