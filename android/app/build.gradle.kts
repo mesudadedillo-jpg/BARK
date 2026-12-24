@@ -39,8 +39,8 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    // Bark no usa AndroidX ni otras librerías: solo Kotlin y sherpa-onnx (oído, voz y detección de voz).
-    implementation(files("libs/sherpa-onnx.jar"))
+    // Bark no usa AndroidX ni otras librerías: solo Kotlin, sherpa-onnx (oído, voz y detección de voz) y ONNX Runtime (quitar el fondo).
+    implementation(files("libs/sherpa-onnx.jar", "libs/onnxruntime.jar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.vaadin.external.google:android-json:0.0.20131108.vaadin1") // el mismo org.json de Android, solo para las pruebas en la PC
     androidTestImplementation("androidx.test:runner:1.6.2")
@@ -49,6 +49,6 @@ dependencies {
 
 tasks.matching { it.name == "preBuild" }.configureEach {
     doFirst {
-        if (!file("libs/sherpa-onnx.jar").exists()) throw GradleException("Primero corre: python herramientas/preparar.py")
+        if (!file("libs/onnxruntime.jar").exists()) throw GradleException("Primero corre: python herramientas/preparar.py")
     }
 }

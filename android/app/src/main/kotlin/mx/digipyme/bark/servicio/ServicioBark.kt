@@ -94,7 +94,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         var falla = ""
         if (oidoPropio()) try {
             Modelos.preparar(this) { Centro.fijar(Estado.CARGANDO, "Primera vez: guardando mis modelos, $it %") }
-            oido = Oido(this).also { it.transcribir(FloatArray(8000)) } // la primera pasada siempre es la lenta: que no te toque a ti
+            oido = Oido.tomar(this).also { it.transcribir(FloatArray(8000)) } // la primera pasada siempre es la lenta: que no te toque a ti
         } catch (e: Throwable) { Log.e("Bark", "dictado", e); falla = e.message.orEmpty() }
         if (oido == null && !oidoAndroid.disponible) { Centro.fijar(Estado.APAGADO, "No pude cargar mi dictado y este teléfono no trae otro. Escríbeme y te contesto igual. $falla"); return }
         preparado = true
