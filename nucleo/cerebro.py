@@ -1,7 +1,7 @@
 """
 cerebro.py
 El núcleo de Bark: bucle de decisión y herramientas.
-Corre el modelo localmente via llama-cpp-python, sin servidores externos.
+Corre el modelo en este equipo con Ollama o llama-cpp-python; la nube es opcional.
 Mantiene memoria conversacional entre turnos via historial.py.
 """
 
@@ -1024,10 +1024,14 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
     respuesta_final_texto = None
 
     for iteracion in range(limite):
-        if mensaje_sensible:
-            respuesta_llm, _origen = _llamar_modelo_local(mensajes), "local"
-        else:
-            respuesta_llm, _origen = responder(mensajes, _llamar_modelo_local)
+        try:
+            if mensaje_sensible:
+                respuesta_llm, _origen = _llamar_modelo_local(mensajes), "local"
+            else:
+                respuesta_llm, _origen = responder(mensajes, _llamar_modelo_local)
+        except SinModeloLocal as error:
+            print(f"[CEREBRO] {error}")
+            return error.para_hablar
         decision = _parsear_respuesta_json(respuesta_llm)
 
         if decision is None:
@@ -1094,9 +1098,33 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
     return respuesta_final_texto
 
 
+class SinModeloLocal(RuntimeError):
+    """No hay nube ni modelo local: Bark lo dice claro en vez de caerse."""
+
+    @property
+    def para_hablar(self) -> str:
+        from nucleo import ollama_local
+        paso = ollama_local.resumen()
+        return ("Para eso necesito pensar, y ahora no tengo internet ni un modelo local listo. "
+                f"Las órdenes directas sí funcionan. {paso}")
+
+
 def _llamar_modelo_local(mensajes) -> str:
-    """Envia la conversación al modelo local; se carga solo si hace falta."""
-    modelo = cargar_modelo()
+    """Envía la conversación al modelo local: Ollama si está listo y, si no, llama-cpp."""
+    from nucleo import ollama_local
+    error_ollama = None
+    if config.MOTOR_LOCAL != "llama":
+        try:
+            return _sin_pensamiento(ollama_local.responder(mensajes))
+        except ollama_local.OllamaNoDisponible as error:
+            error_ollama = error
+            if config.MOTOR_LOCAL == "ollama":
+                raise SinModeloLocal(f"El modelo sin internet no respondió. {error}") from error
+    try:
+        modelo = cargar_modelo()
+    except RuntimeError as error:
+        raise SinModeloLocal(f"No hay ningún modelo sin internet listo. Ollama: {error_ollama or 'desactivado'} "
+                             f"llama-cpp: {error}") from error
     argumentos = {
         "messages": mensajes,
         "temperature": config.TEMPERATURA,
@@ -1112,8 +1140,12 @@ def _llamar_modelo_local(mensajes) -> str:
             argumentos.pop("response_format")
             respuesta = modelo.create_chat_completion(**argumentos)
     texto = respuesta["choices"][0]["message"]["content"] or ""
-    # Qwen3 y DeepSeek R1 pueden «pensar en voz alta» antes del JSON; eso no se muestra.
-    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.S)
+    return _sin_pensamiento(texto)
+
+
+def _sin_pensamiento(texto: str) -> str:
+    """Qwen3 y DeepSeek R1 pueden «pensar en voz alta» antes del JSON; eso no se muestra."""
+    texto = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S)
     return texto.split("</think>")[-1].strip()
 
 
@@ -1181,6 +1213,13 @@ def _modelo_local_necesario() -> bool:
 
 
 def _precalentar_modelo() -> None:
+    from nucleo import ollama_local
+    if config.MOTOR_LOCAL != "llama":
+        try:
+            ollama_local.precalentar(_construir_system_prompt())
+            return
+        except Exception:
+            pass
     try:
         modelo = cargar_modelo()
         with _bloqueo_modelo:

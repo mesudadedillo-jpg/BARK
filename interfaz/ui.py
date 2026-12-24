@@ -25,9 +25,9 @@ from nucleo.escuchar import (
     VozNoDisponible, candidatos_microfono, configurar_voz_gemini, configurar_voz_nube, dispositivos_entrada, ejecutar_modo_voz,
     hablar, modelos_whisper_disponibles, seleccionar_dispositivo_entrada,
     seleccionar_modelo_whisper, seleccionar_motor_voz, seleccionar_voz_local,
-    solicitar_permiso_por_voz, voces_locales_disponibles,
+    nombre_voz_local, solicitar_permiso_por_voz, voces_locales_disponibles,
 )
-from nucleo import audio_vivo, descargas, escritorio, gemini_live, medios, permisos
+from nucleo import atento, audio_vivo, descargas, escritorio, gemini_live, inicio_windows, medios, permisos
 from nucleo.bd_manager import guardar_turno
 from nucleo.proveedores import estado_proveedores
 from nucleo.telemetria import Telemetria
@@ -126,7 +126,10 @@ class VentanaBark:
         self.telemetria = Telemetria()
         self.medios = medios.MonitorMedios()
         self.vision = VisionLocal(self._gesto_recibido, self._estado_vision)
-        self.voz_seleccionada = tk.StringVar(value=os.path.basename(config.RUTA_MODELO_TTS))
+        self.voz_seleccionada = tk.StringVar(value=nombre_voz_local())
+        self.siempre_atento = tk.BooleanVar(value=bool(permisos.preferencia("siempre_atento", False)))
+        self.arranque_windows = tk.BooleanVar(value=inicio_windows.activado())
+        self.motor_atento = None
         # La voz elegida en el panel (Gemini, OpenAI o local) se recuerda entre sesiones.
         motor_guardado = permisos.preferencia("motor_voz")
         if motor_guardado in {"auto", "gemini", "openai", "local"}:
@@ -281,6 +284,8 @@ class VentanaBark:
             return
         self._cerrando = True
         self.detener_voz.set()
+        if self.motor_atento:
+            self.motor_atento.terminar()
         if self.sesion_live:
             self._live_parado_por_usuario = True
             self.sesion_live.detener()
@@ -552,20 +557,25 @@ class VentanaBark:
         local = os.path.splitext(config.NOMBRE_MODELO)[0][:22]
         cerebro = f"{local} (sin red)" if config.PROVEEDOR_PREFERIDO == "local" or not nube else " → ".join(nube + [local])
         motor = self.motor_voz.get()
-        voz = f"Gemini Live · {config.GEMINI_VOZ}" if self.usar_gemini_live.get() else {"auto": "Gemini → OpenAI → Piper", "gemini": f"Gemini · {config.GEMINI_VOZ}",
-               "openai": f"OpenAI · {config.OPENAI_VOZ}", "local": "Piper local"}.get(motor, motor)
+        voz = f"Gemini Live · {config.GEMINI_VOZ}" if self.usar_gemini_live.get() else {"auto": "Gemini → OpenAI → local", "gemini": f"Gemini · {config.GEMINI_VOZ}",
+               "openai": f"OpenAI · {config.OPENAI_VOZ}", "local": f"{nombre_voz_local()} · sin internet"}.get(motor, motor)
         microfono = self.microfono.get().split("·", 1)[-1].strip()[:26]
         vozactiva = self._voz_activa()
         filas = {
             "cerebro": (cerebro, HUD["verde"]),
             "voz": (voz, HUD["verde"] if motor == "local" or nube else HUD["ambar"]),
-            "oido": (f"Whisper {config.MODELO_WHISPER} · {microfono}", HUD["acento"] if vozactiva else HUD["tenue"]),
+            "oido": (f"{self._nombre_oido()} · {microfono}", HUD["acento"] if vozactiva else HUD["tenue"]),
             "vision": ("Cámara activa · gestos" if self.vision.activa else "Apagada", HUD["acento"] if self.vision.activa else HUD["tenue"]),
         }
         for clave, (texto, color) in filas.items():
             punto, valor = self.filas_nucleo[clave]
             punto.config(fg=color)
             valor.config(text=texto)
+
+    @staticmethod
+    def _nombre_oido() -> str:
+        from nucleo import transcriptor
+        return "Español rápido" if config.OIDO != "whisper" and transcriptor.instalado() else f"Whisper {config.MODELO_WHISPER}"
 
     def _dibujar_grafica_cpu(self):
         c = self.grafica_cpu
@@ -656,6 +666,7 @@ class VentanaBark:
         self.boton_voz.pack(side="left", expand=True, fill="x", padx=(0, 4))
         self._boton(botones, "◉  LIVE", self._alternar_live).pack(side="left", expand=True, fill="x")
         for texto, variable, orden in (
+            ("Siempre atento · espera a oír «Bark»", self.siempre_atento, self._cambiar_siempre_atento),
             ("Gemini Live · voz a voz en tiempo real", self.usar_gemini_live, self._cambiar_gemini_live),
             ("Interrumpir hablando (mejor con audífonos)", self.interrumpir_voz, self._cambiar_interrupcion),
             ("Leer en voz alta las respuestas del chat", self.leer_respuestas, self._cambiar_lectura),
@@ -768,7 +779,7 @@ class VentanaBark:
         self._etiqueta_pequena(lateral, "OPENAI (CHATGPT) · VOZ")
         self._selector(lateral, self.voz_nube, config.VOCES_OPENAI, self._cambiar_voz_nube).pack(fill="x", pady=(2, 5))
         voces = voces_locales_disponibles() or [self.voz_seleccionada.get()]
-        self._etiqueta_pequena(lateral, "LOCAL SIN INTERNET · PIPER")
+        self._etiqueta_pequena(lateral, "VOZ SIN INTERNET")
         self.selector_voz_local = self._selector(lateral, self.voz_seleccionada, voces, self._cambiar_voz)
         self.selector_voz_local.pack(fill="x", pady=(2, 5))
         self._boton(lateral, "Descargar voces optimizadas", self._descargar_voces).pack(fill="x", pady=(0, 8))
@@ -784,7 +795,10 @@ class VentanaBark:
             self.boton_modelo = self._boton(lateral, f"Descargar {config.MODELO_RECOMENDADO.nombre} ({config.MODELO_RECOMENDADO.tamano_gb:.1f} GB)", self._descargar_modelo)
             self.boton_modelo.pack(fill="x", pady=4)
         self._boton(lateral, "Permisos de micrófono y cámara", self._ver_permisos).pack(fill="x", pady=4)
-        self._boton(lateral, "Ejecutar en segundo plano", self._segundo_plano).pack(fill="x", pady=4)
+        self._boton(lateral, "Quedarse atento sin ventana", self._segundo_plano).pack(fill="x", pady=4)
+        tk.Checkbutton(lateral, text="Quedarse atento al encender la PC", variable=self.arranque_windows,
+                       command=self._cambiar_arranque, bg=HUD["panel"], fg=HUD["texto"], selectcolor=HUD["panel2"],
+                       activebackground=HUD["panel"], activeforeground=HUD["acento"], font=(FUENTE_TEXTO, 9)).pack(anchor="w", pady=(0, 4))
         self._boton(lateral, "Diagnóstico del equipo", self._diagnostico).pack(fill="x", pady=4)
         self._etiqueta_seccion(lateral, "OPTIMIZACIÓN LOCAL")
         self._boton(lateral, "Centro de optimización", self._abrir_centro_optimizacion).pack(fill="x", pady=4)
@@ -1025,10 +1039,10 @@ class VentanaBark:
                          activebackground=HUD["acento"], activeforeground=HUD["fondo"],
                          highlightbackground=HUD["linea"] if activo else HUD["borde"])
         detalle = {
-            "auto": f"Gemini ({config.GEMINI_VOZ}) → OpenAI ({config.OPENAI_VOZ}) → Piper",
-            "gemini": f"Gemini · {config.GEMINI_VOZ} · respaldo OpenAI y Piper",
-            "openai": f"OpenAI · {config.OPENAI_VOZ} · respaldo Piper",
-            "local": f"Piper local · {config.NOMBRE_VOZ_TTS} · sin internet",
+            "auto": f"Gemini ({config.GEMINI_VOZ}) → OpenAI ({config.OPENAI_VOZ}) → voz local",
+            "gemini": f"Gemini · {config.GEMINI_VOZ} · respaldo OpenAI y voz local",
+            "openai": f"OpenAI · {config.OPENAI_VOZ} · respaldo voz local",
+            "local": f"{nombre_voz_local()} · sin internet",
         }[actual if actual in {"auto", "gemini", "openai", "local"} else "auto"]
         sin_clave = (actual in {"gemini"} and not config.GEMINI_API_KEY) or (actual == "openai" and not config.OPENAI_API_KEY)
         if self.usar_gemini_live.get():
@@ -1770,7 +1784,7 @@ class VentanaBark:
     def _descargar_voces(self):
         pendientes = descargas.voces_por_descargar()
         if not pendientes:
-            self._agregar("Sistema", "Ya tienes las voces recomendadas para tu equipo. Elige una en «Local sin internet · Piper».", "sistema")
+            self._agregar("Sistema", "Ya tienes las voces recomendadas para tu equipo. Elige una en «Voz sin internet».", "sistema")
             return
         lista = "\n".join(f"• {v.clave} (~{v.tamano_mb} MB): {v.descripcion}" for v in pendientes)
         if not messagebox.askyesno("Descargar voces", f"Voces recomendadas para tu equipo:\n\n{lista}\n\n"
@@ -1788,7 +1802,7 @@ class VentanaBark:
         menu.delete(0, "end")
         for nombre in voces_locales_disponibles():
             menu.add_command(label=nombre, command=lambda n=nombre: (self.voz_seleccionada.set(n), self._cambiar_voz(n)))
-        self._agregar("Sistema", "Voces actualizadas: elige la nueva en «Local sin internet · Piper».", "sistema")
+        self._agregar("Sistema", "Voces actualizadas: elige la nueva en «Voz sin internet».", "sistema")
 
     # ============================================================
     # Voz y visión
@@ -1806,6 +1820,8 @@ class VentanaBark:
             return
         if self.hilo_voz and self.hilo_voz.is_alive():
             self.detener_voz.set()
+            if self.motor_atento:
+                self.motor_atento.terminar()
             audio_vivo.interrumpir()
             self.boton_voz.config(text="Deteniendo voz…", state="disabled")
             self._cambiar_estado("suspendido")
@@ -1813,13 +1829,59 @@ class VentanaBark:
         if not self._permiso_dispositivo(
             "microfono", "microphone",
             "Para el modo voz, Bark necesita escuchar tu micrófono. El audio se transcribe en este equipo "
-            "con Whisper y no se guarda ni se envía a internet.",
+            "y no se guarda ni se envía a internet.",
         ):
+            return
+        if self.siempre_atento.get() and self._iniciar_atento():
             return
         if self.usar_gemini_live.get() and gemini_live.disponible():
             self._iniciar_gemini_live()
             return
         self._iniciar_voz_clasica()
+
+    # ---------------------------------------------------------- siempre atento
+    def _iniciar_atento(self) -> bool:
+        """Escucha continua en la ventana. False si falta algo y toca usar otro modo."""
+        from nucleo.servicio import asistente_ya_activo
+        if asistente_ya_activo():
+            self._agregar("Sistema", "Bark ya está atento en su pastilla flotante. Ciérrala (clic derecho) para escuchar desde aquí.", "sistema")
+            return True
+        listo, motivo = atento.disponible()
+        if not listo:
+            self._agregar("Sistema", f"No pude quedarme atento: {motivo} Uso el modo de voz normal.", "sistema")
+            return False
+        despachar = lambda funcion: self.raiz.after(0, funcion)
+        estados = {"atento": "en espera", "capturando": "escuchando", "silenciado": "suspendido"}
+        self.motor_atento = motor = atento.Atento(
+            procesar_mensaje, al_estado=lambda e: despachar(lambda: self._cambiar_estado(estados.get(e, e))) if e != "apagado" else None,
+            al_transcripcion=self._transcripcion_desde_voz, al_respuesta=self._respuesta_desde_voz, al_evento=self._evento_desde_voz)
+
+        def trabajo():
+            configurar_solicitador_permiso(motor.pedir_permiso)
+            try:
+                atento.ejecutar(motor)
+            except Exception as error:
+                self._evento_desde_voz(str(error))
+            finally:
+                configurar_solicitador_permiso(self._pedir_permiso)
+                despachar(lambda: (self.boton_voz.config(text="●  ACTIVAR VOZ", state="normal"), self._cambiar_estado("en espera")))
+
+        self.boton_voz.config(text="■  DETENER VOZ")
+        self.hilo_voz = threading.Thread(target=trabajo, name="bark-atento", daemon=True)
+        self.hilo_voz.start()
+        return True
+
+    def _cambiar_siempre_atento(self):
+        activo = self.siempre_atento.get()
+        permisos.guardar_preferencia("siempre_atento", activo)
+        self._agregar("Sistema", (
+            "Siempre atento activado: al encender la voz espero en silencio hasta oír «Bark». Mientras tanto no guardo ni envío "
+            "lo que oigo. Para que siga sin la ventana usa Ajustes › Quedarse atento sin ventana." if activo else
+            "Siempre atento desactivado: la voz vuelve al modo de antes."), "sistema")
+
+    def _cambiar_arranque(self):
+        self._agregar("Sistema", inicio_windows.activar(self.arranque_windows.get()), "sistema")
+        self.arranque_windows.set(inicio_windows.activado())
 
     def _iniciar_voz_clasica(self):
         self.detener_voz.clear()
@@ -1925,9 +1987,11 @@ class VentanaBark:
 
     def _cambiar_voz(self, nombre):
         try:
-            seleccionar_voz_local(nombre)
-            self._agregar("Sistema", f"Voz local seleccionada: {config.NOMBRE_VOZ_TTS}.", "sistema")
+            seleccionar_voz_local(nombre, recordar=True)
+            self._agregar("Sistema", f"Voz sin internet: {nombre_voz_local()}.", "sistema")
             self._refrescar_motores()
+            if self.motor_voz.get() == "local":  # se oye al momento cómo suena
+                threading.Thread(target=hablar, args=("Hola, soy Bark. Así sueno ahora.",), daemon=True).start()
         except ValueError as error:
             self._agregar("Sistema", str(error), "sistema")
 
@@ -1936,10 +2000,10 @@ class VentanaBark:
             seleccionar_motor_voz(motor)
             permisos.guardar_preferencia("motor_voz", motor)
             textos = {
-                "auto": "Cadena automática: Gemini → OpenAI → Piper.",
-                "gemini": "Gemini primero; después OpenAI y Piper si falla.",
-                "openai": "OpenAI (voz de ChatGPT) seleccionado; Piper será el respaldo si falla.",
-                "local": "Voz local Piper seleccionada; no se usa la nube.",
+                "auto": "Cadena automática: Gemini → OpenAI → voz sin internet.",
+                "gemini": "Gemini primero; después OpenAI y la voz sin internet si falla.",
+                "openai": "OpenAI (voz de ChatGPT) seleccionado; la voz sin internet será el respaldo si falla.",
+                "local": "Voz sin internet seleccionada; no se usa la nube ni gasta tokens.",
             }
             self._agregar("Sistema", textos[motor], "sistema")
             self._refrescar_motores()
@@ -2068,6 +2132,8 @@ class VentanaBark:
 
     def _segundo_plano(self):
         from nucleo.servicio import iniciar_en_segundo_plano
+        if self._voz_activa():
+            self._alternar_voz()  # suelta el micrófono: solo escucha uno
         self._agregar("Sistema", iniciar_en_segundo_plano(), "sistema")
 
     def _diagnostico(self):

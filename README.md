@@ -26,6 +26,7 @@ Bark no es un chatbot con micrófono. Es un **agente**: entiende lo que pides, e
 |---|---|
 | 🧠 **Siempre responde** | Cadena de proveedores resiliente: **Gemini → OpenAI → Qwen local**. Si una API falla, se queda sin saldo o no hay red, pasa a la siguiente sin que lo notes. Con `BARK_PROVEEDOR=local` funciona 100 % offline. |
 | 🎙️ **Voz natural y rápida** | Whisper local con umbral de ruido adaptativo y palabra de activación. La voz Piper habla **por frases en streaming**: empieza a hablar mientras sintetiza la siguiente, pronuncia cifras en español y no lee markdown, emojis ni rutas. |
+| 👂 **Siempre atento, sin internet** | Espera en silencio hasta oír **«Bark»**, como Alexa, con ~2.5 % de un núcleo. Mientras espera no transcribe, no guarda y no envía nada; un clic cierra el micrófono. [Cómo funciona y cuánto acierta](docs/ESCUCHA.md). |
 | ⚡ **Respuesta instantánea** | Las órdenes comunes (volumen, apps, temporizadores, batería…) se resuelven con un enrutador local **sin pasar por el LLM**. Solo lo que necesita razonar llega al modelo. |
 | 🔒 **Privado por diseño** | Memoria en SQLite local con respaldos automáticos. Los recuerdos marcados como **sensibles nunca entran a un prompt de nube**. La cámara es opt-in y ningún fotograma sale del equipo. |
 | 🛡️ **Seguro** | Apagar, borrar o desactivar programas de inicio **siempre pide confirmación** (por voz o en pantalla). La edición de código usa reemplazos exactos y verifica la sintaxis después. |
@@ -141,6 +142,7 @@ cd BARK
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
+python descargar_modelo.py --sin-internet  # voz y oído sin internet, y revisa Ollama
 python descargar_modelo.py          # detecta tu RAM y te propone el modelo adecuado (pide confirmación)
 python descargar_modelo.py --voces  # voces Piper optimizadas para tu equipo
 copy config\.env.example .env       # claves de API opcionales
@@ -151,10 +153,12 @@ Las voces y los modelos de visión se colocan en `modelos/` ([ver guía](modelos
 ```bash
 Iniciar_Bark.bat        # interfaz gráfica
 python main.py --voz    # solo voz
+python main.py --atento # siempre atento: espera a oír «Bark», con una píldora flotante
 python main.py          # consola
 ```
 
-La palabra de activación es **«Bark»**.
+La palabra de activación es **«Bark»**. ¿Ya tenías Bark? Los pasos para actualizar sin perder nada están en
+[docs/SIN_INTERNET.md](docs/SIN_INTERNET.md).
 
 > En el Explorador solo se ven `Iniciar_Bark.bat`, `.env`, `modelos/` (voces y modelos) y `resultados/` (documentos que Bark crea para ti). El código y los datos internos (`nucleo/`, `interfaz/`, `bd_memoria/`…) están ocultos: actívalos en **Vista › Mostrar › Elementos ocultos**. Los registros de inicio y de MCP van en `bd_memoria/registros/`.
 
@@ -194,7 +198,10 @@ Todo se ajusta en `.env`, sin tocar código. Lo principal:
 | Variable | Qué hace |
 |---|---|
 | `BARK_PROVEEDOR` | `auto`, `gemini`, `openai` o `local` (100 % offline) |
-| `BARK_VOZ` | `auto`, `gemini`, `openai` o `local` (Piper) |
+| `BARK_VOZ` | `auto`, `gemini`, `openai` o `local` (sin internet) |
+| `BARK_VOZ_SUPERTONIC` | Voz sin internet: `M1`-`M5`, `F1`-`F5` o una mezcla (`M3*0.7+M2*0.3`). Tu propia voz: [docs/MI_VOZ.md](docs/MI_VOZ.md) |
+| `BARK_ATENTO_SENSIBILIDAD` | `baja`, `normal` o `alta`: qué tan fácil despierta al oír «Bark» |
+| `BARK_MOTOR_LOCAL` | `auto` usa Ollama si está y, si no, llama-cpp; `ollama` o `llama` fuerzan uno |
 | `BARK_MODELO_LLM` | `auto` elige según tu RAM; o un `.gguf` de `modelos/`, o una clave (`qwen3-8b`, `deepseek-r1-32b`…) |
 | `BARK_GPU_LAYERS` | `auto` usa la GPU si llama-cpp tiene soporte y cabe en la VRAM; `0` solo CPU; `-1` todo a la GPU |
 | `BARK_MIC_DEVICE` | Índice fijo de micrófono; vacío = automático (escucha en varios y se queda con el que te oye) |

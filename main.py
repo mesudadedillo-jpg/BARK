@@ -27,7 +27,7 @@ def main() -> None:
         from nucleo import voz_local
         threading.Thread(target=voz_local.precargar, name="bark-precarga-voz", daemon=True).start()
 
-    if "--asistente" in sys.argv:
+    if "--asistente" in sys.argv or "--atento" in sys.argv:
         ejecutar_servicio()
         return
 
@@ -46,6 +46,11 @@ def main() -> None:
             ejecutar_modo_voz(procesar_mensaje)
         except VozNoDisponible as error:
             print(f"Bark: {error}")
+        return
+
+    if "--arrancar-con-windows" in sys.argv or "--no-arrancar-con-windows" in sys.argv:
+        from nucleo import inicio_windows
+        print(inicio_windows.activar("--arrancar-con-windows" in sys.argv))
         return
 
     if "--diagnostico-voz" in sys.argv:

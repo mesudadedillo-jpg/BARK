@@ -319,14 +319,59 @@ def _recordar_microfono(indice) -> None:
 
 
 def voces_locales_disponibles() -> list[str]:
-    """Lista modelos Piper instalados; añadir un .onnx habilita una nueva voz."""
+    """Voces sin internet instaladas: las nuevas (M1-F5), tu voz clonada y los .onnx de Piper."""
+    from nucleo import voz_clonada, voz_supertonic
+    voces = []
+    if voz_supertonic.instalado():
+        orden = ("M3", "M1", "M2", "M4", "M5", "F3", "F1", "F2", "F4", "F5")
+        voces += [f"{clave} · {voz_supertonic.DESCRIPCIONES[clave]}" for clave in orden]
+        if config.VOZ_SUPERTONIC not in orden:
+            voces.insert(0, f"{config.VOZ_SUPERTONIC} · mezcla")
+    voces += [f"Clon · {nombre}" for nombre in voz_clonada.voces_guardadas()]
     carpeta = os.path.join(config.CARPETA_MODELOS, "piper")
-    if not os.path.isdir(carpeta):
-        return []
-    return sorted(nombre for nombre in os.listdir(carpeta) if nombre.lower().endswith(".onnx"))
+    if os.path.isdir(carpeta):
+        voces += sorted(nombre for nombre in os.listdir(carpeta) if nombre.lower().endswith(".onnx"))
+    return voces
 
 
-def seleccionar_voz_local(nombre_archivo: str) -> None:
+def nombre_voz_local() -> str:
+    """Cómo se llama en el selector la voz sin internet que está elegida."""
+    from nucleo import voz_supertonic
+    if config.VOZ_LOCAL == "supertonic":
+        return f"{config.VOZ_SUPERTONIC} · {voz_supertonic.DESCRIPCIONES.get(config.VOZ_SUPERTONIC, 'mezcla')}"
+    if config.VOZ_LOCAL == "clon":
+        return f"Clon · {config.VOZ_CLON}"
+    return os.path.basename(config.RUTA_MODELO_TTS)
+
+
+def seleccionar_voz_local(nombre_archivo: str, recordar: bool = False) -> None:
+    """Cambia la voz sin internet: «M3», «M3+M1», «Clon · mi_voz» o un archivo .onnx de Piper."""
+    from nucleo import voz_clonada, voz_local, voz_supertonic
+    elegido = nombre_archivo.strip()
+    clave = elegido.split("·")[0].strip()
+    valores = {}
+    if elegido.lower().endswith(".onnx"):
+        _seleccionar_voz_piper(elegido)
+        config.VOZ_LOCAL = "piper"
+        valores = {"BARK_VOZ_LOCAL": "piper"}
+    elif clave.lower() == "clon":
+        nombre = elegido.split("·", 1)[-1].strip()
+        if nombre not in voz_clonada.voces_guardadas():
+            raise ValueError(f"No encuentro la voz clonada «{nombre}». Mira docs/MI_VOZ.md.")
+        config.VOZ_LOCAL, config.VOZ_CLON = "clon", nombre
+        valores = {"BARK_VOZ_LOCAL": "clon", "BARK_VOZ_CLON": nombre}
+    else:
+        voz_supertonic.interpretar_voz(clave)  # ValueError si no existe
+        if not voz_supertonic.instalado():
+            raise ValueError("Faltan las voces nuevas. Ejecuta: python descargar_modelo.py --sin-internet")
+        config.VOZ_LOCAL, config.VOZ_SUPERTONIC = "supertonic", clave.upper()
+        valores = {"BARK_VOZ_LOCAL": "supertonic", "BARK_VOZ_SUPERTONIC": config.VOZ_SUPERTONIC}
+    voz_local.reiniciar()
+    if recordar:
+        config.guardar_en_env(valores)
+
+
+def _seleccionar_voz_piper(nombre_archivo: str) -> None:
     """Cambia de voz Piper sin tocar archivos ni requerir conexión."""
     global _voz_neural
     ruta = os.path.join(config.CARPETA_MODELOS, "piper", os.path.basename(nombre_archivo))
@@ -339,11 +384,21 @@ def seleccionar_voz_local(nombre_archivo: str) -> None:
     voz_local.reiniciar()
 
 
+def _usar_transcriptor() -> bool:
+    """True si toca usar el transcriptor en español por ONNX (más rápido y con librería firmada)."""
+    from nucleo import transcriptor
+    if config.OIDO == "whisper":
+        return False
+    return transcriptor.disponible()
+
+
 def verificar_voz() -> None:
+    if _usar_transcriptor():
+        return
     try:
         from faster_whisper import WhisperModel  # noqa: F401
     except ImportError as error:
-        raise VozNoDisponible("Falta faster-whisper. Instálalo y reinicia Bark.") from error
+        raise VozNoDisponible("Falta con qué entenderte. Ejecuta: python descargar_modelo.py --sin-internet") from error
 
 
 def probar_microfonos(duracion: float = 3.0) -> list[dict]:
@@ -452,12 +507,35 @@ def _cargar_modelo_whisper_sin_bloqueo():
 
 def _precargar_whisper() -> None:
     try:
+        if _usar_transcriptor():
+            from nucleo import transcriptor
+            transcriptor.cargar()
+            return
         _cargar_modelo_whisper()
     except Exception:
         pass  # el error real se informa al primer intento de transcribir
 
 
+def transcribir_audio(audio: np.ndarray) -> str:
+    """Audio float32 a 16 kHz → texto, siempre en este equipo.
+
+    Primero el transcriptor ONNX en español; si no está instalado o falla, Whisper.
+    """
+    if _usar_transcriptor():
+        from nucleo import transcriptor
+        try:
+            texto = transcriptor.transcribir(audio)
+            return "" if texto and es_alucinacion(texto) else texto
+        except Exception as error:
+            print(f"[VOZ] El transcriptor falló ({error}); uso Whisper.")
+    return _transcribir_whisper(audio)
+
+
 def _transcribir(audio: np.ndarray) -> str:
+    return transcribir_audio(audio)
+
+
+def _transcribir_whisper(audio: np.ndarray) -> str:
     """Transcribe audio float32 a 16 kHz descartando alucinaciones de Whisper."""
     pico = float(np.max(np.abs(audio))) if len(audio) else 0.0
     if pico < 1e-4:
@@ -766,7 +844,7 @@ def hablar(texto: str) -> None:
     motores = _motores_nube()
     if not motores:
         if config.MODO_VOZ != "local":
-            print("[VOZ] Las voces de nube no están disponibles; usando Piper local.")
+            print("[VOZ] Las voces de nube no están disponibles; uso la voz sin internet.")
         try:
             voz_local.hablar_local(texto)
         except Exception as error:

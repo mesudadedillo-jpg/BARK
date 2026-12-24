@@ -27,8 +27,9 @@ def main() -> None:
     try:
         anotar("importando main…")
         from main import main as iniciar
-        anotar("main importado; abriendo interfaz")
-        sys.argv = [sys.argv[0], "--ui"]
+        modo = "--atento" if "--atento" in sys.argv else "--ui"
+        anotar(f"main importado; abriendo {modo}")
+        sys.argv = [sys.argv[0], modo]
         iniciar()
         anotar("interfaz cerrada normalmente")
     except BaseException:

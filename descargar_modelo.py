@@ -5,6 +5,7 @@ Uso:
     python descargar_modelo.py --lista          # muestra todos los modelos y voces disponibles
     python descargar_modelo.py --modelo qwen3-8b
     python descargar_modelo.py --voces          # voces Piper optimizadas para este equipo
+    python descargar_modelo.py --sin-internet   # voz natural y oído en español, y revisa Ollama
     python descargar_modelo.py --si             # sin preguntar (para scripts)
 
 Guía según la RAM total:
@@ -46,11 +47,47 @@ def _lista() -> None:
         print(f"  {v.clave:22s} {v.tamano_mb:4d} MB  {v.descripcion}  {estado}")
 
 
+def _sin_internet(sin_preguntar: bool) -> int:
+    from nucleo import ollama_local
+    paquetes = descargas.paquetes_sin_internet()
+    pendientes = [p for p in paquetes if not p.instalado()]
+    if pendientes:
+        print("Para hablar y escuchar sin internet:")
+        for p in pendientes:
+            print(f"  {p.nombre}: ~{p.mb} MB · {p.licencia}")
+        if not _confirmar(f"¿Descargar ~{sum(p.mb for p in pendientes)} MB desde GitHub?", sin_preguntar):
+            print("Cancelado.")
+            return 1
+        for p in pendientes:
+            try:
+                descargas.descargar_paquete(p, print)
+            except Exception as error:
+                print(f"No pude instalar {p.nombre}: {error}")
+                return 1
+        if _confirmar("¿Usar la voz nueva también en el chat, en lugar de Gemini?", sin_preguntar):
+            descargas.estrenar_voz_local()
+            print("Listo: Bark usará su voz sin internet. En la ventana puedes volver a Gemini cuando quieras.")
+    else:
+        print("La voz y el oído sin internet ya están instalados.")
+    print("\nPara razonar sin internet: " + ollama_local.resumen())
+    if ollama_local.ejecutable() and not ollama_local.disponible():
+        locales = [r for r in [config.RUTA_MODELO, *config.RUTAS_MODELO_RESPALDO] if os.path.isfile(r)]
+        if locales and _confirmar(f"¿Usar en Ollama el modelo que ya tienes ({os.path.basename(locales[0])})?", sin_preguntar):
+            try:
+                ollama_local.arrancar()
+                ollama_local.importar_gguf(locales[0])
+                print(ollama_local.resumen())
+            except Exception as error:
+                print(f"No pude: {error}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--modelo", help="clave del modelo (ver --lista); por defecto, el recomendado")
     parser.add_argument("--voces", action="store_true", help="descarga las voces Piper recomendadas")
     parser.add_argument("--lista", action="store_true", help="muestra modelos y voces")
+    parser.add_argument("--sin-internet", action="store_true", dest="sin_internet", help="voz y oído locales, y revisa Ollama")
     parser.add_argument("--si", action="store_true", help="no pedir confirmación")
     args = parser.parse_args()
 
@@ -59,6 +96,9 @@ def main() -> int:
     if args.lista:
         _lista()
         return 0
+
+    if args.sin_internet:
+        return _sin_internet(args.si)
 
     if args.voces:
         pendientes = descargas.voces_por_descargar()
