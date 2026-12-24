@@ -18,6 +18,15 @@ object Texto {
             .replace(Regex("(?<!\\d)[.,:]|[.,:](?!\\d)"), " ")
             .replace(Regex("\\s+"), " ").trim()
 
+    /** Regresa acentos y mayúsculas a un pedazo de lo dicho: «mama» vuelve a ser «mamá» y «pepe», «Pepe». Lo que se guarda o se manda debe quedar como lo dijiste. */
+    fun comoSeDijo(pedazo: String, dicho: String): String {
+        if (pedazo.isBlank()) return pedazo
+        val como = HashMap<String, String?>()
+        for ((i, w) in dicho.trim().split(Regex("\\s+")).withIndex()) { val x = w.trim { !it.isLetterOrDigit() }; if (x.isEmpty()) continue
+            val o = if (i == 0 || x.length > 1 && x.all { it.isUpperCase() }) x.lowercase() else x; val k = plano(o); if (k !in como) como[k] = o else if (como[k] != o) como[k] = null }
+        return pedazo.split(' ').joinToString(" ") { p -> val k = plano(p); if (k.isEmpty()) p else como[k]?.let { o -> if (p.first().isUpperCase()) o.replaceFirstChar { it.uppercase() } else o } ?: p }
+    }
+
     // El dictado escribe «Bark» de muchas formas: bark, barc, bart, park, barque, back, mark…
     private const val NOMBRE = "(?:[bvpmw]+a+r*(?:c|k|ck|ks|que|qu|q|g|t|th|rk|x|ch)s?|bar|barr|[bv]ar{1,4}|par|ba)"
     private val LLAMADO = Regex("^(?:(?:oye|oie|ey|hey|hola|ok|okey|a ver)\\s+)?$NOMBRE\\b[\\s,.:]*", RegexOption.IGNORE_CASE)

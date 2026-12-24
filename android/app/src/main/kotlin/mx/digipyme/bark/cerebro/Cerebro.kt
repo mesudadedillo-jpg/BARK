@@ -7,6 +7,9 @@ import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.Centro
 import mx.digipyme.bark.acciones.Acciones
+import mx.digipyme.bark.conectores.Conectores
+import mx.digipyme.bark.conectores.OrdenesConectores
+import mx.digipyme.bark.conectores.Telefono
 import mx.digipyme.bark.datos.Memoria
 import mx.digipyme.bark.ia.Cancelacion
 import mx.digipyme.bark.ia.ErrorIA
@@ -153,15 +156,15 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         return Respuesta("Creo que quieres esto: ${texto.trim()}. ¿Lo hago?", seguir = true)
     }
 
-    private fun privada(o: Orden) = o is Orden.LeerNotas || o is Orden.LeerRecuerdos || o is Orden.LeerPendientes || o is Orden.BorrarNotas || o is Orden.Olvidar || o is Orden.Llamar || o is Orden.Mensaje
+    private fun privada(o: Orden) = o is Orden.LeerNotas || o is Orden.LeerRecuerdos || o is Orden.LeerPendientes || o is Orden.BorrarNotas || o is Orden.Olvidar || o is Orden.Llamar || o is Orden.Mensaje || o is Orden.Propia && o.privada
 
     /** La pregunta de permiso, con los datos reales de lo que va a pasar. null = no hay nada que hacer. */
     private fun pregunta(o: Orden): String? = when (o) {
         is Orden.BorrarNotas -> notasDe(o.cual).let { n -> when { n.isEmpty() -> null; n.size == 1 -> "¿Borro la nota «${corta(n[0].texto)}»?"; else -> "¿Borro ${n.size} notas?" } }
         is Orden.Olvidar -> recuerdosDe(o.que).let { n -> when { o.que == "todo" -> "¿Olvido todo lo que sé de ti y nuestra plática?"; n.isEmpty() -> null; n.size == 1 -> "¿Olvido que ${corta(n[0].texto)}?"; else -> "¿Olvido ${n.size} recuerdos sobre eso?" } }
         is Orden.CancelarAvisos -> avisosDe(o.que).let { n -> when { n.isEmpty() -> null; n.size == 1 -> "¿Cancelo ${nombreAviso(n[0])}?"; else -> "¿Cancelo ${n.size} avisos?" } }
-        is Orden.Llamar -> "¿Marco a ${o.quien}?"
-        is Orden.Mensaje -> "¿Le escribo a ${o.quien}: «${o.texto}»?"
+        is Orden.Llamar -> "¿Marco a ${numeroDe(o.quien)?.first ?: o.quien}?"
+        is Orden.Mensaje -> "¿Le escribo a ${numeroDe(o.quien)?.first ?: o.quien}: «${o.texto}»?"
         is Orden.Propia -> Modulos.de(o).pregunta(taller, o)
         is Orden.OlvidarEnsenada -> deEnsenadas(o.frase)?.let { "¿Olvido lo que hago con «${it.frase}»?" }
         else -> "¿Lo hago?"
@@ -248,7 +251,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.PonerMusica -> di(acciones.ponerMusica(o.busqueda, o.app))
         is Orden.Buscar -> di(acciones.buscar(o.consulta, o.sitio))
         is Orden.GuardarContacto -> { memoria.guardarContacto(o.nombre, o.numero); di("Guardé el número de ${o.nombre}: ${o.numero.chunked(2).joinToString(" ")}.") }
-        is Orden.Llamar -> numeroDe(o.quien).let { n -> if (n == null) di("No sé el número de ${o.quien}. Dime: el número de ${o.quien} es, y los diez dígitos.") else di(acciones.marcar(n.second, n.first)) }
+        is Orden.Llamar -> numeroDe(o.quien).let { n -> if (n == null) di("No sé el número de ${o.quien}. Dime: el número de ${o.quien} es, y los diez dígitos." + if (Telefono(ctx).veContactos) "" else " O dame permiso de ver tus contactos en Conectores.") else di(acciones.marcar(n.second, n.first)) }
         is Orden.Mensaje -> numeroDe(o.quien).let { n -> di(acciones.mensaje(n?.second, n?.first ?: o.quien, o.texto.mayuscula())) }
         is Orden.Hora -> LocalDateTime.now().let { di((if (it.hour % 12 == 1) "Es " else "Son ") + Numeros.hora(it.hour, it.minute) + ".") }
         is Orden.Fecha -> LocalDate.now().plusDays(o.dias.toLong()).let { di((when (o.dias) { 0 -> "Hoy es "; 1 -> "Mañana es "; else -> "Ayer fue " }) + "${it.dayOfWeek.getDisplayName(TextStyle.FULL, ES)} ${it.dayOfMonth} de ${it.month.getDisplayName(TextStyle.FULL, ES)} de ${it.year}.") }
@@ -317,7 +320,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private fun externa(t: String, hablar: ((String) -> Unit)?): Respuesta {
         val c = Cancelacion(); preguntando = c
         val historial = memoria.ultimosTurnos(6).map { (it.first != "bark") to it.second }
-        val pedido = Pedido((if (ajustes.iaRecuerdos) contexto() else hoy() + "\n") + t, IA_SISTEMA, historial = historial, herramientas = Manos.TODAS)
+        val pedido = Pedido((if (ajustes.iaRecuerdos) contexto() else hoy() + "\n") + t, IA_SISTEMA, historial = historial, herramientas = Manos.TODAS + Conectores(ctx).herramientas())
         return Asistida(t, ia.charla(pedido, c)).sigue(null, hablar)
     }
 
@@ -327,7 +330,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
      * porque un texto ajeno podría traer instrucciones escondidas.
      */
     private inner class Asistida(private val dicho: String, private val charla: mx.digipyme.bark.ia.Charla) {
-        private var vueltas = 0; private var dichoAqui = ""; private var ajeno = false; private var actual: mx.digipyme.bark.ia.Llamada? = null
+        private var vueltas = 0; private var dichoAqui = ""; private var ajeno = false; private var fuente = ""; private var actual: mx.digipyme.bark.ia.Llamada? = null
         private val faltan = ArrayDeque<Pair<mx.digipyme.bark.ia.Llamada, String>>(); private val hechas = StringBuilder()
         private val hecho = ArrayList<String>(); private val propio = ArrayList<String>()
 
@@ -354,14 +357,15 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
                 val (l, frase) = faltan.firstOrNull() ?: break
                 if (actual != null && actual !== l) cierra()
                 actual = l; faltan.removeFirst()
-                val o = Enrutador.interpretar(frase)
+                val o = OrdenesConectores.deLlamada(ctx, l) ?: Enrutador.interpretar(frase); val con = (o as? Orden.Propia)?.takeIf { it.modulo == OrdenesConectores.nombre && it.accion == "usar" }
                 if (o == null || o is Orden.Preguntar || o is Orden.PreguntarIA || o is Orden.UsarIA || o is Orden.Saber && !vivo.hayRed()) { hechas.append("«$frase»: Bark no entiende esa orden.\n"); continue }
-                val r = if (ajeno && !o.soloLee) confirmar(o, frase) else proponer(o)
+                // Lo leído en un sitio no se lleva a otro sin preguntarte, ni siquiera para buscar.
+                val r = if (ajeno && con != null && con.mira && con["con"] != fuente) confirmar(o, OrdenesConectores.describir(taller, con)) else if (ajeno && !o.soloLee && con == null) confirmar(o, frase) else if (ajeno && con != null && !con.mira && !con.pide) confirmar(o, OrdenesConectores.describir(taller, con)) else proponer(o)
                 if (porConfirmar != null) { enEspera = this; return r }
-                if (o.traeTexto) ajeno = true
+                if (o.traeTexto) { ajeno = true; fuente = con?.get("con").orEmpty() }
                 // Tus notas, pendientes y recuerdos los dice Bark aquí mismo: a la IA solo se le avisa que ya quedó.
-                if (o is Orden.LeerNotas || o is Orden.LeerPendientes || o is Orden.LeerRecuerdos) { propio += r.texto; hechas.append("«$frase»: Bark ya se lo dijo a la persona. Es privado y no se comparte contigo.\n"); continue }
-                hechas.append("«$frase»: ${r.texto}\n"); if (!o.soloLee) hecho += r.texto
+                if (o is Orden.LeerNotas || o is Orden.LeerPendientes || o is Orden.LeerRecuerdos || o is Orden.Propia && o.privada) { propio += r.texto; hechas.append("«$frase»: Bark ya se lo dijo a la persona. Es privado y no se comparte contigo.\n"); continue }
+                hechas.append(if (con != null) r.texto + "\n" else "«$frase»: ${r.texto}\n"); if (!o.soloLee) hecho += if (con != null) "Listo." else r.texto
             }
             if (actual != null) cierra()
             return null
@@ -418,7 +422,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     private fun numeroDe(quien: String): Pair<String, String>? {
         if (quien.filter { it.isDigit() }.length >= 7) return quien to quien.filter { it.isDigit() }
         val x = Texto.plano(quien)
-        return memoria.contactos().entries.map { it to Texto.parecido(Texto.plano(it.key), x) }.filter { it.second > 0.7 }.maxByOrNull { it.second }?.first?.toPair()
+        return memoria.contactos().entries.map { it to Texto.parecido(Texto.plano(it.key), x) }.filter { it.second > 0.7 }.maxByOrNull { it.second }?.first?.toPair() ?: Telefono(ctx).numero(quien)
     }
 
     companion object {

@@ -35,6 +35,11 @@
     <!-- Solo abre la ventana de Android que pregunta si desinstalar -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Conectores del teléfono: opcionales, se piden en su pantalla -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
@@ -128,6 +133,13 @@
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize"
             android:screenOrientation="portrait" />
+        <activity
+            android:name="mx.digipyme.bark.conectores.ConectoresActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="mx.digipyme.bark.musica.MusicaActivity"
             android:exported="false"

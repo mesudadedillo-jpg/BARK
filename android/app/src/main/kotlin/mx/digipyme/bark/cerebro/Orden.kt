@@ -6,9 +6,9 @@ import java.time.LocalDateTime
 sealed class Orden(val delicada: Boolean = false) {
     /**
      * De un [Modulo]. [pide]: necesita tu permiso (borrar, mandar, cambiar un archivo). [completa]: ya no hace falta esperar a que siga hablando.
-     * [mira]: solo lee, no cambia nada. [ajena]: trae texto que escribió alguien más.
+     * [mira]: solo lee, no cambia nada. [ajena]: trae texto que escribió alguien más. [privada]: con el teléfono bloqueado no se dice, y a la IA externa no le llega.
      */
-    data class Propia(val modulo: String, val accion: String, val datos: Map<String, String> = emptyMap(), val pide: Boolean = false, val completa: Boolean = true, val mira: Boolean = false, val ajena: Boolean = false) : Orden(pide) {
+    data class Propia(val modulo: String, val accion: String, val datos: Map<String, String> = emptyMap(), val pide: Boolean = false, val completa: Boolean = true, val mira: Boolean = false, val ajena: Boolean = false, val privada: Boolean = false) : Orden(pide) {
         operator fun get(k: String) = datos[k].orEmpty()
     }
     data class Ensenar(val frase: String, val pasos: String) : Orden()

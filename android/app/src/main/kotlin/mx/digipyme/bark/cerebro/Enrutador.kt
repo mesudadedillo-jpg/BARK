@@ -25,7 +25,19 @@ object Enrutador {
     private val hechos = java.util.concurrent.ConcurrentHashMap<String, Regex>()
     private fun r(p: String) = hechos.getOrPut(p) { Regex(p) }
 
-    fun interpretar(dicho: String, ahora: LocalDateTime = LocalDateTime.now()): Orden? {
+    fun interpretar(dicho: String, ahora: LocalDateTime = LocalDateTime.now()): Orden? = entender(dicho, ahora)?.let { o ->
+        fun c(t: String) = Texto.comoSeDijo(t, dicho)
+        when (o) {
+            is Orden.Anotar -> Orden.Anotar(c(o.texto)); is Orden.Recordatorio -> o.copy(texto = c(o.texto)); is Orden.AgregarPendiente -> Orden.AgregarPendiente(c(o.texto)); is Orden.Recordar -> Orden.Recordar(c(o.dato))
+            is Orden.Mensaje -> Orden.Mensaje(c(o.quien), c(o.texto)); is Orden.Llamar -> Orden.Llamar(c(o.quien)); is Orden.GuardarContacto -> o.copy(nombre = c(o.nombre)); is Orden.Alarma -> o.copy(nombre = c(o.nombre)); is Orden.Temporizador -> o.copy(nombre = c(o.nombre))
+            is Orden.Propia -> if (o.datos.keys.none { it in LIBRES }) o else o.copy(datos = o.datos.mapValues { (k, v) -> if (k in LIBRES) c(v) else v })
+            else -> o
+        }
+    }
+    /** Los datos de un módulo que se guardan o se enseñan tal como los dijiste. */
+    private val LIBRES = setOf("titulo", "nombre", "nuevo", "texto", "quien")
+
+    private fun entender(dicho: String, ahora: LocalDateTime): Orden? {
         mx.digipyme.bark.musica.OrdenesMusica.enlace(dicho)?.let { return it }
         val crudo = Arreglos.limpiar(dicho)
         if (crudo.isEmpty()) return null

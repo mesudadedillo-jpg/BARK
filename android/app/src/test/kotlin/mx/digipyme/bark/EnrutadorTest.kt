@@ -48,7 +48,7 @@ class EnrutadorTest {
         assertEquals(Orden.Recordatorio(a(23, 17), "sacar la ropa"), de("Bark, recuérdame a las cinco sacar la ropa"))
         assertEquals(Orden.Recordatorio(a(23, 17), "saque la ropa"), de("recuérdame a las 5 que saque la ropa"))
         assertEquals(Orden.Recordatorio(a(23, 17, 0), "apagar la estufa"), de("recuérdame en 20 minutos apagar la estufa"))
-        assertEquals(Orden.Recordatorio(a(25, 9), "llamar a mama"), de("recuérdame el viernes llamar a mamá"))
+        assertEquals(Orden.Recordatorio(a(25, 9), "llamar a mamá"), de("recuérdame el viernes llamar a mamá"))
         assertEquals(Orden.Recordatorio(a(24, 16), "comprar pan"), de("recuérdame comprar pan mañana a las 4"))
         assertTrue(de("recuérdame comprar pan") is Orden.Preguntar)
     }
@@ -72,7 +72,7 @@ class EnrutadorTest {
         assertEquals(Orden.Volumen("fijar", 40), de("pon el volumen al cuarenta"))
         assertEquals(Orden.Volumen("silenciar"), de("quita el sonido"))
         assertEquals(Orden.Bateria, de("Bark, ¿cuánta batería tengo?"))
-        assertEquals(Orden.GuardarContacto("mama", "7751234567"), de("el número de mi mamá es 775 123 4567"))
+        assertEquals(Orden.GuardarContacto("mamá", "7751234567"), de("el número de mi mamá es 775 123 4567"))
         assertEquals(Orden.Llamar("mama"), de("llama a mi mamá"))
         assertEquals(Orden.Mensaje("mama", "ya voy"), de("mándale un WhatsApp a mamá que diga ya voy"))
         assertTrue(de("llama a mamá")!!.delicada)

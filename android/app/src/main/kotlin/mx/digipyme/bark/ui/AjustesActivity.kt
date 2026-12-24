@@ -66,10 +66,10 @@ class AjustesActivity : Activity() {
             addView(Hud.texto(context, "AJUSTES", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() })
         })
         val p = permisos(); val i = ia()
-        c.addView(rapidez()); c.addView(vivo()); c.addView(p); c.addView(datos()); c.addView(escucha()); c.addView(voz()); c.addView(cerebro()); c.addView(i); c.addView(ensenado()); c.addView(memoria()); c.addView(limites())
+        c.addView(rapidez()); c.addView(vivo()); c.addView(p); c.addView(datos()); c.addView(escucha()); c.addView(voz()); c.addView(cerebro()); c.addView(i); c.addView(herramientas()); c.addView(ensenado()); c.addView(memoria()); c.addView(limites())
         val s = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; addView(c) }
         desplazamiento = s
-        setContentView(s); val ir = when (intent.getStringExtra("ir")) { "permisos" -> p; "ia" -> i; else -> null }; intent.removeExtra("ir"); s.post { s.scrollTo(0, ir?.top ?: y) }
+        setContentView(s); val ir = when (intent.getStringExtra("ir")) { "permisos" -> p; "ia" -> i; else -> null }; s.post { if (desplazamiento === s) { s.scrollTo(0, ir?.top ?: y); intent.removeExtra("ir") } }
     }
 
     private fun interruptor(t: String, nota: String, valor: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply {
@@ -308,6 +308,13 @@ class AjustesActivity : Activity() {
     private fun probar() { ServicioBark.actual?.anunciar("Hola, soy Bark. Así sueno en tu teléfono.") ?: aviso("Enciéndeme primero en la pantalla principal.") }
 
     // ------------------------------------------------------------ lo que le enseñaste
+    private fun herramientas() = Hud.panel(this, "Herramientas").apply {
+        agregar(Hud.boton(context, "Mi música y mi reproductor") { startActivity(Intent(context, mx.digipyme.bark.musica.MusicaActivity::class.java)) }, 10)
+        agregar(Hud.boton(context, "Conectores: calendario, contactos y servicios") { startActivity(Intent(context, mx.digipyme.bark.conectores.ConectoresActivity::class.java)) }, 10)
+        agregar(Hud.boton(context, "Limpiar el teléfono") { startActivity(Intent(context, mx.digipyme.bark.limpieza.LimpiarActivity::class.java)) }, 10)
+        agregar(Hud.boton(context, "Sacar el audio de un video") { startActivity(Intent(context, mx.digipyme.bark.musica.AudioActivity::class.java)) }, 10)
+    }
+
     private fun ensenado() = Hud.panel(this, "Lo que me enseñaste").apply {
         agregar(Hud.texto(context, "Tus propias órdenes. Di «cuando te diga modo estudio, activa no molestar y pon lofi», o agrégalas aquí. Lo que borra o manda algo me lo sigues confirmando.", 14f, Hud.SUAVE))
         for (e in Memoria(context).use { it.ensenadas() }) {
