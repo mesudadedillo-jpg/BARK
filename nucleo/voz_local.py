@@ -1,6 +1,9 @@
 """
 voz_local.py
-Voz local de Bark (Piper) pensada para sonar fluida y empezar a hablar enseguida.
+Voz sin internet de Bark, pensada para sonar fluida y empezar a hablar enseguida.
+
+Motores, en orden de respaldo: el elegido (Supertonic, Piper o tu voz clonada) y, si no está
+instalado o falla, el siguiente que haya. Todos comparten la limpieza de texto y la reproducción.
 
 Qué hace distinto a la síntesis de un solo bloque:
 - Divide la respuesta en frases y sintetiza la siguiente MIENTRAS suena la actual,
@@ -19,6 +22,7 @@ import os
 import queue
 import re
 import threading
+import time
 import wave
 
 import numpy as np
@@ -40,6 +44,16 @@ _interrumpir = audio_vivo.INTERRUPCION
 # Carga del modelo
 # ============================================================
 
+def _paquete_piper():
+    """El paquete se llama piper o piper_tts según la versión."""
+    try:
+        import piper_tts
+        return piper_tts
+    except ImportError:
+        import piper
+        return piper
+
+
 def cargar_voz():
     """Carga (una sola vez) la voz Piper elegida; recarga si el usuario cambia de voz."""
     global _voz, _ruta_cargada
@@ -48,7 +62,7 @@ def cargar_voz():
         if _voz is None or _ruta_cargada != ruta:
             if not os.path.isfile(ruta):
                 raise FileNotFoundError(f"Falta el modelo neuronal de voz: {ruta}")
-            from piper import PiperVoice
+            PiperVoice = _paquete_piper().PiperVoice
             _voz = PiperVoice.load(ruta)
             _ruta_cargada = ruta
         return _voz
@@ -58,6 +72,7 @@ def reiniciar() -> None:
     """Fuerza recargar la voz en el siguiente uso (al cambiar de voz en la interfaz)."""
     global _voz
     _voz = None
+    _motores_fallidos.clear()
 
 
 def precargar() -> None:
@@ -78,8 +93,8 @@ def _configuracion():
     global _cfg_sintesis
     if _cfg_sintesis is None:
         try:
-            from piper import SynthesisConfig
-        except ImportError:
+            SynthesisConfig = _paquete_piper().SynthesisConfig
+        except (ImportError, AttributeError):
             _cfg_sintesis = False
             return None
         for parametros in (
@@ -188,8 +203,43 @@ def _recortar_silencio(audio: np.ndarray, frecuencia: int) -> np.ndarray:
     return recorte.astype(np.int16)
 
 
+def _sintetizar_supertonic(frase: str) -> tuple[np.ndarray, int]:
+    from nucleo import voz_supertonic
+    return voz_supertonic.sintetizar(frase)
+
+
+def _sintetizar_clon(frase: str) -> tuple[np.ndarray, int]:
+    from nucleo import voz_clonada
+    return voz_clonada.sintetizar(frase)
+
+
+_motores_fallidos: dict[str, float] = {}
+
+
+def _orden_motores() -> list[str]:
+    return list(dict.fromkeys([config.VOZ_LOCAL if config.VOZ_LOCAL in {"supertonic", "piper", "clon"} else "supertonic",
+                               "supertonic", "piper"]))
+
+
 def sintetizar(frase: str) -> tuple[np.ndarray, int]:
-    """Frase → (audio int16 mono, frecuencia), usando el mismo método de Piper que ya funcionaba."""
+    """Frase → (audio int16 mono, frecuencia) con el motor elegido o el primero que funcione."""
+    ultimo: Exception | None = None
+    for nombre in _orden_motores():
+        if time.monotonic() < _motores_fallidos.get(nombre, 0):
+            continue
+        funcion = {"supertonic": _sintetizar_supertonic, "clon": _sintetizar_clon, "piper": _sintetizar_piper}[nombre]
+        try:
+            audio, frecuencia = funcion(frase)
+            return _recortar_silencio(audio, frecuencia), frecuencia
+        except Exception as error:
+            ultimo = error
+            # No se reintenta en cada frase, pero sí más tarde (p. ej. si acabas de instalarla).
+            _motores_fallidos[nombre] = time.monotonic() + 60
+            print(f"[VOZ] {nombre} no disponible ({error}); pruebo la siguiente voz.")
+    raise ultimo or RuntimeError("No hay ninguna voz sin internet disponible en este momento.")
+
+
+def _sintetizar_piper(frase: str) -> tuple[np.ndarray, int]:
     voz = cargar_voz()
     memoria = io.BytesIO()
     with wave.open(memoria, "wb") as destino:
@@ -205,7 +255,7 @@ def sintetizar(frase: str) -> tuple[np.ndarray, int]:
     with wave.open(memoria, "rb") as origen:
         frecuencia = origen.getframerate()
         audio = np.frombuffer(origen.readframes(origen.getnframes()), dtype=np.int16)
-    return _recortar_silencio(audio, frecuencia), frecuencia
+    return audio, frecuencia
 
 
 class _Salida:
@@ -290,7 +340,7 @@ class _Salida:
 
 
 def hablar_local(texto: str) -> None:
-    """Habla el texto con Piper en streaming por frases."""
+    """Habla el texto sin internet, en streaming por frases."""
     frases = dividir_frases(preparar_texto(texto))
     if not frases:
         return

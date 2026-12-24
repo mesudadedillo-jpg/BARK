@@ -23,3 +23,8 @@ modelos/whisper/*
 
 # Conectores MCP personales (pueden apuntar a tus carpetas o servicios)
 config/conectores_mcp.json
+
+# Voz y oído sin internet (python descargar_modelo.py --sin-internet) y tu voz grabada
+modelos/escucha/
+modelos/supertonic/
+modelos/voces_clonadas/

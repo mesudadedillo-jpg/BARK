@@ -112,6 +112,38 @@ VOZ_RITMO_PIPER = float(os.getenv("BARK_VOZ_RITMO_PIPER", "0.93"))
 VOZ_VARIACION_PIPER = float(os.getenv("BARK_VOZ_VARIACION_PIPER", "0.75"))
 VOZ_RITMO_VARIABLE_PIPER = float(os.getenv("BARK_VOZ_RITMO_VARIABLE_PIPER", "0.9"))
 
+# --- Voz sin internet ---
+# supertonic = voces nuevas (M1-M5, F1-F5 o mezclas como M3+M1); piper = las de antes;
+# clon = tu propia voz (ver docs/MI_VOZ.md). Si la elegida no está instalada, Bark usa la que haya.
+VOZ_LOCAL = os.getenv("BARK_VOZ_LOCAL", "supertonic").strip().lower()
+VOZ_SUPERTONIC = os.getenv("BARK_VOZ_SUPERTONIC", "M3").strip().upper()
+VOZ_VELOCIDAD = float(os.getenv("BARK_VOZ_VELOCIDAD", "1.05"))
+# Más pasos = más detalle y más lento. 8 es el equilibrio; 5 para equipos modestos.
+VOZ_PASOS = max(2, min(20, int(os.getenv("BARK_VOZ_PASOS", "8"))))
+VOZ_CLON = os.getenv("BARK_VOZ_CLON", "mi_voz").strip()
+
+# --- Siempre atento (estilo Alexa): espera en silencio hasta oír «Bark» ---
+# 0 = usa el umbral que se midió al entrenar (lo normal es cambiar la sensibilidad, no esto).
+ATENTO_UMBRAL = float(os.getenv("BARK_ATENTO_UMBRAL", "0"))
+# baja = se despierta menos sin querer; alta = falla menos cuando lo llamas de lejos o con ruido.
+ATENTO_SENSIBILIDAD = os.getenv("BARK_ATENTO_SENSIBILIDAD", "normal").strip().lower()
+# Segundos para contestar sin repetir «Bark» después de cada respuesta (0 = nunca).
+ATENTO_SEGUIMIENTO = float(os.getenv("BARK_ATENTO_SEGUIMIENTO", "6"))
+ATENTO_VOLUMEN_MINIMO = float(os.getenv("BARK_ATENTO_VOLUMEN_MINIMO", "12"))
+# local = la voz sin internet elegida arriba; nube = la misma cadena del chat (gasta tokens).
+ATENTO_VOZ = os.getenv("BARK_ATENTO_VOZ", "local").strip().lower()
+AVISO_SONORO = os.getenv("BARK_AVISO_SONORO", "1").strip().lower() in {"1", "true", "si", "sí", "on"}
+# Quién convierte tu voz en texto: auto (el transcriptor rápido si está instalado), onnx o whisper.
+OIDO = os.getenv("BARK_OIDO", "auto").strip().lower()
+
+# --- Cerebro sin internet con Ollama (firmado: Windows no lo bloquea) ---
+# auto: Ollama si responde y, si no, llama-cpp. ollama o llama fuerzan uno.
+MOTOR_LOCAL = os.getenv("BARK_MOTOR_LOCAL", "auto").strip().lower()
+OLLAMA_URL = os.getenv("BARK_OLLAMA_URL", "http://127.0.0.1:11434").strip()
+OLLAMA_MODELO = os.getenv("BARK_OLLAMA_MODELO", "").strip()
+OLLAMA_MANTENER = os.getenv("BARK_OLLAMA_MANTENER", "10m").strip()  # cuánto queda cargado en RAM
+OLLAMA_ESPERA = float(os.getenv("BARK_OLLAMA_ESPERA", "180"))
+
 # --- Modelo LLM local (llama-cpp-python) ---
 def _modelos_gguf() -> list[str]:
     """Modelos de lenguaje .gguf en modelos/ (ignora proyectores de visión)."""

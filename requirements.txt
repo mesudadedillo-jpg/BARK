@@ -9,7 +9,8 @@ yt-dlp
 llama-cpp-python
 sounddevice
 pyttsx3
-piper-tts
+piper-tts<2
+onnxruntime
 faster-whisper
 websockets
 mediapipe
