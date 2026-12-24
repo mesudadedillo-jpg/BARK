@@ -27,7 +27,7 @@ class PruebaTiempos {
         aj.datos.edit().putString("ciudad", "Pachuca").putFloat("latitud", 20.117f).putFloat("longitud", -98.733f).apply()
         val cola = ArrayDeque<Short>(); val azar = java.util.Random(1); var fin = 0L; var ultimaVoz = 0
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); synchronized(cola) { for (i in b.indices) { val x = cola.removeFirstOrNull(); if (x != null && --ultimaVoz == 0) fin = SystemClock.elapsedRealtime(); b[i] = ((x?.toInt() ?: 0) + azar.nextGaussian() * 25).toInt().toShort() } }; b.size }
-        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true))
+        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true))
         fun esperar(ms: Long, c: () -> Boolean): Boolean { val t = SystemClock.uptimeMillis(); while (!c()) { if (SystemClock.uptimeMillis() - t > ms) return false; SystemClock.sleep(5) }; return true }
         assertTrue("no encendió: ${Centro.detalle}", esperar(120_000) { Centro.estado == Estado.ESPERA })
         SystemClock.sleep(15_000) // que terminen de cargar las voces: se mide el uso normal, no el arranque

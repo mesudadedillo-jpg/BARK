@@ -63,7 +63,7 @@ class PruebaCompleta : ConBark() {
         val cola = ArrayDeque<Short>(); val azar = java.util.Random(1)
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); synchronized(cola) { for (i in b.indices) b[i] = ((cola.removeFirstOrNull()?.toInt() ?: 0) + azar.nextGaussian() * 25).toInt().toShort() }; b.size }
         fun decir(n: String) = synchronized(cola) { wav(n).forEach { cola.addLast(it) }; repeat(24000) { cola.addLast(0) } }
-        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true))
+        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true))
         esperar(90_000, "encender la escucha") { Centro.estado == Estado.ESPERA }
         foto("1_en_espera")
         SystemClock.sleep(1500); decir("sin_bark.wav"); SystemClock.sleep(6000)
@@ -144,7 +144,7 @@ class PruebaCompleta : ConBark() {
         val a = Ajustes(ctx); a.bienvenida = true; a.motorOido = "android"; a.usarModelo = false; a.atento = false
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
         try {
-            ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true)); esperar(20_000, "arrancar") { ServicioBark.actual != null }
+            ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true)); esperar(20_000, "arrancar") { ServicioBark.actual != null }
             Log.i("BarkPrueba", "sin modelos: hay dictado de Android ${mx.digipyme.bark.audio.OidoAndroid(ctx).disponible}, estado ${Centro.estado} ${Centro.detalle}")
             assertTrue(pedir("hola").isNotBlank()); esperar(8_000, "sonar") { Centro.estado == Estado.HABLANDO && Centro.nivel > 0.001f }
             assertTrue("por ciento de batería" in pedir("cuánta batería tengo")); assertEquals("Eso no lo sé. ¿Lo busco en Google?", pedir("por qué los gatos ronronean cuando duermen"))

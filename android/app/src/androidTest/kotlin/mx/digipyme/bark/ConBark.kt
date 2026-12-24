@@ -41,5 +41,5 @@ abstract class ConBark {
     }
     protected fun prender() { Ajustes(ctx).apply { bienvenida = true; pausaBateriaBaja = false }
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
-        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("encender", true)); esperar(90_000, "encender") { Centro.estado == Estado.ESPERA } }
+        ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true)); esperar(90_000, "encender") { Centro.estado == Estado.ESPERA } }
 }

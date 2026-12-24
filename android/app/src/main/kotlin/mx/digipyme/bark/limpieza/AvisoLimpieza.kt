@@ -64,7 +64,7 @@ class AvisoLimpieza : JobService() {
             a.datos.edit().putLong("aviso_espacio", ahora).apply(); mostrar(ctx, n); return true
         }
 
-        private fun mostrar(ctx: Context, n: Nota) {
+        internal fun mostrar(ctx: Context, n: Nota) {
             val nm = ctx.sistema<NotificationManager>()
             nm.createNotificationChannel(NotificationChannel(CANAL, "Consejos para limpiar el teléfono", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); setShowBadge(false) })
             val abrir = PendingIntent.getActivity(ctx, 10, Intent(ctx, LimpiarActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)

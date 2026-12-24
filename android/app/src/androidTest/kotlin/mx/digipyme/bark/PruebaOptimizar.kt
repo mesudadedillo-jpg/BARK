@@ -33,7 +33,11 @@ class PruebaOptimizar : ConBark() {
         val l = Diagnostico.revisar(m); Log.i("BarkPrueba", "hallazgos: ${l.map { "${it.que}: ${it.detalle}" }}")
         prender(); assertEquals(Diagnostico.decir(Diagnostico.revisar(d.medir())).substringBefore('.'), pedir("por qué está lento mi teléfono").substringBefore('.'))
         assertEquals("¿Quieres que revise por qué va lento tu teléfono?", pedir("anda trabado")); assertTrue("Encontré" in pedir("sí", contesta = true) || "No encontré" in Centro.respuesta || "no encontré" in Centro.respuesta)
-        assertEquals("Va, lo reviso y lo optimizo.", pedir("optimiza mi teléfono")); ver("inicio", "27_acelerar")
+        assertEquals("Va, lo reviso y lo optimizo.", pedir("optimiza mi teléfono")); 
+        // Un problema puesto a propósito: el ahorro de batería.
+        try { shell("dumpsys battery unplug"); shell("settings put global low_power 1"); shell("cmd power set-mode 1"); shell("settings put global window_animation_scale 1"); shell("settings put global animator_duration_scale 1"); SystemClock.sleep(1500)
+            val x = Diagnostico.revisar(d.medir()).map { it.que }; assertTrue("$x", mx.digipyme.bark.limpieza.Freno.AHORRO in x && mx.digipyme.bark.limpieza.Freno.ANIMACIONES in x); assertTrue("Tiene puesto el ahorro de batería." in pedir("revisa mi teléfono")); ver("inicio", "27_acelerar")
+        } finally { shell("settings put global window_animation_scale 0"); shell("settings put global animator_duration_scale 0"); shell("cmd power set-mode 0"); shell("settings put global low_power 0"); shell("dumpsys battery reset") }
         shell("appops set ${ctx.packageName} GET_USAGE_STATS allow"); assertTrue(d.veUso); assertNotNull(d.sinUsar()); ver("sin_usar", "28_sin_usar"); shell("appops set ${ctx.packageName} GET_USAGE_STATS default")
     }
 
@@ -41,6 +45,8 @@ class PruebaOptimizar : ConBark() {
         val a = Ajustes(ctx); a.avisoLimpieza = 7; shell("settings put global low_power 0")
         val hay = AvisoLimpieza.revisar(ctx, forzar = true); SystemClock.sleep(800); val n = nm.activeNotifications.firstOrNull { it.id == 4 }
         Log.i("BarkPrueba", "aviso: $hay ${n?.notification?.extras?.getCharSequence("android.title")} / ${n?.notification?.extras?.getCharSequence("android.text")}"); assertEquals(hay, n != null)
+        val inv = mx.digipyme.bark.limpieza.Medidas(dias = 9, lleno = true, libre = 2_100_000_000); AvisoLimpieza.mostrar(ctx, AvisoLimpieza.nota(Diagnostico.revisar(inv), inv, 700_000_000)!!); esperar(5000, "ver el aviso") { nm.activeNotifications.any { it.id == 4 } }
+        val y = nm.activeNotifications.first { it.id == 4 }.notification; assertEquals(listOf("Revisar", "No avisarme más"), y.actions.map { it.title.toString() }); shell("cmd statusbar expand-notifications"); SystemClock.sleep(1500); foto("30_aviso"); shell("cmd statusbar collapse"); SystemClock.sleep(500)
         assertFalse("no repite", AvisoLimpieza.revisar(ctx) && hay)
         AvisoLimpieza.programar(ctx); assertTrue(ctx.sistema<android.app.job.JobScheduler>().allPendingJobs.any { it.id == 41 }); AvisoLimpieza.Apagar().onReceive(ctx, Intent()); assertEquals(0, a.avisoLimpieza); assertTrue(ctx.sistema<android.app.job.JobScheduler>().allPendingJobs.none { it.id == 41 })
     }
