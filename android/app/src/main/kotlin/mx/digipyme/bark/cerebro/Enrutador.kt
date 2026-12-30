@@ -39,9 +39,11 @@ object Enrutador {
 
     private fun entender(dicho: String, ahora: LocalDateTime): Orden? {
         mx.digipyme.bark.musica.OrdenesMusica.enlace(dicho)?.let { return it }
+        mx.digipyme.bark.encima.Paginas.direccion(dicho)?.let { return it }
         val crudo = Arreglos.limpiar(dicho)
         if (crudo.isEmpty()) return null
         // El dictado suele oír «pone una alarma» por «pon una alarma».
+        if (crudo.startsWith("elijo donde abrir ")) return mx.digipyme.bark.encima.Paginas.eleccion(crudo)
         val t = Numeros.aCifras(crudo).replace(r("^(?:pone|poner|por|con|von|bon) (?=(?:una? |el |la )?(?:alarma|temporizador|recordatorio|cronometro|musica|volumen))"), "pon ")
         return ia(t) ?: guia(t) ?: ensenar(t) ?: control(t) ?: Modulos.entender(t) ?: volumen(t) ?: pantalla(t) ?: coloquial(t, ahora) ?: tiempo(t, ahora) ?: listas(t) ?: telefono(t) ?: enVivo(t) ?: musica(t) ?: consultas(t) ?: apps(t) ?: saber(t)
     }
@@ -185,7 +187,7 @@ object Enrutador {
         }
 
         // Botones
-        if (t.matches(r("(?:ve(?:te)?|vamos|regresa(?:te)?|vuelve|ir|llevame|manda(?:me)?|pon(?:me|te)?|sal(?:te)?) (?:a |al |a la |para |en (?:el |la )?)(?:inicio|pantalla (?:de inicio|principal)|escritorio|home|menu principal)|(?:pantalla de inicio|pantalla principal|inicio|home|minimiza(?:r|lo|la)?(?: (?:todo|la app|esto))?)"))) return Orden.Pantalla("inicio")
+        if (t.matches(r("(?:ve(?:te)?|vamos|regresa(?:te|me)?|vuelve|ir|llevame|manda(?:me)?|pon(?:me|te)?|sal(?:te)?) (?:a |al |a la |para |en (?:el |la )?)(?:inicio|pantalla (?:de inicio|principal)|escritorio|home|menu principal)|(?:pantalla de inicio|pantalla principal|inicio|home|minimiza(?:r|lo|la)?(?: (?:todo|la app|esto))?)"))) return Orden.Pantalla("inicio")
         if (t.matches(r("(?:atras|para atras|regresa(?:te|r)?|vuelve(?: atras)?|ve(?:te)? (?:para |hacia )?atras|regresa (?:para )?atras|dale atras|pantalla anterior|volver)"))) return Orden.Pantalla("atras")
         if (t.matches(r("(?:bloquea(?:r|me|lo)?|apaga(?:me|r)?|ponle bloqueo a|bloqueale) ?(?:la |el |mi |al? )?(?:pantalla|telefono con (?:clave|contraseña)|celular con (?:clave|contraseña))|(?:bloquea(?:r|me|lo)?|bloqueate) ?(?:el |mi |al? )?(?:telefono|celular)?"))) return Orden.Pantalla("bloquear")
         if (t.matches(r("(?:(?:toma(?:r|me|le)?|haz(?:me|le)?|saca(?:r|me|le)?|captura(?:r|me)?|dale) ?(?:una |un |la )?)?(?:captura(?: de)?(?: la)?(?: pantalla)?|pantallazo|screenshot|screen|foto (?:a|de) la pantalla)(?: .{0,20})?|captura(?:r)? (?:la )?pantalla"))) return Orden.Pantalla("captura")
@@ -288,9 +290,9 @@ object Enrutador {
     private fun musica(t: String): Orden? {
         val cancion = "(?:cancion|musica|pista|rola|video|reproduccion|podcast)"
         return when {
-            t.matches(r("(?:pausa|pausar|pausale|pausala|deten|detenla|para|parale|quita|apaga|callate la)(?: a)?(?: la| el| mi)?(?: $cancion| spotify| youtube)?(?: de spotify)?")) -> Orden.Musica("pausa")
+            t.matches(r("(?:pausa|pausar|pausale|pausala|(?:ponle|dale|pon|haz) pausa|deten|detenla|para|parale|quita|apaga|callate la)(?: a)?(?: la| el| mi)?(?: $cancion| spotify| youtube)?(?: de spotify)?")) -> Orden.Musica("pausa")
             t.matches(r("(?:reanuda|reanudala|continua|continuale|sigue|siguele|dale play|dale|play|ponle play|reproduce|pon|ponme|ponle|quiero|quiero oir|quiero escuchar|toca|echame|prende)(?: a)?(?: la| el| con la| un poco de| algo de)?(?: $cancion| spotify)?(?: en spotify)?|musica|pon algo|ponme algo")) -> Orden.Musica("reproducir")
-            t.matches(r("(?:la )?(?:siguiente|cambia(?:le|la)?(?: de| la)?|pasa(?:la|le)?(?: a)?(?: la)?(?: siguiente)?|salta(?:te|la)?(?: esta)?|brincate(?: esta)?|otra|adelanta(?:le|la)?)(?: $cancion)?|(?:pon|ponme) (?:la siguiente|otra)(?: $cancion)?|no me gusta esta(?: $cancion)?|quita esta(?: $cancion)?")) -> Orden.Musica("siguiente")
+            t.matches(r("(?:la )?(?:siguiente|cambia(?:le|la)?(?: de| la| a la(?: siguiente| otra| que sigue)?)?|pasa(?:la|le)?(?: a)?(?: la)?(?: siguiente)?|salta(?:te|la)?(?: esta)?|brincate(?: esta)?|otra|adelanta(?:le|la)?)(?: $cancion)?|(?:pon|ponme) (?:la siguiente|otra)(?: $cancion)?|no me gusta esta(?: $cancion)?|quita esta(?: $cancion)?")) -> Orden.Musica("siguiente")
             t.matches(r("(?:(?:pon |ponme |regresa a )?la )?(?:anterior|cancion anterior|$cancion anterior|pasada|de antes)|regresa(?:le|la|te)?(?: a?)?(?: la)?(?: $cancion)?(?: anterior)?")) -> Orden.Musica("anterior")
             else -> {
                 r("^(?:busca(?:me)? (?:la |una )?(?:cancion|rola|musica)|pon|ponme|ponle|poner|ponerme|pongas|me pongas|ponga|reproduce|reproduceme|reproducir|reproduzcas|toca|toques|tocame|echame|echate|avientate|quiero (?:oir|escuchar)|escuchar|escucha) (?:(?:en spotify|spotify) (?=.))?(?:(?:la |una |esa )?(?:cancion|rola|canciones|rolas|musica)(?: de| llamada| que se llama)? |una de |algo de |lo nuevo de |lo mejor de |a (?=\\w{3})|el video de |un video de |de )?(.+?)(?: (?:en|por|de) (spotify|youtube music|youtube|yutub|bark|(?:mi|el) telefono|mi reproductor|mi musica|mis canciones))?(?: y reproduce(?:la|lo)?| y ponla| y dale play)?$").find(t)?.let {
@@ -312,7 +314,7 @@ object Enrutador {
         if (t.matches(r("(?:que (?:dia|fecha) (?:es|estamos)(?: hoy)?|a (?:que|cuanto|cuantos) (?:dia )?estamos|dime la fecha|que fecha.*|cual es la fecha.*|que dia es)"))) return Orden.Fecha()
         if (t.matches(r("que (?:dia|fecha) (?:es|sera) (?:mañana)"))) return Orden.Fecha(1)
         if (t.matches(r("que (?:dia|fecha) (?:fue|era) (?:ayer)"))) return Orden.Fecha(-1)
-        if (t.contains(r("\\b(?:bateria|pila|carga)\\b")) && t.contains(r("\\b(?:cuanta|cuanto|como|nivel|porcentaje|queda|tengo|estado|dime)\\b"))) return Orden.Bateria
+        if (!t.contains(r("\\b(?:gastas|cuido|cuidar|ahorr\\w*|dure|acabas)\\b")) && t.contains(r("\\b(?:bateria|pila|carga)\\b")) && t.contains(r("\\b(?:cuanta|cuanto|como|nivel|porcentaje|queda|tengo|estado|dime)\\b"))) return Orden.Bateria
         if (t.contains(r("\\b(?:espacio|almacenamiento|memoria libre)\\b")) && t.contains(r("\\b(?:cuanto|cuanta|queda|tengo|libre|dime)\\b"))) return Orden.Espacio
         Calculadora.extraer(t)?.let { return Orden.Calcular(it) }
 
@@ -336,8 +338,8 @@ object Enrutador {
         r("^clima para mudar a (?:en |vivo en |estoy en |es )?(.+)$").find(t)?.let { return Orden.Clima(it.groupValues[1], mudar = true) }
 
         val sol = t.contains(r("\\b(?:amanece|sale el sol|amanecer|salida del sol)\\b")); val puesta = t.contains(r("\\b(?:anochece|se mete el sol|atardece|se oculta el sol|puesta de sol|atardecer|se pone el sol)\\b"))
-        val lluvia = t.contains(r("\\b(?:llover|llovera|llueva|llueve|lloviendo|lluvia|paraguas|sombrilla|impermeable)\\b")) && (t.contains(r("\\b(?:va|vaya|esta|llovera|llueve|necesito|llevo|habra|hay|hoy|mañana|probabilidad|pronostico)\\b")))
-        val clima = t.contains(r("\\b(?:clima|pronostico|que tiempo hace|que tiempo hara|como esta el tiempo|como esta el dia|como estara el dia)\\b")) || t.contains(r("\\b(?:hace|hara|esta haciendo|va a hacer) (?:mucho |mucha )?(?:frio|calor|sol|viento)\\b")) || t.contains(r("\\b(?:que temperatura|a cuantos grados|cuantos grados|cuanto calor|cuanto frio)\\b")) && !t.contains(r("\\b(?:hierve|congela|son|fahrenheit|sol|luna)\\b")) || t.matches(r("(?:la )?temperatura(?: .*)?")) || t.contains(r("\\b(?:chamarra|sueter|abrigarme)\\b")) && t.contains(r("\\b(?:necesito|llevo|hace falta)\\b"))
+        val lluvia = t.contains(r("\\b(?:llover|llovera|llueva|llueve|lloviendo|lluvia|paraguas|sombrilla|impermeable)\\b")) && (t.contains(r("\\b(?:va|vaya|esta|llovera|llueve|llueva|necesito|llevo|habra|hay|hoy|mañana|probabilidad|pronostico)\\b")))
+        val clima = t.contains(r("\\b(?:clima|pronostico|que tiempo hace|que tiempo hara|como esta el tiempo|como esta el dia|como estara el dia)\\b")) || t.contains(r("\\b(?:hace|hara|haga|esta haciendo|va a hacer) (?:mucho |mucha )?(?:frio|calor|sol|viento)\\b")) || t.contains(r("\\b(?:que temperatura|a cuantos grados|cuantos grados|cuanto calor|cuanto frio)\\b")) && !t.contains(r("\\b(?:hierve|congela|son|fahrenheit|sol|luna)\\b")) || t.matches(r("(?:la )?temperatura(?: .*)?")) || t.contains(r("\\b(?:chamarra|sueter|abrigarme)\\b")) && t.contains(r("\\b(?:necesito|llevo|hace falta)\\b"))
         val uv = t.contains(r("\\b(?:indice uv|rayos uv|indice ultravioleta|bloqueador|protector solar)\\b"))
         if (t.contains(r("\\bcalidad del aire\\b|\\bcontaminacion\\b.*\\b(?:hoy|hay|esta)\\b"))) return Orden.Aire(lugar(t))
         if ((clima || lluvia || uv || ((sol || puesta) && t.contains(r("\\b(?:a que hora|cuando|hora)\\b")))) && !t.startsWith("pon ") && !t.startsWith("recuerdame")) {

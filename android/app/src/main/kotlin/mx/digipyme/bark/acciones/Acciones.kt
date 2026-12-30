@@ -51,7 +51,7 @@ class Acciones(private val ctx: Context) {
             Avisos.tocarParaAbrir(ctx, que, PendingIntent.getActivity(ctx, que.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             return "Android no me dejó abrirlo desde atrás. Te dejé una notificación. En Ajustes te digo cómo quitar ese paso."
         }
-        return try { ctx.startActivity(i); if (ctx.sistema<KeyguardManager>().isKeyguardLocked) "$listo Desbloquea el teléfono para verlo." else listo }
+        return try { ctx.startActivity(i); mx.digipyme.bark.encima.Encima.hacerseAUnLado(); if (ctx.sistema<KeyguardManager>().isKeyguardLocked) "$listo Desbloquea el teléfono para verlo." else listo }
         catch (e: Exception) { "No pude abrir $que en este teléfono." }
     }
 
@@ -80,6 +80,9 @@ class Acciones(private val ctx: Context) {
 
     /** «Spotify», así nada más: solo si se llama exactamente igual. */
     fun esApp(dicho: String): Boolean = Texto.plano(dicho).removePrefix("el ").removePrefix("la ").replace(" ", "").let { q -> q.length >= 3 && lista().any { it.plano.replace(" ", "") == q } }
+
+    /** ¿Hay una app que se llame así, o cuyo nombre empiece así? «Disney» es «Disney+». */
+    fun hayApp(dicho: String) = Texto.plano(dicho).let { q -> lista().any { a -> a.plano == q || q.length >= 3 && (a.plano.startsWith("$q ") || a.plano.replace(" ", "").trimEnd('+') == q.replace(" ", "")) } }
 
     fun abrirApp(dicho: String): String {
         val (una, dudas) = elegirApp(dicho, lista())
@@ -192,7 +195,7 @@ class Acciones(private val ctx: Context) {
     fun pantalla(accion: String): String {
         val b = BarkBotones.actual
         val sin = "Para eso me falta el permiso de accesibilidad."
-        fun toca(id: Int, listo: String) = if (b == null) falta(sin) else if (b.performGlobalAction(id)) listo else "Android no me dejó."
+        fun toca(id: Int, listo: String) = if (b == null) falta(sin) else if (b.performGlobalAction(id)) listo.also { mx.digipyme.bark.encima.Encima.hacerseAUnLado() } else "Android no me dejó."
         return when (accion) {
             "inicio" -> if (b != null) toca(AccessibilityService.GLOBAL_ACTION_HOME, "Listo.") else abrir(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), "el inicio", "Listo.")
             "atras" -> toca(AccessibilityService.GLOBAL_ACTION_BACK, "Listo.")

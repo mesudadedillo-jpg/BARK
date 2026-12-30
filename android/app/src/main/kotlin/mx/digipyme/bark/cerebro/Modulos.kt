@@ -20,6 +20,8 @@ object Modulos {
         mx.digipyme.bark.documentos.OrdenesDocumentos,
         mx.digipyme.bark.medios.OrdenesMedios,
         mx.digipyme.bark.ui.OrdenesPantallas,
+        mx.digipyme.bark.encima.OrdenesEncima,
+        mx.digipyme.bark.encima.Paginas,
     )
 
     fun entender(t: String): Orden? = TODOS.firstNotNullOfOrNull { it.entender(t) }
@@ -65,7 +67,7 @@ interface Modulo {
 }
 
 /** Lo que Bark le presta a un módulo. */
-class Taller(val ctx: Context, val ajustes: Ajustes, val ia: IA, private val abrir: (Intent, String, String) -> String) {
+class Taller(val ctx: Context, val ajustes: Ajustes, val ia: IA, /** El modelo del teléfono: instrucciones y texto. null = no está descargado. */ val local: ((String, String) -> String?)? = null, private val abrir: (Intent, String, String) -> String) {
     /** Abre una pantalla aunque Bark esté atrás; si Android no deja, queda una notificación. Devuelve lo que hay que decir. */
     fun abrir(i: Intent, que: String, listo: String) = abrir.invoke(i, que, listo)
 

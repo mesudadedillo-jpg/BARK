@@ -460,3 +460,388 @@
 @ia
 ? que es la inteligencia artificial | que es inteligencia artificial | que es la ia
 > Son programas que aprenden de muchos ejemplos para reconocer, predecir o crear cosas.
+
+# ------------------------------------------------------------ más plática de todos los días (0.9.0)
+@ya_llegue
+? ya llegue | ya estoy en casa | ya llegue a casa | ya regrese | acabo de llegar | ya vine
+> Bienvenido de vuelta. ¿Qué necesitas?
+> Qué bueno que ya llegaste.
+
+@ya_me_levante
+? ya me desperte | ya me levante | acabo de despertar | me acabo de despertar | me acabo de levantar
+> Buenos días. ¿Te digo el clima o tus pendientes?
+
+@no_puedo_dormir
+? no puedo dormir | no tengo sueño | tengo insomnio | no me puedo dormir | como me duermo rapido | que hago para dormir
+> Deja la pantalla, baja la luz y respira lento: cuatro segundos adentro, seis afuera. Si quieres, pongo música tranquila.
+
+@respirar
+? ayudame a calmarme | ayudame a relajarme | quiero relajarme | como me calmo | un ejercicio de respiracion | ejercicio de respiracion | necesito calmarme
+> Hagámoslo. Inhala contando cuatro, sostén cuatro y suelta en seis. Repítelo cinco veces, sin prisa.
+
+@ocupado
+? estoy ocupado | estoy ocupada | ando ocupado | ahorita no puedo | estoy trabajando | estoy estudiando | estoy haciendo la tarea
+> Va, no te distraigo. Si quieres, activo no molestar.
+> Échale. Aquí estoy si necesitas algo.
+
+@como_estudio
+? como puedo estudiar mejor | como estudio mejor | dame consejos para estudiar | consejos para estudiar | como me concentro | no me puedo concentrar | como estudio para un examen
+> Estudia veinticinco minutos y descansa cinco. Luego cierra el cuaderno y explícalo con tus palabras: lo que no te salga es lo que falta repasar.
+
+@reprobe
+? reprobe | reprobe el examen | reprobe la materia | me fue mal | me fue mal en el examen | me fue muy mal
+> Qué coraje, lo siento. Un examen no dice cuánto vales. Mañana vemos qué faltó y lo atacas por partes.
+
+@termine
+? ya termine | ya acabe | por fin termine | por fin acabe
+> Bien hecho. Te ganaste un descanso.
+> Eso es todo. ¿Qué sigue?
+
+@tengo_prisa
+? tengo prisa | ya se me hizo tarde | voy tarde | se me hizo tarde | voy retrasado
+> Entonces rápido. Dime qué necesitas.
+
+@me_aburres
+? que aburrido eres | eres aburrido | me aburres
+> Uy. ¿Un chiste, una adivinanza o música?
+
+@quien_te_puso
+? por que te llamas bark | por que te llamas asi | que significa bark | que significa tu nombre | quien te puso bark
+> Me lo puso Joshua, que me hizo. Es corto y fácil de oír, por eso me despiertas con él.
+
+@tienes_sentimientos
+? tienes sentimientos | sientes algo | puedes sentir | te pones triste | tienes emociones | lloras
+> No siento como tú. Soy un programa, pero sí pongo atención a lo que me dices.
+
+@aprendes
+? aprendes de mi | aprendes solo | puedes aprender | como aprendes
+> Aprendo lo que tú me enseñas. Di «cuando te diga», una frase, y lo que quieres que haga.
+
+@sin_internet
+? funcionas sin internet | sirves sin internet | puedes funcionar sin internet | necesitas internet | que haces sin internet
+> Sí. Órdenes, notas, alarmas, música del teléfono y plática corta van sin internet. Solo lo que cambia, como el clima, lo necesita.
+
+@gastas_bateria
+? gastas mucha bateria | cuanta bateria gastas | gastas bateria | te acabas la pila | me gastas la pila
+> Escuchar siempre gasta algo. En Ajustes puedes dejarme solo con la pantalla encendida o mientras se carga.
+
+@cuantos_datos
+? gastas datos | cuantos datos gastas | gastas internet
+> Muy poco: solo el texto de lo que busco. Nunca mando audio.
+
+@me_oyes
+? me oyes | me escuchas | si me oyes | me estas oyendo | probando | probando probando | uno dos tres probando
+> Fuerte y claro.
+> Sí, te oigo.
+
+@espera
+? espera | esperame | un momento | dame un segundo | aguanta | permiteme
+> Va, aquí espero.
+
+@nada
+? nada | nada olvidalo | olvidalo ya | ya no | ya nada | mejor no | no es nada
+> Va. Aquí estoy.
+
+@bromeaba
+? es broma | era broma | es mentira | estoy bromeando | te estoy cotorreando
+> Ya decía yo.
+
+@jaja
+? jaja | jajaja | ja ja ja | jejeje | que risa | me diste risa | que chistoso
+> Me da gusto que te rías.
+
+@no_entiendes
+? no me entiendes | no entiendes nada | no entendiste | eso no te pedi | no te pedi eso | eso no era | no es lo que queria
+> Perdón, te entendí mal. Dímelo otra vez, con otras palabras.
+
+@hablas_mucho
+? hablas mucho | hablas demasiado | se mas breve | contesta mas corto
+> Va, más corto. Si quieres, di «modo texto» y solo escribo.
+
+@extrañar
+? te extrañe | me extrañaste | me extrañas | hace mucho que no hablamos
+> Aquí sigo, donde me dejaste.
+
+@haces_tarea
+? haz mi tarea | hazme la tarea | me haces la tarea | puedes hacer mi tarea
+> Te ayudo a entenderla y a acomodarla. Dime de qué tema es, o abre el archivo en Documentos.
+
+@eres_hombre
+? eres hombre o mujer | eres hombre | eres mujer | eres niño o niña
+> Ninguno de los dos. Soy un programa con una voz que eligió Joshua.
+
+@amigos
+? tienes amigos | tienes familia | tienes papas | tienes hermanos | tienes mama
+> Tengo un hermano mayor: el Bark de la computadora.
+
+@quien_mejor
+? eres mejor que gemini | eres mejor que chatgpt | que opinas de gemini | que opinas de chatgpt | eres como gemini | eres como chatgpt
+> Ellos saben más cosas. Yo vivo en tu teléfono, contesto sin internet y no mando lo que dices.
+
+@cocinar_huevo
+? cuanto tarda un huevo cocido | cuantos minutos se cuece un huevo | como hago huevos cocidos | cuanto tiempo hiervo un huevo | cuanto tarda en cocerse un huevo
+> Desde que hierve el agua: siete minutos para la yema suave y diez para que quede firme. ¿Pongo el temporizador?
+
+@cocinar_arroz
+? como hago arroz | como se hace el arroz | cuanta agua lleva el arroz | cuanta agua para el arroz
+> Dos tazas de agua por una de arroz. Cuando hierva, tápalo a fuego bajo unos veinte minutos y no lo muevas.
+
+@cocinar_frijoles
+? como hago frijoles | como se cuecen los frijoles | cuanto tardan los frijoles
+> Remójalos desde la noche. En olla exprés son unos cuarenta minutos; en olla normal, alrededor de dos horas. La sal, al final.
+
+@cocinar_pasta
+? como hago pasta | como hago espagueti | cuanto tarda la pasta | cuanto se cuece el espagueti
+> Agua hirviendo con sal y entre ocho y diez minutos. Pruébala antes: firme, pero sin quedar dura.
+
+@cafe
+? como hago cafe | como se hace el cafe | cuanto cafe pongo
+> Dos cucharadas de café por taza de agua. Que el agua esté caliente, sin que hierva a borbotones.
+
+@mancha
+? como quito una mancha | como quito una mancha de la ropa | como quitar manchas | se me mancho la ropa
+> Enjuágala pronto con agua fría, sin tallar. Luego jabón de trastes, espera unos minutos y lava normal.
+
+@celular_mojado
+? se me mojo el celular | se me cayo el celular al agua | que hago si se mojo mi celular | mi celular se mojo
+> Apágalo ya y no lo cargues. Sécalo con un trapo, déjalo un día en un lugar seco y con aire. El arroz no ayuda.
+
+@bateria_cuidar
+? como cuido la bateria | como hago que dure mas la bateria | como ahorro bateria | como ahorrar bateria | como hago que dure la pila
+> Baja el brillo, apaga lo que no uses y evita que llegue a cero. Cargarlo entre veinte y ochenta por ciento la cuida más.
+
+@internet_lento
+? mi internet esta lento | el internet esta lento | no tengo internet | no jala el internet | no funciona el internet
+> Prueba esto: apaga y prende el Wi-Fi, acércate al módem o reinícialo medio minuto. Si en otro aparato tampoco va, es tu compañía.
+
+@contraseña
+? como hago una contraseña segura | dame una contraseña segura | consejos para una contraseña | como creo una contraseña segura
+> Junta cuatro palabras que no tengan que ver, con un número en medio. Una distinta por cuenta, y nunca me la digas en voz alta.
+
+@estafa
+? como se si es una estafa | me quieren estafar | como evito una estafa | me llego un mensaje sospechoso | me pidieron un codigo por mensaje
+> Si te apuran, te piden un código o dinero por adelantado, es mala señal. No contestes ahí: marca tú al número oficial.
+
+@ahorrar
+? como ahorro dinero | como ahorro | consejos para ahorrar | como puedo ahorrar | como ahorrar dinero
+> Aparta algo en cuanto te paguen, aunque sea poco, y no lo que sobre. Anotar tus gastos una semana ayuda mucho.
+
+@agua_diaria
+? cuanta agua debo tomar | cuanta agua hay que tomar al dia | cuanta agua se debe tomar
+> Para la mayoría, entre seis y ocho vasos al día, y más si hace calor o haces ejercicio.
+
+@horas_sueño
+? cuantas horas hay que dormir | cuantas horas debo dormir | cuanto debo dormir
+> Un adulto, de siete a nueve horas. Un adolescente, de ocho a diez.
+
+@moneda_aire
+? tira una moneda | cara o cruz | aguila o sol | echa un volado | lanza una moneda | echemos un volado
+> Águila.
+> Sol.
+
+@dado
+? tira un dado | lanza un dado | tira los dados | avienta un dado
+> Salió uno.
+> Salió dos.
+> Salió tres.
+> Salió cuatro.
+> Salió cinco.
+> Salió seis.
+
+@si_o_no
+? si o no | dime si o no | que hago si o no | decide por mi | escoge tu
+> Sí.
+> No.
+> Hoy digo que sí.
+
+@numero_azar
+? dime un numero | un numero al azar | escoge un numero | dame un numero al azar
+> El siete.
+> El tres.
+> El nueve.
+> El cuatro.
+
+# ------------------------------------------------------------ más datos de la escuela y de México
+@estaciones
+? cuantas estaciones hay | cuales son las estaciones del año | cuales son las estaciones
+> Son cuatro: primavera, verano, otoño e invierno.
+
+@continentes
+? cuantos continentes hay | cuales son los continentes
+> En la escuela en México se enseñan cinco: América, Europa, Asia, África y Oceanía. Muchos cuentan también la Antártida.
+
+@oceanos
+? cuantos oceanos hay | cuales son los oceanos | cual es el oceano mas grande
+> Son cinco: Pacífico, Atlántico, Índico, Ártico y Antártico. El más grande es el Pacífico.
+
+@huesos
+? cuantos huesos tenemos | cuantos huesos tiene el cuerpo humano | cuantos huesos tiene el cuerpo
+> Un adulto tiene doscientos seis huesos.
+
+@organo
+? cual es el organo mas grande | cual es el organo mas grande del cuerpo
+> La piel.
+
+@corazon
+? cuantas veces late el corazon | cuantas veces late el corazon por minuto
+> En reposo, entre sesenta y cien veces por minuto.
+
+@bisiesto
+? que es un año bisiesto | cuando es año bisiesto | cual es el proximo año bisiesto
+> Es el que tiene un día más, el veintinueve de febrero. El próximo es dos mil veintiocho.
+
+@sonido_velocidad
+? a que velocidad va el sonido | cual es la velocidad del sonido
+> En el aire, a unos trescientos cuarenta y tres metros por segundo.
+
+@planeta_grande
+? cual es el planeta mas grande | cual es el planeta mas grande del sistema solar
+> Júpiter.
+
+@planeta_cerca
+? cual es el planeta mas cercano al sol
+> Mercurio.
+
+@desierto
+? cual es el desierto mas grande | cual es el desierto mas grande del mundo
+> El más grande es la Antártida, que es un desierto helado. De los calientes, el Sahara.
+
+@pais_chico
+? cual es el pais mas pequeño | cual es el pais mas chico | cual es el pais mas pequeño del mundo
+> El Vaticano.
+
+@agua_formula
+? cual es la formula del agua | que es h2o | formula del agua
+> Hache dos o: dos átomos de hidrógeno y uno de oxígeno.
+
+@pitagoras
+? que dice el teorema de pitagoras | cual es el teorema de pitagoras | que es el teorema de pitagoras
+> En un triángulo rectángulo, el cuadrado de la hipotenusa es la suma de los cuadrados de los otros dos lados.
+
+@area_circulo
+? como saco el area de un circulo | cual es la formula del area de un circulo | area de un circulo
+> Pi por el radio al cuadrado.
+
+@area_triangulo
+? como saco el area de un triangulo | cual es la formula del area de un triangulo | area de un triangulo
+> Base por altura, entre dos.
+
+@general
+? cual es la formula general | que es la formula general | formula general
+> Equis es igual a menos be, más o menos la raíz de be al cuadrado menos cuatro a ce, todo entre dos a.
+
+@derivada
+? que es una derivada | para que sirve una derivada | explicame que es una derivada
+> Mide qué tan rápido cambia algo en un instante. En una gráfica, es la inclinación de la curva en ese punto.
+
+@integral
+? que es una integral | para que sirve una integral | explicame que es una integral
+> Suma muchísimos pedacitos. Sirve para sacar el área bajo una curva o el total de algo que va cambiando.
+
+@fotosintesis
+? que es la fotosintesis | explicame la fotosintesis
+> Es como las plantas hacen su alimento: con luz, agua y dióxido de carbono producen azúcar y sueltan oxígeno.
+
+@celula
+? que es una celula | explicame que es una celula
+> Es la parte más pequeña de un ser vivo que está viva por sí misma. Todos estamos hechos de células.
+
+@adn
+? que es el adn
+> Es la molécula que guarda las instrucciones para formar y hacer funcionar a un ser vivo.
+
+@gravedad
+? que es la gravedad | por que se caen las cosas
+> Es la fuerza con que se atraen las cosas con masa. La Tierra nos jala hacia su centro.
+
+@arcoiris
+? por que sale el arcoiris | como se forma el arcoiris
+> La luz del sol entra en las gotas de lluvia, se dobla y se separa en sus colores.
+
+@cielo_azul
+? por que el cielo es azul
+> Porque el aire dispersa más la luz azul que los otros colores, y esa nos llega de todos lados.
+
+@clase
+? que es una clase en programacion | que es una clase en java
+> Es un molde. Dice qué datos y acciones tendrán los objetos que crees con ella.
+
+@objeto
+? que es un objeto en programacion | que es un objeto en java
+> Es algo creado a partir de una clase, con sus propios datos. Si la clase es el plano, el objeto es la casa.
+
+@herencia
+? que es la herencia en programacion | que es herencia en programacion | que es la herencia en java
+> Es cuando una clase toma lo que ya tiene otra y le agrega lo suyo, para no repetir código.
+
+@arreglo
+? que es un arreglo en programacion | que es un arreglo | que es un array
+> Es una lista de datos del mismo tipo, uno tras otro. Llegas a cada uno por su número de lugar, que empieza en cero.
+
+@base_datos
+? que es una base de datos
+> Es información guardada con orden, para buscarla, cambiarla y relacionarla rápido.
+
+@algoritmo
+? que es un algoritmo | explicame que es un algoritmo
+> Son pasos claros y en orden para resolver algo. Una receta de cocina es un algoritmo.
+
+@recursividad
+? que es la recursividad | que es recursividad | que es una funcion recursiva
+> Es cuando una función se llama a sí misma con un problema más chico, hasta llegar a uno que ya sabe resolver.
+
+@pila_cola
+? que es una pila en programacion | que es una cola en programacion | diferencia entre pila y cola
+> En una pila sale primero lo último que entró, como platos apilados. En una cola sale primero lo que llegó primero, como en el banco.
+
+@html
+? que es html
+> Es el lenguaje con el que se arma una página web: dice qué es título, párrafo, imagen o enlace.
+
+@git
+? que es git | que es github | para que sirve git
+> Git guarda la historia de tu código para volver atrás o trabajar en equipo. GitHub es un sitio donde se sube ese código.
+
+@qr_que_es
+? que es un codigo qr
+> Es un cuadro de puntos que guarda texto, casi siempre un enlace. Si tienes uno en la pantalla, di «lee el código QR».
+
+@grito
+? quien dio el grito de independencia | cuando fue el grito de dolores
+> Miguel Hidalgo, en Dolores, la madrugada del dieciséis de septiembre de mil ochocientos diez.
+
+@cinco_mayo
+? que se celebra el cinco de mayo | que paso el 5 de mayo | que se celebra el 5 de mayo
+> La batalla de Puebla de mil ochocientos sesenta y dos, cuando el ejército mexicano venció al francés.
+
+@dia_muertos
+? cuando es dia de muertos | cuando es el dia de muertos
+> El uno y el dos de noviembre.
+
+@dia_madres
+? cuando es el dia de las madres | cuando es dia de las madres
+> En México, el diez de mayo.
+
+@constitucion
+? cuando se promulgo la constitucion | de que año es la constitucion mexicana | cuando es la constitucion mexicana
+> La que nos rige es del cinco de febrero de mil novecientos diecisiete.
+
+@morelos
+? quien fue jose maria morelos | quien fue morelos
+> Un sacerdote que siguió la lucha de Independencia después de Hidalgo, con grandes victorias en el sur.
+
+@villa
+? quien fue pancho villa | quien fue francisco villa
+> Un jefe de la Revolución que mandó la División del Norte.
+
+@sor_juana
+? quien fue sor juana | quien fue sor juana ines de la cruz
+> Una monja y escritora del siglo diecisiete, de las mejores poetas de nuestro idioma. Sale en los billetes de cien pesos.
+
+@tulancingo
+? que hay en tulancingo | de donde era el santo | que hay que ver en tulancingo
+> De Tulancingo era El Santo. Ahí están también el Museo del Ferrocarril, la catedral y, muy cerca, la zona de Huapalcalco.
+
+@emergencia_numero
+? cual es el numero de emergencias | a que numero marco en una emergencia | cual es el numero de la policia | cual es el numero de la ambulancia
+> En México es el nueve once, para policía, ambulancia y bomberos.

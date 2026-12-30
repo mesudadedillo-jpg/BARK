@@ -18,7 +18,6 @@ import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.audio.Grabacion
 import mx.digipyme.bark.audio.Modelos
 import mx.digipyme.bark.audio.Oido
-import mx.digipyme.bark.ui.MainActivity
 import kotlin.concurrent.thread
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -29,24 +28,26 @@ import kotlin.math.sqrt
  */
 class BarkInteraccion : VoiceInteractionService() {
     override fun onReady() {
-        super.onReady()
+        super.onReady(); actual = this
         val permiso = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (permiso && Ajustes(this).atento && ServicioBark.actual == null) runCatching { ServicioBark.encender(this) }
     }
 
+    override fun onShutdown() { if (actual === this) actual = null; super.onShutdown() }
+    override fun onDestroy() { if (actual === this) actual = null; super.onDestroy() }
+
     companion object {
+        @Volatile private var actual: BarkInteraccion? = null
+        /** Android ya me conectó como asistente: puedo salir encima de otras apps. */
+        val lista get() = actual != null
+        /** Sale encima, con lo que hay en la pantalla. [chico]: solo un renglón, mientras atiendo lo que dijiste. */
+        fun mostrar(chico: Boolean) { actual?.showSession(Bundle().apply { putBoolean(mx.digipyme.bark.encima.SesionBark.CHICO, chico) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
         fun esAsistente(ctx: Context) = isActiveService(ctx, ComponentName(ctx, BarkInteraccion::class.java))
     }
 }
 
 class BarkSesiones : VoiceInteractionSessionService() {
-    override fun onNewSession(args: Bundle?) = object : VoiceInteractionSession(this) {
-        override fun onShow(args: Bundle?, flags: Int) {
-            super.onShow(args, flags)
-            startAssistantActivity(Intent(context, MainActivity::class.java).putExtra("escuchar", true))
-            hide()
-        }
-    }
+    override fun onNewSession(args: Bundle?): VoiceInteractionSession = mx.digipyme.bark.encima.SesionBark(this)
 }
 
 /** Android exige que un asistente ofrezca dictado a las demás apps; aquí también es sin internet. */

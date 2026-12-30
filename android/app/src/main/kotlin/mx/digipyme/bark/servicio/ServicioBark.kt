@@ -98,8 +98,17 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         } catch (e: Throwable) { Log.e("Bark", "dictado", e); falla = e.message.orEmpty() }
         if (oido == null && !oidoAndroid.disponible) { Centro.fijar(Estado.APAGADO, "No pude cargar mi dictado y este teléfono no trae otro. Escríbeme y te contesto igual. $falla"); return }
         preparado = true
-        principal.post { evaluar() }
+        principal.post { evaluar(); if (porSaludar) { porSaludar = false; saludar() } }
         if (oido != null) voz.prepararPropia()
+    }
+
+    @Volatile private var porSaludar = false
+    /** Lo llamaste encima de otra app: pregunta qué necesitas y se queda escuchando. */
+    private fun saludar() {
+        val mio = ++turno; voz.callar(); cerebro.cancelar(); cerebro.soltarPregunta()
+        if (!ajustes.hablar || !ajustes.saludar) { escucha.escucharYa(8f); return }
+        Centro.fijar(Estado.HABLANDO)
+        voz.decir(mx.digipyme.bark.encima.Capa.SALUDO) { if (mio == turno) escucha.escucharYa(8f) }
     }
 
     /** Cambiaron los ajustes del dictado. */
@@ -114,6 +123,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
             APAGAR -> { apagar(); return START_NOT_STICKY }
             PAUSAR -> pausar(3600)
             ESCUCHAR -> { if (!ajustes.atento) soloUnaVez = true; ajustes.pausaHasta = 0; enPrimerPlano(); if (preparado) { evaluar(); escucha.escucharYa() } }
+            SALUDAR -> { if (!ajustes.atento) soloUnaVez = true; ajustes.pausaHasta = 0; enPrimerPlano(); if (preparado) { evaluar(); saludar() } else porSaludar = true }
             TEXTO -> i.getStringExtra("texto")?.let { t -> atender(t, null) }
             else -> { // encender, o Android volvió a crear el servicio
                 if (i != null) { ajustes.atento = true; ajustes.pausaHasta = 0 }
@@ -185,7 +195,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         if (voz.hablando) voz.callar()
         cerebro.cancelar()
         // Si el detector duda, primero se confirma con el dictado: que no vibre por cada palabra parecida.
-        if (puntaje >= escucha.umbral + MARGEN_SEGURO) principal.post { vibrar() }
+        if (puntaje >= escucha.umbral + MARGEN_SEGURO) principal.post { vibrar(); mx.digipyme.bark.encima.Encima.asomar(this) }
     }
 
     private fun vibrar() = runCatching {
@@ -257,7 +267,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     private fun procesar(texto: String, mio: Int) {
         despierto.acquire(120_000)
         try {
-            Centro.fijar(Estado.PENSANDO)
+            Centro.fijar(Estado.PENSANDO); mx.digipyme.bark.encima.Encima.asomar(this)
             var locucion: Voz.Locucion? = null
             var seguir = false
             val alTerminar = { completa: Boolean -> if (mio == turno) { if (completa && seguir) seguirEscuchando() else volverAEsperar() } }
@@ -296,7 +306,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     }
 
     /** Sin voz: la respuesta se lee en la pantalla de Bark y, si no está a la vista, en una notificación. */
-    private fun mostrar(t: String) { if (!MainActivity.visible) Avisos.respuesta(this, t) }
+    private fun mostrar(t: String) { if (!MainActivity.visible && mx.digipyme.bark.encima.Encima.casa == null) Avisos.respuesta(this, t) }
 
     /** Hablar o solo escribir. Apagarlo suelta los modelos de voz; el micrófono no cambia. */
     override fun cambiarVoz(si: Boolean) { ajustes.hablar = si; if (si) oidos.execute { runCatching { voz.calentar(); voz.prepararPropia() } } else voz.soltar() }
@@ -335,6 +345,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         const val APAGAR = "mx.digipyme.bark.APAGAR"
         const val PAUSAR = "mx.digipyme.bark.PAUSAR"
         const val ESCUCHAR = "mx.digipyme.bark.ESCUCHAR"
+        const val SALUDAR = "mx.digipyme.bark.SALUDAR"
         const val TEXTO = "mx.digipyme.bark.TEXTO"
         /** Por encima de esto el detector está seguro y no hace falta que el dictado también oiga «Bark». */
         const val MARGEN_SEGURO = 2f

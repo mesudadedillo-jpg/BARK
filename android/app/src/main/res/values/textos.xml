@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="botones_que_hace">Con esto Bark puede cerrar tus apps abiertas, ir al inicio, regresar, bloquear la pantalla y tomar capturas cuando se lo pides por voz. En la pantalla de apps recientes busca el botón de cerrar todo. No lee ni guarda lo que hay en tu pantalla, ni se entera de lo que escribes o tocas.</string>
+    <string name="pantalla_que_hace">Con esto Bark sale encima de la app que estés usando cuando tocas su botón flotante o las dos teclas de volumen. En ese momento mira el texto y una captura de la pantalla para leerla, copiarla o sacar un código QR. Lo que ve no se guarda ni sale del teléfono, no lee contraseñas y no se entera de lo que escribes. También puede ir al inicio, regresar, bloquear, tomar capturas y tocar un botón si se lo pides.</string>
 </resources>

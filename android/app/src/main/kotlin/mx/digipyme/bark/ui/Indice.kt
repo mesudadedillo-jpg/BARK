@@ -26,6 +26,7 @@ class Opcion(val titulo: String, val nota: String, val icono: Int, val palabras:
 enum class Seccion(val id: String, val titulo: String, val icono: Int, val grupo: String, val palabras: String) {
     ESCUCHA("escucha", "Escucha", R.drawable.i_mic, "Cómo te oigo y te contesto", "oir oido microfono despertar bark atento"),
     VOZ("voz", "Voz", R.drawable.i_voz, "Cómo te oigo y te contesto", "hablar sonido hombre mujer callar silencio"),
+    ENCIMA("encima", "Asistente en pantalla", R.drawable.i_asistente, "Cómo te oigo y te contesto", "encima flotante gemini contorno azul qr boton accesibilidad asistente digital otras apps"),
     VIVO("vivo", "Que no me cierren", R.drawable.i_candado, "Para que siempre funcione", "xiaomi segundo plano se cierra se apaga matar bateria"),
     PERMISOS("permisos", "Permisos opcionales", R.drawable.i_escudo, "Para que siempre funcione", "permiso accesibilidad notificaciones brillo"),
     DATOS("datos", "Datos en vivo", R.drawable.i_mundo, "De dónde saco respuestas", "internet clima dolar noticias sismos ciudad"),
@@ -106,6 +107,13 @@ object Indice {
         a(this, "Velocidad", "Qué tan rápido hablo", "rapido despacio lento hablar"),
         a(this, "Voz de Android si la mía tarda", "", "sistema tarda"),
         a(this, "Calidad", "Rápida o alta", "calidad de voz pausas"),
+    ) } + with(Seccion.ENCIMA) { listOf(
+        a(this, "Como asistente digital", "Con el botón de encendido, en lugar de Gemini", "gemini asistencia digital encendido predeterminado google"),
+        a(this, "Con el botón de accesibilidad", "Un botón flotante o las teclas de volumen", "accesibilidad flotante volumen permiso"),
+        a(this, "Salir al decir «Bark»", "Encima de la app que estés usando", "aparecer asomarse encima voz"),
+        a(this, "Preguntar «¿qué necesitas?»", "En voz alta al abrirme", "saludo preguntar"),
+        a(this, "Ver lo que hay en la pantalla", "Para leer, copiar y sacar códigos QR", "privacidad captura texto pantalla qr"),
+        a(this, "YouTube y parecidos", "En la app o en el navegador", "facebook navegador paginas sitios abrir app"),
     ) } + with(Seccion.VIVO) { listOf(
         a(this, "Asistente predeterminado", "Para abrir apps desde atrás", "gemini asistencia digital google predeterminado"),
         a(this, "Batería sin restricciones", "", "ahorro de bateria xiaomi"),
@@ -165,5 +173,5 @@ object Indice {
         "Abrir y editar documentos" to "Documentos", "Corregir la ortografía" to "Documentos", "Imágenes en un documento" to "Documentos", "Páginas de un PDF" to "Documentos", "Unir, dividir y proteger un PDF" to "Documentos", "Presentaciones" to "Documentos", "Escanear hojas" to "Escanear", "Portadas" to "Portadas", "Leer en voz alta" to "Documentos", "Modo estudio" to "Documentos", "Regresar un documento a como estaba" to "Documentos", "Crear documentos" to "Crear un documento",
         "Limpiar el teléfono" to "Limpiar", "Hacer que el teléfono vaya más rápido" to "Limpiar", "Archivos repetidos" to "Archivos repetidos", "Revisar tus apps" to "Revisar mis apps", "Pasar audio a texto" to "Audio a texto", "Grabar una clase o una junta" to "Audio a texto", "Subtítulos para tus videos" to "Subtítulos", "Quitar el fondo y aligerar fotos" to "Fotos",
         "Música del teléfono" to "Música", "Elegir tu reproductor" to "Reproductor preferido", "Audio de un video" to "Audio de un video", "Encontrar cualquier opción" to "Todo")
-    fun herramienta(guia: String): Opcion? = DE_GUIA[guia]?.let { t -> HERRAMIENTAS.firstOrNull { it.titulo == t } } ?: when (guia) { "Clima, dólar y noticias" -> AJUSTES.first { it.titulo == "Datos en vivo" }; "Que siempre esté atento" -> AJUSTES.first { it.titulo == "Que no me cierren" }; "Volumen, brillo y silencio", "Abrir y cerrar apps" -> AJUSTES.first { it.titulo == "Permisos opcionales" }; else -> null }
+    fun herramienta(guia: String): Opcion? = if (guia in setOf("Bark encima de otras apps", "Leer un código QR", "Copiar o leer lo que ves", "Abrir páginas")) AJUSTES.first { it.titulo == "Asistente en pantalla" } else DE_GUIA[guia]?.let { t -> HERRAMIENTAS.firstOrNull { it.titulo == t } } ?: when (guia) { "Clima, dólar y noticias" -> AJUSTES.first { it.titulo == "Datos en vivo" }; "Que siempre esté atento" -> AJUSTES.first { it.titulo == "Que no me cierren" }; "Volumen, brillo y silencio", "Abrir y cerrar apps" -> AJUSTES.first { it.titulo == "Permisos opcionales" }; else -> null }
 }

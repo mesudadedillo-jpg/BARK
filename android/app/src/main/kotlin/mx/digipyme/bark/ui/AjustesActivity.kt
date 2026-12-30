@@ -35,6 +35,8 @@ import mx.digipyme.bark.ia.Claves
 import mx.digipyme.bark.ia.ErrorIA
 import mx.digipyme.bark.ia.IA
 import mx.digipyme.bark.ia.Proveedor
+import mx.digipyme.bark.encima.BarkPantalla
+import mx.digipyme.bark.encima.Encima
 import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.servicio.BarkInteraccion
 import mx.digipyme.bark.servicio.BarkLimpiador
@@ -69,11 +71,11 @@ class AjustesActivity : Activity() {
         val y = desplazamiento?.scrollY ?: 0; val x = seccion
         val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
         when (x) {
-            null -> menu(c); Seccion.ESCUCHA -> escucha(c); Seccion.VOZ -> voz(c); Seccion.VIVO -> c.addView(vivo()); Seccion.PERMISOS -> c.addView(permisos()); Seccion.DATOS -> datos(c); Seccion.IA -> c.addView(ia())
+            null -> menu(c); Seccion.ESCUCHA -> escucha(c); Seccion.VOZ -> voz(c); Seccion.ENCIMA -> encima(c); Seccion.VIVO -> c.addView(vivo()); Seccion.PERMISOS -> c.addView(permisos()); Seccion.DATOS -> datos(c); Seccion.IA -> c.addView(ia())
             Seccion.CEREBRO -> c.addView(cerebro()); Seccion.ENSENADO -> ensenado(c); Seccion.MEMORIA -> memoria(c); Seccion.RAPIDEZ -> c.addView(rapidez()); Seccion.LIMITES -> c.addView(limites())
         }
         val s = ScrollView(this).apply { addView(c) }; desplazamiento = s
-        val guia = when (x) { Seccion.IA -> "IA externa"; Seccion.ENSENADO -> "Enseñarme cosas"; Seccion.VIVO, Seccion.ESCUCHA -> "Que siempre esté atento"; Seccion.DATOS -> "Clima, dólar y noticias"; else -> null }
+        val guia = when (x) { Seccion.IA -> "IA externa"; Seccion.ENCIMA -> "Bark encima de otras apps"; Seccion.ENSENADO -> "Enseñarme cosas"; Seccion.VIVO, Seccion.ESCUCHA -> "Que siempre esté atento"; Seccion.DATOS -> "Clima, dólar y noticias"; else -> null }
         setContentView(Hud.pantalla(this, Hud.encabezado(this, x?.titulo ?: "Ajustes", atras = { atras() }, acciones = listOfNotNull(guia?.let { Hud.ayuda(this, it) })), s))
         val cual = intent.getStringExtra("cual")?.takeIf { x != null }; intent.removeExtra("cual")
         s.post { if (desplazamiento === s) { if (cual == null) s.scrollTo(0, y) else Hud.senalar(s, cual) } }
@@ -98,6 +100,7 @@ class AjustesActivity : Activity() {
     private fun como(x: Seccion): Pair<String, Boolean> = when (x) {
         Seccion.ESCUCHA -> (if (a.atento) "Siempre atento" else "Apagado: no te escucho") to a.atento
         Seccion.VOZ -> (if (!a.hablar) "Contesto solo por escrito" else if (a.motorVoz == "sistema") "Voz de Android" else "Voz ${Voz.VOCES[a.voz.coerceIn(0, 9)]}") to true
+        Seccion.ENCIMA -> (if (Encima.puede()) listOfNotNull("botón de encendido".takeIf { BarkInteraccion.lista }, "botón flotante".takeIf { BarkPantalla.actual != null }).joinToString(" y ").replaceFirstChar { it.uppercase() } else "Sin activar: salir encima de otras apps") to Encima.puede()
         Seccion.VIVO -> pasosVivos().count { it == false }.let { n -> (when (n) { 0 -> "Todo listo"; 1 -> "Falta 1 paso"; else -> "Faltan $n pasos" }) to (n == 0) }
         Seccion.PERMISOS -> listOf(Settings.canDrawOverlays(this), BarkBotones.actual != null, BarkLimpiador.permitido(this), sistema<NotificationManager>().isNotificationPolicyAccessGranted, Settings.System.canWrite(this)).let { l -> "${l.count { it }} de ${l.size} activados" to true }
         Seccion.DATOS -> (if (a.datosEnVivo) "Encendidos" + (if (a.ciudad.isBlank()) "" else " · ${a.ciudad}") else "Apagados") to true
@@ -296,6 +299,32 @@ class AjustesActivity : Activity() {
     private fun LinearLayout.paso(t: String, nota: String, hecho: Boolean?, accion: (() -> Unit)?) {
         agregar(Hud.texto(context, (if (hecho == true) "✓ " else "") + t, 16f, if (hecho == true) Hud.VERDE else Hud.TEXTO), 16); agregar(Hud.texto(context, nota, 13f, Hud.SUAVE), 2)
         if (accion != null && hecho != true) agregar(Hud.boton(context, "Abrir") { accion() }, 6, WRAP_CONTENT)
+    }
+
+    // ------------------------------------------------------------ encima de otras apps
+    private fun encima(c: LinearLayout) {
+        c.addView(Hud.panel(this, "").apply {
+            agregar(Hud.texto(context, "Llámame en cualquier app: sale un contorno azul y te pregunto qué necesitas. Me hablas o me escribes, y puedo leer, copiar o sacar un código QR de lo que ves.", 14f, Hud.SUAVE), 0)
+            agregar(Hud.boton(context, "Probar ahora", Hud.VERDE) { if (!Encima.abrir(context)) aviso("Primero actívame de una de estas dos formas.") }, 10, WRAP_CONTENT)
+        })
+        c.addView(Hud.panel(this, "Actívalo de una forma, o de las dos").apply {
+            val si = BarkInteraccion.esAsistente(context)
+            paso("Como asistente digital", if (si) "Listo: mantén oprimido el botón de encendido, o desliza desde una esquina de abajo si usas gestos." else "Toma el puesto de Gemini. En «Asistente digital» elige Bark y deja encendidos «Usar texto de la pantalla» y «Usar captura de pantalla». Luego mantén oprimido el botón de encendido. Lo regresas cuando quieras.", si) {
+                abrir(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"), Intent(Settings.ACTION_SETTINGS))
+            }
+            val b = BarkPantalla.actual != null
+            paso("Con el botón de accesibilidad", if (b) "Listo: toca el botón flotante, o las dos teclas de volumen a la vez, según lo que elegiste." else "En Accesibilidad busca «Bark: asistente en pantalla» y activa su acceso directo: botón flotante o teclas de volumen. Gemini se queda en su lugar. Si Android dice «Ajuste restringido», primero ábrele paso en «Permisos opcionales».", b) { abrir(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        })
+        c.addView(Hud.panel(this, "A tu gusto").apply {
+            agregar(interruptor("Salir al decir «Bark»", "Un recuadro chico mientras te atiendo en otra app. Se quita solo.", a.asomarse) { a.asomarse = it }, 4)
+            agregar(interruptor("Preguntar «¿qué necesitas?»", "En voz alta al abrirme. Apagado, solo escucho.", a.saludar) { a.saludar = it })
+            agregar(interruptor("Ver lo que hay en la pantalla", "Solo cuando me llamas. Se queda en la memoria mientras estoy abierto y se borra al cerrarme; no leo contraseñas.", a.verPantalla) { a.verPantalla = it })
+            agregar(Hud.texto(context, "YouTube y parecidos", 16f), 14); agregar(Hud.texto(context, "Lo que tiene app y página: dónde lo abro.", 13f, Hud.SUAVE), 2)
+            agregar(Hud.rejilla(context, listOf("Pregúntame" to "", "La app" to "app", "Navegador" to "web").map { (t, v) -> Hud.opcion(context, t, a.sitios == v) { a.sitios = v; armar() } }, 3), 8)
+        })
+        c.addView(Hud.panel(this, "Lo que no puedo").apply {
+            for (t in listOf("Las apps de bancos y algunas de video no dejan ver su pantalla. Ahí te escucho igual, pero no leo ni copio.", "Un código QR nunca lo abro por mi cuenta: te digo a dónde lleva y tú decides.", "Para resumir o traducir con tu IA externa te pregunto cada vez antes de mandar el texto.")) agregar(Hud.texto(context, "·  $t", 13f, Hud.SUAVE), 6)
+        })
     }
 
     // ------------------------------------------------------------ escucha

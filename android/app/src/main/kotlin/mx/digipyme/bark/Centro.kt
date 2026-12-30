@@ -29,6 +29,11 @@ object Centro {
     /** Pregunta de sí o no que espera respuesta (también se puede tocar en pantalla). */
     @Volatile var pregunta: String? = null; private set
 
+    /** Algo que se encontró (un código, un enlace, un texto) y lo que se puede hacer con eso. Nada pasa hasta que se toca. */
+    class Tarjeta(val titulo: String, val nota: String = "", val icono: Int = 0, /** Lo que conviene mirar antes. */ val ojo: String = "", val acciones: List<Pair<String, () -> Unit>> = emptyList())
+    @Volatile var tarjetas: List<Tarjeta> = emptyList(); private set
+    fun ensenar(l: List<Tarjeta>) { tarjetas = l; avisar() }
+
     private val oyentes = CopyOnWriteArraySet<Oyente>()
     private val principal = Handler(Looper.getMainLooper())
 
@@ -41,8 +46,10 @@ object Centro {
         if (e != Estado.ESCUCHANDO && e != Estado.HABLANDO && e != Estado.ESPERA) nivel = 0f
         avisar()
     }
-    fun oido(t: String) { dijiste = t; respuesta = ""; fuente = ""; avisar() }
+    fun oido(t: String) { dijiste = t; respuesta = ""; fuente = ""; tarjetas = emptyList(); avisar() }
     fun responde(t: String, fuente: String = "") { respuesta = t; this.fuente = fuente; avisar() }
+    /** Al cerrar lo que estaba encima, no queda nada de la pantalla que se vio. */
+    fun limpiar() { dijiste = ""; respuesta = ""; fuente = ""; tarjetas = emptyList(); avisar() }
     fun preguntar(p: String?) { pregunta = p; avisar() }
     fun avisar() { principal.post { oyentes.forEach { it.cambio() } } }
 }

@@ -20,10 +20,10 @@ import java.util.concurrent.TimeUnit
  * y el de «cerrar todo» de la vista de recientes. No recibe ningún evento (ver xml/botones.xml) y no recorre la pantalla:
  * solo pregunta por ese botón, y solo cuando se lo pides.
  */
-class BarkBotones : AccessibilityService() {
+open class BarkBotones : AccessibilityService() {
     override fun onServiceConnected() { actual = this }
-    override fun onUnbind(i: Intent?): Boolean { actual = null; return super.onUnbind(i) }
-    override fun onDestroy() { actual = null; super.onDestroy() }
+    override fun onUnbind(i: Intent?): Boolean { if (actual === this) actual = null; return super.onUnbind(i) }
+    override fun onDestroy() { if (actual === this) actual = null; super.onDestroy() }
     override fun onAccessibilityEvent(e: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 

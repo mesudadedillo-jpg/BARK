@@ -35,11 +35,11 @@ jobs:
       - if: failure()
         run: cat app/build/reports/lint-results-debug.txt || true
 
-  # Tres emuladores a la vez, para que acabe antes. Entre los tres corren todas las pruebas.
+  # Varios emuladores a la vez, para que acabe antes. Entre todos corren todas las pruebas.
   emulador:
     strategy:
       fail-fast: false
-      matrix: { grupo: [general, documentos, pantallas] }
+      matrix: { grupo: [general, documentos, pantallas, encima] }
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     defaults: { run: { working-directory: android } }

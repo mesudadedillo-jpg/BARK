@@ -92,6 +92,12 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Tu navegador de siempre -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
@@ -370,6 +376,17 @@
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/botones" />
+        </service>
+        <service
+            android:name="mx.digipyme.bark.encima.BarkPantalla"
+            android:exported="true"
+            android:icon="@drawable/ic_bark"
+            android:label="Bark: asistente en pantalla"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/pantalla" />
         </service>
         <service
             android:name="mx.digipyme.bark.servicio.BarkLimpiador"

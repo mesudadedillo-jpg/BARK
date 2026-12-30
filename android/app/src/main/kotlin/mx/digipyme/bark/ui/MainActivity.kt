@@ -105,6 +105,11 @@ class MainActivity : Activity(), Centro.Oyente {
         // Tres por renglón; con letra muy grande, dos, para que los nombres quepan.
         val k = resources.configuration; val porFila = (k.screenWidthDp / (112 * k.fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 5)
         c.addView(Hud.rejilla(this, Indice.PRINCIPAL.map { x -> Hud.cuadro(this, x.titulo, x.icono) { startActivity(x.a.intent(this)) } }, porFila).apply { setPadding(dp(16), 0, dp(16), 0) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        // Lo nuevo que hay que activar a mano: se ofrece aquí hasta que lo active o lo quite.
+        if (!mx.digipyme.bark.encima.Encima.puede() && !mx.digipyme.bark.servicio.BarkInteraccion.esAsistente(this) && !ajustes.datos.getBoolean("encima_visto", false)) c.addView(Hud.fila(this).apply {
+            addView(Hud.renglon(context, "Úsame encima de otras apps", "Como Gemini: contorno azul, y me hablas o me escribes", R.drawable.i_asistente, relleno = Hud.PANEL2) { startActivity(android.content.Intent(context, AjustesActivity::class.java).putExtra("ir", "encima")) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            val yo = this; addView(Hud.botonIcono(context, R.drawable.i_cerrar, "Quitar esta sugerencia", Hud.SUAVE) { ajustes.datos.edit().putBoolean("encima_visto", true).apply(); yo.visibility = View.GONE })
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(12), dp(8), 0) })
         rollo = ScrollView(this).apply { addView(c); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(20)) }
         raiz.addView(rollo, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 

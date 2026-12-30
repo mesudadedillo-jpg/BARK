@@ -1,16 +1,17 @@
 #!/bin/bash
 # Instala Bark en el emulador (o teléfono) conectado y corre la prueba de punta a punta.
-# Con «general» corre todo menos el editor de documentos y el recorrido de pantallas; con «documentos» o «pantallas», solo eso. Sin nada, todo.
+# Con «general» corre todo menos el editor de documentos y el recorrido de pantallas; con «documentos», «pantallas» o «encima» (Bark encima de otras apps), solo eso. Sin nada, todo.
 set -e
 cd "$(dirname "$0")/.."
 # Si algo sale mal y el teléfono sigue contestando, falló una prueba; si no contesta, se apagó el emulador.
 alSalir() { local r=$?; if [ $r != 0 ] && [ "$(timeout 20 adb shell echo vivo 2>/dev/null | tr -d '\r')" = vivo ]; then touch fallo_de_prueba; fi; exit $r; }
 trap alSalir EXIT
 if [ "$1" = documentos ]; then bash herramientas/probar_documentos.sh; exit; fi
-MENOS=(); [ "$1" = general ] && MENOS=(-e notClass mx.digipyme.bark.PruebaDocumentos,mx.digipyme.bark.PruebaPantallas)
-if [ "$1" = pantallas ]; then
+MENOS=(); [ "$1" = general ] && MENOS=(-e notClass mx.digipyme.bark.PruebaDocumentos,mx.digipyme.bark.PruebaPantallas,mx.digipyme.bark.PruebaEncima)
+if [ "$1" = pantallas ] || [ "$1" = encima ]; then
+  C=PruebaPantallas; [ "$1" = encima ] && C=PruebaEncima
   for a in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; do adb install -r -g $a; done; adb logcat -c
-  timeout 900 adb shell am instrument -w -r -e class mx.digipyme.bark.PruebaPantallas mx.digipyme.bark.test/androidx.test.runner.AndroidJUnitRunner | tee salida.txt
+  timeout 900 adb shell am instrument -w -r -e class mx.digipyme.bark.$C mx.digipyme.bark.test/androidx.test.runner.AndroidJUnitRunner | tee salida.txt
   timeout 60 adb logcat -d -s Bark:V BarkPrueba:V AndroidRuntime:E DEBUG:F | tail -260
   rm -rf fotos; timeout 120 adb pull /sdcard/Android/data/mx.digipyme.bark/files/fotos fotos || true
   grep -q "OK (" salida.txt; exit

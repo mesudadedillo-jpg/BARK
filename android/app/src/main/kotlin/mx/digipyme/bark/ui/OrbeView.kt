@@ -19,7 +19,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** El núcleo de Bark: el mismo orbe de la PC, que late con tu voz y con la suya. */
-class OrbeView(ctx: Context) : View(ctx) {
+class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus arcos. */ private val chico: Boolean = false) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private var dibujado = 0L; private var pedido = 0L; private var extra = 0L
     private val o = RectF()
@@ -47,10 +47,12 @@ class OrbeView(ctx: Context) : View(ctx) {
         val n = nivel; val col = color()
         fase += dt * when (e) { Estado.PENSANDO, Estado.CARGANDO -> 3.2f; Estado.HABLANDO -> 1.6f; Estado.ESCUCHANDO -> 1.2f; Estado.APAGADO -> 0.08f; else -> 0.5f }
         val w = width.toFloat(); val h = height.toFloat(); val cx = w / 2; val cy = h / 2
-        val r0 = min(w, h) / 3.56f; val u = context.dp(1f)
+        val r0 = min(w, h) / if (chico) 2.95f else 3.56f; val u = context.dp(1f)
 
+        p.reset(); p.isAntiAlias = true
+        if (!chico) {
         // rejilla del visor
-        p.reset(); p.isAntiAlias = true; p.strokeWidth = u; p.color = Hud.REJILLA
+        p.strokeWidth = u; p.color = Hud.REJILLA
         val paso = 32 * u; var x = cx % paso; while (x < w) { c.drawLine(x, 0f, x, h, p); x += paso }
         var y = cy % paso; while (y < h) { c.drawLine(0f, y, w, y, p); y += paso }
 
@@ -59,17 +61,18 @@ class OrbeView(ctx: Context) : View(ctx) {
         for (i in 0 until 72) radial(c, cx, cy, i * TAU / 72, r0 * 1.50f, r0 * if (i % 6 == 0) 1.56f else 1.53f)
         p.color = Hud.BORDE; c.drawCircle(cx, cy, r0 * 1.62f, p)
         p.color = Hud.LINEA_SUAVE; p.pathEffect = guiones; arco(c, cx, cy, r0 * 1.72f, 20f, 140f); p.pathEffect = null
+        }
 
         // ondas cuando el volumen pega fuerte
         val r = r0 * (0.60f + 0.30f * n)
-        if (n > 0.42f && t - ultimaOnda > 0.32f && ondas.size < 5) { ultimaOnda = t; ondas += floatArrayOf(0f, r) }
+        p.style = Paint.Style.STROKE; if (!chico && n > 0.42f && t - ultimaOnda > 0.32f && ondas.size < 5) { ultimaOnda = t; ondas += floatArrayOf(0f, r) }
         p.strokeWidth = 2 * u
         ondas.removeAll { it[0] += dt * 1.4f; if (it[0] < 1f) { p.color = mezclar(col, Hud.FONDO, it[0]); c.drawCircle(cx, cy, it[1] + it[0] * r0 * 1.1f, p) }; it[0] >= 1f }
 
         // barras del espectro
         val base = r0 * 1.10f + 0.3f * r - 0.18f * r0
         p.strokeWidth = 3 * u; p.strokeCap = Paint.Cap.ROUND
-        for (i in 0 until BARRAS) {
+        if (!chico) for (i in 0 until BARRAS) {
             val onda = 0.5f + 0.5f * sin(i * 0.9f + t * 7.5f + desfase[i]) * sin(i * 0.37f - t * 3.1f)
             val largo = 3 * u + n * r0 * 0.30f * (0.35f + 0.65f * abs(onda))
             p.color = mezclar(col, Hud.FONDO, 0.75f - 0.65f * min(1f, n * 1.4f * abs(onda) + 0.1f))
@@ -86,7 +89,7 @@ class OrbeView(ctx: Context) : View(ctx) {
         // núcleo: se expande como el cono de una bocina
         p.style = Paint.Style.FILL; p.color = NUCLEO; c.drawCircle(cx, cy, r, p)
         p.style = Paint.Style.STROKE
-        for (k in 0..3) { p.strokeWidth = GROSOR[k] * u; p.color = mezclar(col, Hud.FONDO, MEZCLA[k]); c.drawCircle(cx, cy, r + 2 * u + k * 1.5f * u, p) }
+        for (k in (if (chico) 2 else 0)..3) { p.strokeWidth = GROSOR[k] * u / (if (chico) 2 else 1); p.color = mezclar(col, Hud.FONDO, MEZCLA[k]); c.drawCircle(cx, cy, r + 2 * u + k * 1.5f * u, p) }
         val ri = r * 0.78f; val rc = r * (0.16f + 0.10f * n)
         p.strokeWidth = u; p.color = mezclar(col, Hud.FONDO, 0.55f); c.drawCircle(cx, cy, ri, p)
         p.strokeWidth = 2 * u; p.color = mezclar(col, Hud.FONDO, 0.35f)

@@ -43,10 +43,11 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     interface Servicio { fun dormir(); fun pausar(segundos: Long); fun cambiarVoz(si: Boolean) }
 
     /** [seguir]: Bark hizo una pregunta y conviene escuchar la respuesta sin que digan «Bark». */
-    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "", /** Lo que se pone antes de tu siguiente frase, si falta un dato. */ val completar: String = "")
+    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "", /** Lo que se pone antes de tu siguiente frase, si falta un dato. */ val completar: String = "", /** Lo que se hace si la respuesta es «sí». */ val proponer: Orden? = null)
 
     private val acciones = Acciones(ctx)
-    private val taller = Taller(ctx, ajustes, ia) { i, que, listo -> acciones.abrir(i, que, listo) }
+    private val taller = Taller(ctx, ajustes, ia, { s, x -> if (!modelo.disponible || !ajustes.usarModelo) null else modelo.conversar(listOf("system" to s, "user" to x)) { } }) { i, que, listo -> acciones.abrir(i, que, listo) }
+    private val largas = Largas({ Enrutador.interpretar(it) }, { acciones.hayApp(it) }, Modulos::quiza)
     private var porConfirmar: Orden? = null
     private var porCompletar: String? = null
 
@@ -91,12 +92,17 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         if (completo.isBlank()) return Respuesta("Dime.", seguir = true)
         ensenada(completo)?.let { return encadenar(it) }
         Enrutador.varias(completo, acciones::esApp)?.let { return encadenar(it) }
-        val orden = Enrutador.interpretar(completo)
+        val leida = Enrutador.interpretar(completo)
+        // En una oración larga puede ir la orden en medio de la plática, o ser pura plática que se parece a una orden.
+        val larga = completo.trim().split(Regex("\\s+")).size >= 7; val hallada = if (larga && respuestas.exacta(completo) == null) largas.buscar(completo, leida) else null
+        if (hallada?.pregunta != null) { porConfirmar = hallada.orden; Centro.preguntar(hallada.pregunta); return Respuesta(hallada.pregunta, seguir = true) }
+        val orden = if (larga) hallada?.orden else leida
         if (orden is Orden.PreguntarIA) return conLaExterna(completo.trim().split(Regex("\\s+")).takeLast(orden.pregunta.split(' ').size).joinToString(" "), hablar)
         // «échate un chiste» parece pedir música: lo que está escrito tal cual gana.
         if (orden != null && orden !is Orden.Saber && !((orden is Orden.PonerMusica || orden is Orden.AbrirApp) && respuestas.exacta(completo) != null)) return proponer(orden)
-        if (respuestas.exacta(completo) == null) Modulos.quiza(Arreglos.limpiar(completo))?.let { return if (it.pregunta == null) proponer(it.orden) else { porConfirmar = it.orden; Centro.preguntar(it.pregunta); Respuesta(it.pregunta, seguir = true) } }
+        if (!larga && respuestas.exacta(completo) == null) Modulos.quiza(Arreglos.limpiar(completo))?.let { return if (it.pregunta == null) proponer(it.orden) else { porConfirmar = it.orden; Centro.preguntar(it.pregunta); Respuesta(it.pregunta, seguir = true) } }
         hecha(completo)?.let { return it }
+        if (!larga && orden == null) largas.buscar(completo, null)?.takeIf { it.pregunta == null }?.let { return proponer(it.orden) }
         if (orden is Orden.Saber) {
             try { if (ajustes.datosEnVivo && vivo.hayRed()) return dato(vivo.saber(orden.tema)) } catch (e: EnVivo.SinDatos) { Log.i("Bark", "wikipedia: ${e.message}") }
         }
@@ -200,7 +206,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     }
 
     private fun ejecutar(o: Orden): Respuesta = when (o) {
-        is Orden.AbrirApp -> di(acciones.abrirApp(o.nombre))
+        is Orden.AbrirApp -> abrirApp(o.nombre)
         is Orden.AbrirAjustes -> di(acciones.abrirAjustes(o.seccion))
         is Orden.Volumen -> di(acciones.volumen(o.accion, o.porcentaje, o.canal))
         is Orden.Sonido -> di(acciones.sonido(o.modo))
@@ -265,13 +271,21 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Dormir -> { servicio.dormir(); di("Dejo de escuchar. Tócame cuando me necesites.") }
         is Orden.PausarEscucha -> { servicio.pausar(o.segundos); di("No escucho por ${duracion(o.segundos)}.") }
         is Orden.Preguntar -> proponer(o)
-        is Orden.Propia -> Modulos.de(o).hacer(taller, o).also { if (it.completar.isNotEmpty()) porCompletar = it.completar }
+        is Orden.Propia -> Modulos.de(o).hacer(taller, o).also { if (it.completar.isNotEmpty()) porCompletar = it.completar; it.proponer?.let { p -> porConfirmar = p; Centro.preguntar(it.texto.substringAfterLast(". ")) } }
         is Orden.Ensenar -> { val (pasos, _) = pasosDe(o.pasos); memoria.ensenar(o.frase, pasos); di("Listo, ya me lo sé. Pruébalo: di «${o.frase}».") }
         is Orden.ComoSeUsa -> Guias.buscar(o.titulo)!!.let { g -> acciones.abrirGuia(g.titulo); di("${g.pasos.first()} Por ejemplo, di: «${g.di.first()}».") }
         is Orden.LeerEnsenadas -> memoria.ensenadas().let { l -> di(if (l.isEmpty()) "Todavía no me enseñas nada. Di «cuando te diga modo tarea, activa no molestar y pon música»." else "Me enseñaste ${l.size}: " + l.joinToString(". ") { "«${it.frase}»: ${it.pasos.joinToString(", y ")}" } + ".") }
         is Orden.OlvidarEnsenada -> { deEnsenadas(o.frase)?.let { memoria.olvidarEnsenada(it.id) }; di("Olvidado.") }
         is Orden.UsarIA -> { ajustes.iaActiva = o.encender; di(when { !o.encender -> "Listo, ya no uso la IA externa."; ia.conClave -> "Listo, uso ${ia.proveedor.nombre} cuando haga falta."; else -> acciones.abrirIA() }) }
         is Orden.PreguntarIA -> conLaExterna(o.pregunta, null)
+    }
+
+    /** Lo que es app y página a la vez se abre donde lo prefieras; si no la tienes instalada, su página. */
+    private fun abrirApp(que: String): Respuesta {
+        val enApp = que.endsWith(" en la app"); val n = que.removeSuffix(" en la app").removeSuffix(" en la aplicacion"); val sitio = if (enApp) null else mx.digipyme.bark.encima.Paginas.de(n)
+        if (sitio == null) return di(acciones.abrirApp(n))
+        val pagina = Orden.Propia("paginas", "ir", mapOf("url" to sitio.second, "nombre" to sitio.first))
+        return when { !acciones.hayApp(sitio.first) && !acciones.hayApp(n) -> ejecutar(pagina); !mx.digipyme.bark.encima.Paginas.doble(n) || ajustes.sitios == "app" -> di(acciones.abrirApp(n)); ajustes.sitios == "web" -> ejecutar(pagina); else -> mx.digipyme.bark.encima.Paginas.preguntar(n).also { porCompletar = it.completar } }
     }
 
     private fun di(t: String) = Respuesta(t, seguir = t.trimEnd().endsWith("?"))

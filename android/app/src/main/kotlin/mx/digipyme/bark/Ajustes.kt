@@ -47,6 +47,16 @@ class Ajustes(ctx: Context) {
     /** Con qué app pongo la música: «bark», un paquete, o vacío si no ha elegido. Ver musica/Tocador.kt. */
     var reproductor: String get() = datos.getString("reproductor", "")!!; set(v) = datos.edit().putString("reproductor", v).apply()
 
+    // Asistente encima de otras apps
+    /** «app», «web» o vacío si todavía no elige: dónde abrir lo que tiene app y página. */
+    var sitios: String get() = datos.getString("sitios", "")!!; set(v) = datos.edit().putString("sitios", v).apply()
+    /** Que salga encima de la app que esté abierta al decir «Bark». */
+    var asomarse get() = b("asomarse", true); set(v) = p("asomarse", v)
+    /** Al abrirlo con el botón, preguntar «¿qué necesitas?» en voz alta. */
+    var saludar get() = b("saludar", true); set(v) = p("saludar", v)
+    /** Que al abrirse pueda ver el texto y la imagen de la pantalla. Apagado, solo escucha. */
+    var verPantalla get() = b("ver_pantalla", true); set(v) = p("ver_pantalla", v)
+
     // Datos en vivo
     var datosEnVivo get() = b("datos_en_vivo", true); set(v) = p("datos_en_vivo", v)
     var ciudad: String get() = datos.getString("ciudad", "")!!; set(v) = datos.edit().putString("ciudad", v.trim().take(60)).apply()
