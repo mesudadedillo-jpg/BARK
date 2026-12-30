@@ -186,9 +186,9 @@ object Hud {
         setBackgroundColor(PANEL)
         for ((id, t) in l) addView(columna(ctx).apply {
             val si = id == elegida; isClickable = true; isFocusable = true; isSelected = si; contentDescription = if (si) "$t, elegido" else t; background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), null, null); setOnClickListener { alTocar(id) }
-            addView(texto(ctx, t, 14f, if (si) TEXTO else SUAVE).apply { gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; if (si) typeface = FUERTE }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(46)))
+            addView(texto(ctx, t, 14f, if (si) TEXTO else SUAVE).apply { gravity = Gravity.CENTER; maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (si) typeface = FUERTE }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(46)))
             addView(View(ctx).apply { setBackgroundColor(if (si) LINEA else BORDE) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(if (si) 3 else 1)))
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, t.length + 4f))
     }
 
     /** Título de un grupo de renglones. */

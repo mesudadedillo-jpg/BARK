@@ -46,7 +46,7 @@ class Acciones(private val ctx: Context) {
 
     /** Si no se puede abrir, se deja una notificación para hacerlo con un toque. */
     fun abrir(i: Intent, que: String, listo: String): String {
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (i.component?.packageName == ctx.packageName) i.addCategory("mx.digipyme.bark.vez.${System.nanoTime()}") // ver Destino.intent
         if (!puedeAbrir()) {
             Avisos.tocarParaAbrir(ctx, que, PendingIntent.getActivity(ctx, que.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             return "Android no me dejó abrirlo desde atrás. Te dejé una notificación. En Ajustes te digo cómo quitar ese paso."
@@ -56,7 +56,7 @@ class Acciones(private val ctx: Context) {
     }
 
     private fun falta(que: String): String {
-        if (puedeAbrir()) runCatching { ctx.startActivity(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "permisos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (puedeAbrir()) runCatching { ctx.startActivity(mx.digipyme.bark.ui.Destino(AjustesActivity::class.java, "ir" to "permisos").intent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         return "$que Actívalo en mis Ajustes, en «Permisos opcionales»."
     }
 

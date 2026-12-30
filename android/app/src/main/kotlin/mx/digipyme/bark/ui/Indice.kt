@@ -15,7 +15,8 @@ import mx.digipyme.bark.texto.Texto
 
 /** A dónde lleva algo: una pantalla y con qué se abre. */
 class Destino(val pantalla: Class<*>, vararg val con: Pair<String, String>) {
-    fun intent(ctx: Context): Intent = Intent(ctx, pantalla).apply { for ((k, v) in con) if (v == "true") putExtra(k, true) else putExtra(k, v) }
+    /** La categoría cambia cada vez: si Bark ya tiene esa pantalla al fondo, Android solo lo traería al frente sin abrir lo pedido. */
+    fun intent(ctx: Context): Intent = Intent(ctx, pantalla).addCategory("mx.digipyme.bark.vez.${System.nanoTime()}").apply { for ((k, v) in con) if (v == "true") putExtra(k, true) else putExtra(k, v) }
 }
 
 /** Algo que se puede encontrar. [palabras]: otras formas de llamarlo, para el buscador. */
@@ -93,7 +94,7 @@ object Indice {
         a(this, "Solo con la pantalla encendida", "Ahorra batería", "bateria gasta escuchar"),
         a(this, "Solo mientras se carga", "Como una bocina", "cargador bateria"),
         a(this, "Pausar con 15 % de batería", "", "bateria baja"),
-        a(this, "Qué tan fácil me despierto", "Sensibilidad", "sensibilidad no me oye se activa solo falsas alarmas"),
+        a(this, "Qué tan fácil me despierto", "Sensibilidad", "sensibilidad no me oye no escucha no responde no contesta se activa solo falsas alarmas"),
         a(this, "Ajustar a mi voz", "Di «Bark» cinco veces", "calibrar entrenar reconocer mi voz"),
         a(this, "Dictado", "Con qué entiendo lo que dices", "reconocimiento android transcribir no me entiende"),
         a(this, "Seguir platicando", "Sin repetir «Bark»", "conversacion escuchar despues"),
