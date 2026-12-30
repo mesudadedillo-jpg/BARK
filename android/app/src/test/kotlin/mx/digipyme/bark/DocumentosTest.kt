@@ -34,4 +34,11 @@ class DocumentosTest {
         van("orden", "léelo | lee en voz alta | modo estudio | hazme un examen | dame tarjetas de estudio | ponle una portada | ponle la portada de cálculo | ver versiones anteriores | historial de versiones | cómo estaba ayer | crea una portada | para de leer")
         noVan("sube el volumen | pon música de Luis Miguel | prende la linterna | pon una alarma a las 7 | baja el brillo | qué hora es | busca recetas en google | pon el volumen de la alarma al 5 | abre whatsapp | siguiente canción | busca videos en youtube | va a llover mañana")
     }
+
+    /** El editor pide todas sus piezas a la vez. Si se agrega una y no se anota en index.html, abriría más lento. */
+    @Test fun piezasDelEditor() {
+        val d = java.io.File("src/main/assets/documentos"); val usa = Regex("""^(?:import|export)\b(?:[^;'"]*?from)? *'\./([\w.]+)'""", RegexOption.MULTILINE); val v = LinkedHashSet<String>(); val q = ArrayDeque(listOf("app.js"))
+        while (q.isNotEmpty()) { val f = q.removeFirst(); if (v.add(f)) q += usa.findAll(d.resolve("js/$f").readText()).map { it.groupValues[1] } }
+        val anotadas = Regex("""modulepreload" href="js/([\w.]+)"""").findAll(d.resolve("index.html").readText()).map { it.groupValues[1] }.toSet(); n++; if (v != anotadas) fallas += "faltan ${v - anotadas}, sobran ${anotadas - v}"
+    }
 }

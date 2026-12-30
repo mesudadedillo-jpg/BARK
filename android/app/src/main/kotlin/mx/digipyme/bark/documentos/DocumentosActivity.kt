@@ -69,6 +69,7 @@ class DocumentosActivity : Activity() {
     private lateinit var archivos: Archivero
     internal var web: WebView? = null; private set
     @Volatile internal var lista = false; private set
+    private val nacio = android.os.SystemClock.uptimeMillis()
     private val pendientes = ArrayDeque<Pair<String, JSONObject>>()
     private val trabajo = Executors.newFixedThreadPool(3)
     private val orden = Executors.newSingleThreadExecutor()
@@ -134,7 +135,7 @@ class DocumentosActivity : Activity() {
         private val faltan = ConcurrentHashMap<String, Int>()
         @JavascriptInterface fun pedir(id: String, que: String, datos: String) { val d = runCatching { JSONObject(datos) }.getOrDefault(JSONObject()); if (que in EN_PANTALLA) runOnUiThread { runCatching { enPantalla(id, que, d) }.onFailure { fallar(id, texto(it)) } } else (if (que in GUARDAN) orden else trabajo).execute { try { contestar(id, hacer(id, que, d) ?: return@execute) } catch (e: Archivero.Falla) { if (e.tipo == "sinpermiso") runOnUiThread { pedirPermiso(id, que, d) } else fallar(id, e.message!!, e.tipo) } catch (e: ErrorIA) { fallar(id, e.message!!, if (e.tipo == ErrorIA.Tipo.CANCELADA) "cancelado" else "ia") } catch (e: OutOfMemoryError) { fallar(id, "El teléfono se quedó sin memoria para esto. Cierra otras apps y vuelve a intentar.") } catch (e: Exception) { Log.w("BarkDoc", "$que: $e"); fallar(id, texto(e)) } } }
         @JavascriptInterface fun decir(que: String, datos: String) { val d = runCatching { JSONObject(datos) }.getOrDefault(JSONObject()); runOnUiThread { when (que) {
-            "listo" -> { lista = true; Log.i("BarkDoc", "página lista"); while (pendientes.isNotEmpty()) pendientes.removeFirst().let { mandar(it.first, it.second) } }
+            "listo" -> { lista = true; Log.i("BarkDoc", "página lista en ${android.os.SystemClock.uptimeMillis() - nacio} ms"); while (pendientes.isNotEmpty()) pendientes.removeFirst().let { mandar(it.first, it.second) } }
             "bordes" -> if (Build.VERSION.SDK_INT >= 29) { val k = resources.displayMetrics.density; val l = d.optJSONArray("l"); web?.systemGestureExclusionRects = List(l?.length() ?: 0) { i -> val r = l!!.getJSONArray(i); Rect((r.getInt(0) * k).toInt(), (r.getInt(1) * k).toInt(), (r.getInt(2) * k).toInt(), (r.getInt(3) * k).toInt()) } }
             "salir" -> finish(); "callar" -> { leyendo = false; (ServicioBark.actual?.voz ?: propia)?.callar() }; "tirarBorrador" -> orden.execute { archivos.tirarBorrador() }; "pantalla" -> pantallaCompleta(d.optBoolean("completa")); "decir" -> ServicioBark.actual?.anunciar(d.optString("texto").take(400)); "documento" -> Mesa.conDocumento = d.optBoolean("hay")
             "copiar" -> getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Bark", d.optString("texto").take(400_000)))
