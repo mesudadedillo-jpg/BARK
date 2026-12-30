@@ -74,7 +74,7 @@ jobs:
         if: steps.intento.outcome != 'success'
         run: |
           if [ -f fallo_de_prueba ]; then echo "Falló una prueba"; exit 1; fi
-          echo "El emulador se apagó"; sudo dmesg | tail -15; free -m; pkill -f qemu-system || true; rm -rf ~/.android/avd/*
+          echo "El emulador se apagó"; find /tmp ~/.android -name "*crash*" 2>/dev/null | head; sudo dmesg | tail -15; free -m; pkill -f qemu-system || true; rm -rf ~/.android/avd/*
           echo "si=1" >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@v2
         if: steps.otra.outputs.si == '1'
