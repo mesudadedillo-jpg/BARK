@@ -118,8 +118,8 @@ table{border-collapse:collapse;border-spacing:0}td{position:relative}.raya-notas
 :is(.b1,.b2,.chip,.tarjeta,.cuadricula button,.port-b,.muestras button,.est-o button,.simbolos button):active::before{filter:brightness(1.7)}
 :is(.b1,.b2,.chip,.tarjeta,.cuadricula button,.port-b,.muestras button,.est-o button,.simbolos button):focus-visible{outline:none;--o1:#fff;--o2:var(--acento)}
 .tarjeta{--k:12px;min-height:96px;gap:2px;padding:12px 14px}.cuadricula button{min-height:92px}
-.tarjeta svg,.cuadricula svg{box-sizing:border-box;width:44px;height:44px;padding:10px;border-radius:50%;margin-bottom:4px;background:radial-gradient(closest-side,#0a2737 calc(100% - 2px),#0000 calc(100% - 1.5px)),conic-gradient(from 290deg,var(--linea) 0 62deg,#0f4656 0 170deg,var(--rosa) 0 180deg,#0f4656 0 230deg,#1298a8 0 262deg,#0f4656 0)}
-.tarjeta:nth-child(3n+2) svg,.cuadricula button:nth-child(3n+2) svg{background:radial-gradient(closest-side,#0a2737 calc(100% - 2px),#0000 calc(100% - 1.5px)),conic-gradient(from 60deg,var(--linea) 0 62deg,#0f4656 0 170deg,var(--rosa) 0 180deg,#0f4656 0 230deg,#1298a8 0 262deg,#0f4656 0)}
+.tarjeta svg,.cuadricula svg{box-sizing:border-box;width:44px;height:44px;padding:9px;border-radius:50%;margin-bottom:4px;background:#0a2737;border:1.8px solid #0f4656;border-top-color:var(--linea)}
+.tarjeta:nth-child(3n+2) svg,.cuadricula button:nth-child(3n+2) svg{border-top-color:#0f4656;border-right-color:var(--linea)}.tarjeta:nth-child(3n) svg,.cuadricula button:nth-child(3n) svg{border-top-color:#0f4656;border-bottom-color:var(--rosa)}
 #cab{border-bottom:0;background:linear-gradient(90deg,var(--linea),#0b5868 45%,var(--borde)) bottom/100% 1.5px no-repeat,var(--panel);height:56px}#titulo b{font-size:17px;font-weight:600}
 #pie{border-top:0;background:linear-gradient(90deg,var(--borde),#0b5868 55%,var(--linea)) top/100% 1.5px no-repeat,var(--panel)}
 .hb{position:relative}.hb.act{background:linear-gradient(0deg,#18c8dc30,#0000 70%)}.hb.act::after{content:"";position:absolute;left:18%;right:18%;bottom:0;height:2px;background:var(--linea);box-shadow:0 0 8px var(--linea)}.hb:active{background:#18c8dc22}
