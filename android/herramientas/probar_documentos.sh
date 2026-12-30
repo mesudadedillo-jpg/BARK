@@ -7,5 +7,5 @@ C=mx.digipyme.bark.PruebaDocumentos; [ -n "$1" ] && C=$(printf "$C#%s," "$@" | s
 adb logcat -s BarkDoc:V BarkPrueba:V AndroidRuntime:E DEBUG:F & L=$!
 timeout 420 adb shell am instrument -w -r -e class $C mx.digipyme.bark.test/androidx.test.runner.AndroidJUnitRunner | tee salida.txt | grep -v "^INSTRUMENTATION_STATUS"
 kill $L 2>/dev/null
-rm -rf fotos; adb pull /sdcard/Android/data/mx.digipyme.bark/files/fotos fotos >/dev/null || true
+rm -rf fotos; timeout 120 adb pull /sdcard/Android/data/mx.digipyme.bark/files/fotos fotos >/dev/null || true
 grep -q "OK (" salida.txt

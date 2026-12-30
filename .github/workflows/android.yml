@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix: { grupo: [general, documentos, pantallas] }
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 80
     defaults: { run: { working-directory: android } }
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +55,29 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # A veces el emulador se apaga solo a media prueba. Solo entonces, y no cuando falla una prueba, se intenta otra vez.
       - uses: reactivecircus/android-emulator-runner@v2
+        id: intento
+        continue-on-error: true
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: android
+          script: bash herramientas/probar_emulador.sh ${{ matrix.grupo }}
+      - name: ¿Falló la prueba o se apagó el emulador?
+        id: otra
+        if: steps.intento.outcome != 'success'
+        run: |
+          if [ -f fallo_de_prueba ]; then echo "Falló una prueba"; exit 1; fi
+          echo "El emulador se apagó"; sudo dmesg | tail -15; free -m; pkill -f qemu-system || true; rm -rf ~/.android/avd/*
+          echo "si=1" >> "$GITHUB_OUTPUT"
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.otra.outputs.si == '1'
         with:
           api-level: 35
           target: google_apis
