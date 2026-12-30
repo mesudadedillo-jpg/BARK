@@ -193,13 +193,26 @@ El botón **Documentos**, «Abrir con» de cualquier app o una orden («cambia l
 
 | Archivo | Qué deja hacer | Qué no |
 |---|---|---|
-| Word (.docx, .docm, .dotx) | texto, letra, tamaño, color, estilos, listas, tablas, imágenes (mover, recortar, girar, tamaño), portada, ver impreso, PDF | las macros se conservan y nunca se ejecutan; objetos raros se ven como recuadro y se conservan |
+| Word (.docx, .docm, .dotx) | texto, letra, tamaño, color, estilos, listas, tablas, imágenes (mover, recortar, girar, tamaño), portada, ver la hoja y tocarla para escribir, PDF | las macros se conservan y nunca se ejecutan; objetos raros se ven como recuadro y se conservan |
 | PowerPoint (.pptx, .ppsx, .pptm) | textos, imágenes y figuras, orden de diapositivas, presentar, PDF | no reproduce animaciones ni video, pero los conserva |
 | Excel (.xlsx, .xlsm, .csv, .tsv) | celdas, fórmulas comunes, formato, filas y columnas, hojas, impresión | gráficas y tablas dinámicas se conservan sin editarse |
-| PDF | páginas (mover, borrar, girar, duplicar, extraer, dividir, unir), corregir renglones, escribir encima, imágenes, firma con el dedo, formularios, marca de agua, contraseña, comprimir, buscable, pasar a Word | no reacomoda párrafos completos ni mueve las imágenes que ya venían; pasar a Word saca solo el texto |
+| PDF | tocar cualquier párrafo, foto o dibujo que ya traía para moverlo, cambiar su tamaño, girarlo, duplicarlo, borrarlo o escribirlo de nuevo; páginas (mover, borrar, girar, duplicar, extraer, dividir, unir), escribir encima, imágenes, firma con el dedo, formularios, marca de agua, contraseña, comprimir, buscable, pasar a Word | ver «Qué no se puede en un PDF»; pasar a Word saca solo el texto |
 | Texto (.txt, .md, .json, código…) | todo, respetando su codificación | |
 | Viejos y libres (.doc, .xls, .ppt, .rtf, .odt, .ods, .odp) | se pasan a una copia moderna y se editan ahí | parte del diseño puede cambiar; se avisa al abrir |
 | Fotos | se vuelven PDF derecho, con copiar texto | |
+
+### Editar un PDF tocándolo
+
+Un PDF no guarda párrafos: guarda órdenes como «dibuja estas letras aquí». `objetos.js` recorre esas órdenes, junta los renglones en párrafos y encuentra las fotos y los dibujos, también los que vienen empacados dentro de otros. Para mover algo se quita su orden y se vuelve a escribir igual en el lugar nuevo: la letra y la foto son las del archivo, no una copia. Al escribir en un párrafo se vuelve a partir en renglones con su mismo ancho, alineación y negritas.
+
+**Qué no se puede en un PDF**
+
+- **Letras que no trae:** casi todos los PDF guardan solo las letras que usan. Si escribes una que falta, esa parte del párrafo sale con una letra muy parecida, y Bark lo avisa.
+- **Hojas escaneadas:** son una foto. Se leen sus letras en el teléfono, y al corregir un renglón se tapa el de la foto y se escribe encima; el fondo se imita con un color parejo.
+- **Lo demás no se recorre solo.** Si un párrafo crece y se encima con lo de abajo, Bark ofrece bajarlo; no pasa texto a la hoja siguiente.
+- **Con protección que no deja cambiarlo, o con partes dañadas:** solo se ven.
+- **Tablas, encabezados y pies** son texto y líneas sueltas: se mueven por piezas. Los degradados y fondos de hoja completa no se eligen.
+- **Una firma digital** deja de valer en la copia si cambias algo. El original no se toca.
 
 - **Guardar:** hace una copia en Documentos › Bark. Cambiar el original pide permiso y antes guarda cómo estaba: hasta 30 versiones por 30 días en «Versiones anteriores».
 - **Lo que no cambias no se toca:** las partes del archivo que no editaste se copian byte por byte.
