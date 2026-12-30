@@ -7,7 +7,7 @@ import { VWord } from './v_word.js';
 import { paginarDocx } from './paginar.js';
 import { Docx } from './docx.js';
 export class VTexto {
-  modos = [['editar', 'Editar'], ['hojas', 'Impreso']]; tipo = 'texto';
+  modos = [['editar', 'Escribir'], ['hojas', 'Hoja']]; tipo = 'texto';
   constructor(bytes, app, ext) { this.app = app; this.t = new Texto(bytes, ext); this.ext = ext; this.avisos = this.t.avisos; this.sz = 15; }
   montar(v) {
     v.className = 'v-texto'; const mono = !/^(txt|md|markdown|html?)$/.test(this.ext); this.a = el('textarea', { spellcheck: false, clase: mono ? 'mono' : '', autocapitalize: mono ? 'off' : 'sentences', 'aria-label': 'Texto del documento' }); this.a.value = this.t.texto; this.a.style.fontSize = this.sz + 'px'; v.replaceChildren(this.a); this.a.addEventListener('input', () => { this.t.texto = this.a.value; this.app.toco(); });
@@ -23,6 +23,7 @@ export class VTexto {
   cambiado() { return this.t.cambiado(); } bytes() { return this.t.guardar(); } texto() { return this.t.texto; }
   /** El mismo contenido como Word. */
   aWord() { return armarDocx(aBloquesDe(this.t.texto, this.ext), { estilo: 'clasico', simple: true }); }
+  escribeEn(o) { const t = this.a.value; let i = t.indexOf(o.antes + o.despues); if (i < 0) i = t.indexOf(o.despues.trim() || '\u0000'); if (i >= 0) this.irA(i + (t.startsWith(o.antes, i) ? o.antes.length : 0), i + (t.startsWith(o.antes, i) ? o.antes.length : 0)); }
   async hojas(dest, avance) { const d = new Docx(this.aWord()), c = el('div', { clase: 'fuera' }); document.body.append(c); try { d.render(c); return await paginarDocx(d, dest, avance); } finally { c.remove(); } }
 }
 export { VWord, tostada };

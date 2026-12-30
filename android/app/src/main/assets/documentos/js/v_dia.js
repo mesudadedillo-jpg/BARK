@@ -10,7 +10,7 @@ import { imagenLista } from './imagenes.js';
 import { Lupa } from './zoom.js';
 const PX = 96 / 72;
 export class VDia {
-  modos = [['editar', 'Editar'], ['orden', 'Diapositivas'], ['hojas', 'Impreso']]; tipo = 'pptx';
+  modos = [['editar', 'Escribir'], ['orden', 'Diapositivas'], ['hojas', 'Hoja']]; tipo = 'pptx';
   constructor(bytes, app) { this.app = app; this.p = new Pptx(bytes); this.avisos = this.p.avisos; this.i = 0; }
   montar(v, modo) { this.v = v; if (modo === 'orden') return this.orden(v); v.className = 'v-dia'; this.zona = el('div', { clase: 'mesa' }); this.tira = el('div', { clase: 'tira' }); v.replaceChildren(this.zona, this.tira); this.caja = el('div', { clase: 'sobre-dia' }); this.zona.append(this.caja); this.lupa = new Lupa(this.zona, this.caja, { max: 6 }); this.sel = () => { if (document.activeElement?.isContentEditable) this.f?.pintar(); }; document.addEventListener('selectionchange', this.sel); this.obs = new ResizeObserver(() => { if (this.ancho !== this.zona.clientWidth) { this.ancho = this.zona.clientWidth; this.lupa.ajustar(this.p.w * PX, 12); } }); this.obs.observe(this.zona); this.ver(this.i); this.miniaturas(); }
   desmontar() { this.m?.fuera(); this.suelta(); document.removeEventListener('selectionchange', this.sel); this.obs?.disconnect(); this.ojo?.disconnect(); }
@@ -67,6 +67,7 @@ export class VDia {
     p.replaceChildren(cont, el('div', { clase: 'mandos-p' }, n, el('button', { on: { click: () => { notas.hidden = !notas.hidden; } } }, 'Notas'), el('button', { on: { click: sale } }, 'Salir')), notas); p.hidden = false; p.classList.add('mandos'); clearTimeout(this.tm); this.tm = setTimeout(() => p.classList.remove('mandos'), 3000); this.salir = sale; this.app.presentando(true); addEventListener('resize', pinta); addEventListener('keydown', tecla); pinta();
   }
   partes() { return this.p.dias.length; } parteActual() { return this.i; } irParte(i) { if (i !== this.i) { this.suelta(); this.antes = false; this.ver(i); } } trozos() { return this.r ? this.r.trozos() : []; } marcas() { this.m?.pinta(); } finRevision() { CSS.highlights?.delete('hallado'); this.m?.pinta(); }
+  dondeVoy() { return this.i; } escribeEn(o) { if (o.n >= 0) this.irParte(o.n); }
   buscarEn(q) { const l = []; this.p.dias.forEach((_, i) => { if (this.p.textoDe(i).toLowerCase().includes(q.toLowerCase())) l.push(i); }); return l; }
   buscar() { panel(panelBuscar({ buscar: q => this.buscarEn(q).map(i => ({ ir: () => { this.suelta(); this.ver(i); } })), reemplazar: (q, t) => this.reemplazar(q, t) })); }
   reemplazar(q, t) { this.suelta(); this.p.recordar(); let n = 0; for (const i of this.buscarEn(q)) { const d = this.p.render(i, { editar: true }), c = el('div', { clase: 'fuera' }, d); document.body.append(c); const r = new Rico(this.p.texto, () => {}); for (const z of d._zonas) r.agregar(z); n += r.reemplazarTodo(q, t); this.p.sincronizar(d); c.remove(); } if (n) { this.app.toco(); if (this.zona?.isConnected) this.ver(this.i); this.miniaturas?.(); } else this.p.hist.pop(); return n; }

@@ -10,12 +10,12 @@ import { menuWord, traerImagen, fechaHoy } from './agregar.js';
 import { recortar, girar } from './foto.js';
 const lum = c => { const m = /rgba?\(([\d.]+), ?([\d.]+), ?([\d.]+)(?:, ?([\d.]+))?/.exec(c); return m && m[4] !== '0' ? (m[1] * .299 + m[2] * .587 + m[3] * .114) : null; };
 export class VWord {
-  modos = [['editar', 'Editar'], ['hojas', 'Impreso']]; tipo = 'docx';
+  modos = [['editar', 'Escribir'], ['hojas', 'Hoja']]; tipo = 'docx';
   constructor(bytes, app) { this.app = app; this.d = new Docx(bytes); this.avisos = this.d.avisos; }
   montar(v) {
-    v.className = 'v-word'; this.cont = el('div', { clase: 'escrito' }); v.replaceChildren(this.cont); const zs = this.d.render(this.cont); this.r = new Rico(this.d, () => this.app.toco()); for (const z of zs) this.r.agregar(z); this.f = new Formato(this.r, this.d, { estilos: () => this.d.listaEstilos() }); this.comodo(); this.sel = () => { if (document.activeElement?.isContentEditable) this.f.pintar(); }; document.addEventListener('selectionchange', this.sel); this.cont.addEventListener('click', e => this.toque(e)); this.barra(); this.m = new Marcas(this.r, this.app);
+    this.v0 = v; v.className = 'v-word'; this.cont = el('div', { clase: 'escrito' }); v.replaceChildren(this.cont); const zs = this.d.render(this.cont); this.r = new Rico(this.d, () => this.app.toco()); for (const z of zs) this.r.agregar(z); this.f = new Formato(this.r, this.d, { estilos: () => this.d.listaEstilos() }); this.comodo(); this.sel = () => { if (document.activeElement?.isContentEditable) this.f.pintar(); }; document.addEventListener('selectionchange', this.sel); this.cont.addEventListener('click', e => this.toque(e)); this.barra(); this.m = new Marcas(this.r, this.app);
   }
-  desmontar() { this.sueltaImagen(true); this.m?.fuera(); document.removeEventListener('selectionchange', this.sel); }
+  desmontar() { const V = this.v0?.getBoundingClientRect(); this.voy = null; if (V) { const l = [...this.cont.querySelectorAll('.cuerpo .p')], s = this.r.parrafos()[0], y = V.top + V.height * .3; const i = s && s.getBoundingClientRect().bottom > V.top && s.getBoundingClientRect().top < V.bottom ? l.indexOf(s) : l.findIndex(p => p.getBoundingClientRect().bottom > y); if (i > 0) this.voy = i; } this.sueltaImagen(true); this.m?.fuera(); document.removeEventListener('selectionchange', this.sel); }
   /** Ajustes solo para verse bien en el celular; no cambian el documento. */
   comodo() {
     for (const t of this.cont.querySelectorAll('table')) { const n = t.querySelectorAll(':scope>colgroup>col').length || t.rows[0]?.cells.length || 1; t.style.setProperty('--mt-min', Math.min(n * 84, 1400) + 'px'); } for (const x of this.cont.querySelectorAll('.objeto')) if (+x.dataset.w0) { x.style.aspectRatio = `${x.dataset.w0}/${x.dataset.h0}`; this.alAncho(x); }
@@ -66,6 +66,9 @@ export class VWord {
   texto() { return this.r.texto(); }
   /** Cambia el tamaño o la letra de todo el documento. */
   todo(f) { const s = getSelection(); for (const z of this.r.zonas) { if (!z.classList.contains('cuerpo')) continue; const r = document.createRange(); r.selectNodeContents(z); z.focus({ preventScroll: true }); s.removeAllRanges(); s.addRange(r); if (f.jc || f.interl) this.r.parrafo(f); else this.r.formato(f); } s.removeAllRanges(); document.activeElement?.blur(); this.r.anotar(); this.app.toco(); }
+  /** En qué párrafo voy, para abrir las hojas ahí mismo; y de regreso, para escribir donde se tocó la hoja. */
+  dondeVoy() { return this.voy ?? null; }
+  escribeEn(o) { const p = this.cont.querySelectorAll('.cuerpo .p')[o.k]; if (!p) return; const L = [], w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let t = ''; while (w.nextNode()) { L.push([w.currentNode, t.length]); t += w.currentNode.data; } let i = t.indexOf(o.antes + o.despues); i = i < 0 ? 0 : i + o.antes.length; p.closest('[contenteditable]')?.focus({ preventScroll: true }); const [n, a] = L.filter(([, a]) => a <= i).at(-1) || []; if (n) { const s = getSelection(), r = document.createRange(); r.setStart(n, Math.min(n.length, i - a)); r.collapse(true); s.removeAllRanges(); s.addRange(r); } else this.r.cursor(p, true); p.scrollIntoView({ block: 'center' }); this.f.pintar(); }
   async hojas(dest, avance) { this.r.anotar(); return paginarDocx(this.d, dest, avance); }
 }
 export { esperar, aviso };
