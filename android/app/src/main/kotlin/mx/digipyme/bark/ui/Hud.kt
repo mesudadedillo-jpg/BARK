@@ -213,7 +213,9 @@ object Hud {
         android.animation.ValueAnimator.ofInt(110, 0, 110, 0).apply { duration = 1800; addUpdateListener { luz.alpha = it.animatedValue as Int }; addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) = v.overlay.remove(luz) }); start() }
     }
 
-    fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert).apply { if (titulo.isNotEmpty()) setTitle(titulo) }
+    fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = object : AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
+        override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL, LINEA_SUAVE, ctx.dp(1f), corte = 14f), ctx.dp(16))) }
+    }.apply { if (titulo.isNotEmpty()) setTitle(titulo) }
 
     private fun View.accessibilityHeading() { isAccessibilityHeading = true }
 
