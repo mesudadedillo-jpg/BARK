@@ -20,7 +20,7 @@ micrófono ─► ¿hay sonido? ─► detector de «Bark» ─► dictado en es
 
 - **Corta en cuanto ya entendió.** A los 0.2 s de silencio transcribe por adelantado; si la orden ya está completa («qué hora es»), no espera los 0.9 s normales.
 - **El modelo es el último recurso.** Un «hola» o un chiste salen de `assets/respuestas.txt`; capitales, unidades, inglés y fechas, de `cerebro/Saber.kt`.
-- **La voz ya está grabada.** `assets/clips.bin` trae unas 1,400 frases y pedazos con la voz 8, que se unen al vuelo («Son las ocho» + «y cuarto»). Lo que no está se genera y se guarda para la próxima; si generarlo tardaría más de un segundo, lo dice la voz de Android.
+- **La voz ya está grabada.** `assets/clips.bin` trae unas 1,800 frases y pedazos con la voz 8, que se unen al vuelo («Son las ocho» + «y cuarto»). Lo que no está se genera y se guarda para la próxima; si generarlo tardaría más de un segundo, lo dice la voz de Android.
 - **Se mide solo.** Ajustes › Qué tan rápido soy enseña cuánto tardó cada parte en ese teléfono.
 
 ### Sin modelos
@@ -66,11 +66,31 @@ El dictado propio nunca escribe audio en disco. Mientras escucha hay una notific
 
 ⚙️ Necesita un permiso opcional que se activa en Ajustes › Permisos opcionales. Sin él, Bark dice cuál falta.
 
+### Encima de otras apps
+
+Como el asistente de Google, pero con Bark: aparece sobre la app que estés usando con un contorno azul, pregunta «¿Qué necesitas?» y le hablas o le escribes. Tiene dos puertas y basta con una:
+
+| | Asistente digital (recomendado) | Accesibilidad › «Bark: asistente en pantalla» |
+|---|---|---|
+| Se activa en | Ajustes › Asistente en pantalla, o Apps predeterminadas › Asistente digital | Ajustes › Accesibilidad |
+| Sale con | el botón de encendido o deslizando desde una esquina, según el teléfono; y al decir «Bark» | el botón de accesibilidad o las dos teclas de volumen; y al decir «Bark» |
+| Qué ve | el texto y una captura que Android le presta, solo al abrirse | lo mismo, solo mientras está abierto |
+| Además | | desliza y toca botones por ti, preguntando antes |
+
+- **Con lo que se ve:** «lee el código QR», «léeme la pantalla», «copia el texto de la pantalla», «copia el código de verificación», «abre el enlace», «llama a ese número», «anota esto». Los códigos y enlaces **se enseñan con su sitio y sus señales raras** y tú decides si se abren.
+- **Con internet:** «abre YouTube en el navegador», «abre la página del SAT», «busca recetas de mole». Van al navegador predeterminado.
+- **Se queda en el teléfono.** La captura vive en memoria mientras Bark está abierto y se descarta al cerrarlo. Resumir, traducir o explicar la pantalla usa la IA externa y pregunta cada vez 🌐 🔒. Nunca lee campos de contraseña.
+- **No ve** las pantallas que se protegen (bancos, video con derechos, incógnito): Android entrega negro y Bark lo dice.
+- Se puede apagar por partes: que salga al despertar, que salude con voz, que vea la pantalla.
+
+El código está en `encima/`. Los códigos se leen con [ZXing](https://github.com/zxing/zxing) (Apache-2.0).
+
 ### Permisos opcionales
 
 | Permiso | Para qué | Qué ve |
 |---|---|---|
-| Accesibilidad | cerrar recientes, inicio, atrás, bloquear, captura | No recibe eventos. Al cerrar todo busca solo el botón de «cerrar todo» en la pantalla de recientes |
+| Accesibilidad «Bark: botones del teléfono» | cerrar recientes, inicio, atrás, bloquear, captura | No recibe eventos. Al cerrar todo busca solo el botón de «cerrar todo» en la pantalla de recientes |
+| Accesibilidad «Bark: asistente en pantalla» | salir encima de otras apps, deslizar y tocar | El texto y una captura de la pantalla, solo mientras está abierto encima |
 | Acceso a notificaciones | borrarlas todas | Se conecta un momento, las borra y se desconecta. Nunca pide la lista ni el contenido |
 | Mostrar sobre otras apps | abrir apps y música desde atrás | Nada; no dibuja encima |
 | No molestar | silencio total | Nada |
@@ -102,6 +122,12 @@ Después de optimizar mide otra vez y dice cuánta memoria libre había y cuánt
 ### Frases parecidas
 
 Si ninguna orden reconoce la frase, `Modulo.quiza` busca palabras que apunten a una herramienta, con los errores típicos del dictado. Si además se habla del teléfono, se hace; si es una palabra suelta, Bark pregunta.
+
+### Oraciones largas
+
+«Oye Bark, fíjate que ya me voy a dormir, ¿me puedes poner una alarma a las seis porque mañana tengo examen?» no necesita IA. `cerebro/Largas.kt` quita el relleno, busca dónde empieza la orden y dónde acaba, y se la da al enrutador. Si la frase solo cuenta algo («ayer puse una alarma y no sonó»), no hace nada con el teléfono: contesta o se la pasa a la IA.
+
+Medido con frases escritas para esto, al estilo de México (`app/src/test/resources/largas_*.txt`, cada tercio con pláticas que parecen orden): la última tanda, probada antes de ajustar nada con ella, pasó de 37 a 74 aciertos de 81, con 3 pláticas tomadas por orden. Faltan frases dichas por personas.
 
 ### Limpiar
 
@@ -260,6 +286,7 @@ android/app/src/main/kotlin/mx/digipyme/bark/
 ├── cerebro/    enrutador, respuestas, datos en vivo, cuentas, modelo local
 ├── acciones/   lo que hace en el teléfono
 ├── datos/      notas, pendientes, recuerdos (SQLite)
+├── encima/     Bark sobre otras apps, códigos QR y páginas
 ├── servicio/   servicio en primer plano, avisos, asistente, permisos opcionales
 └── ui/         orbe, pantalla principal, ajustes
 ```

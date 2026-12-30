@@ -10,6 +10,7 @@ Diccionario es-MX (RLA-ES)        MPL-1.1 (también GPL-3 o LGPL-3), en lib/dic/
 Diccionario en (SCOWL)            en lib/dic/LICENCIA-en.txt
 Liberation Sans, Serif y Mono     SIL OFL 1.1      https://github.com/liberationfonts/liberation-fonts
 Carlito                           SIL OFL 1.1      https://github.com/googlefonts/carlito
+ZXing 3.5 (códigos QR, en la app)  Apache-2.0      https://github.com/zxing/zxing
 Caladea                           SIL OFL 1.1 / Apache-2.0  https://github.com/huertatipografica/Caladea
 
 Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0
