@@ -1,10 +1,17 @@
 #!/bin/bash
 # Instala Bark en el emulador (o teléfono) conectado y corre la prueba de punta a punta.
-# Con «general» corre todo menos el editor de documentos; con «documentos», solo ese. Sin nada, todo.
+# Con «general» corre todo menos el editor de documentos y el recorrido de pantallas; con «documentos» o «pantallas», solo eso. Sin nada, todo.
 set -e
 cd "$(dirname "$0")/.."
 [ "$1" = documentos ] && exec bash herramientas/probar_documentos.sh
-MENOS=(); [ "$1" = general ] && MENOS=(-e notClass mx.digipyme.bark.PruebaDocumentos)
+MENOS=(); [ "$1" = general ] && MENOS=(-e notClass mx.digipyme.bark.PruebaDocumentos,mx.digipyme.bark.PruebaPantallas)
+if [ "$1" = pantallas ]; then
+  for a in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; do adb install -r -g $a; done; adb logcat -c
+  adb shell am instrument -w -r -e class mx.digipyme.bark.PruebaPantallas mx.digipyme.bark.test/androidx.test.runner.AndroidJUnitRunner | tee salida.txt
+  adb logcat -d -s Bark:V BarkPrueba:V AndroidRuntime:E DEBUG:F | tail -260
+  rm -rf fotos; adb pull /sdcard/Android/data/mx.digipyme.bark/files/fotos fotos || true
+  exec grep -q "OK (" salida.txt
+fi
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb logcat -c

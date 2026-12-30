@@ -30,12 +30,14 @@ class FotosActivity : PantallaMedios() {
 
     @Suppress("DEPRECATION")
     private fun recibir(i: Intent) {
+        if (i.getBooleanExtra("menu", false)) { conMenu = true; fotos = emptyList(); trabajo = null; menu(); return }
+        if (enMenu) armar()
         i.getStringExtra("que")?.let { que = Que.valueOf(it) }; fondo = i.getStringExtra("fondo") ?: fondo; tope = i.getLongExtra("tope", tope); i.getStringExtra("formato")?.let { f -> formato = Fotos.Formato.valueOf(f) }; sinLugar = i.getBooleanExtra("sinLugar", sinLugar)
         if (i.getBooleanExtra("resultado", false)) { trabajo = (Tareas.actual ?: Tareas.ultimo) as? Trabajo.Imagenes; trabajo?.let { fotos = it.fotos }; if (trabajo == null) { finish(); return } }
         i.getParcelableArrayListExtra<Uri>("fotos")?.let { poner(it) }
         val cuantas = i.getIntExtra("ultimas", 0); val cual = i.getStringExtra("cual")
         if (cuantas > 0 || cual != null) conPermiso(Archivos.Tipo.FOTO) { si -> val l = if (!si) emptyList() else Archivos.recientes(this, Archivos.Tipo.FOTO).let { r -> if (cual != null) Archivos.parecidos(r, cual) else r.take(cuantas) }
-            if (l.isEmpty()) { aviso(if (si) "No encontré esa foto. Elígela tú." else "Sin ese permiso no veo tus fotos. Elígelas tú."); pedirFotos() } else if (cual != null && l.size > 1) android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Encontré ${l.size}. ¿Cuál es?").setItems(l.map { "${it.nombre}\n${Archivos.cuando(it)}" }.toTypedArray()) { _, k -> poner(listOf(l[k].uri)) }.show() else poner(l.map { it.uri }) }
+            if (l.isEmpty()) { aviso(if (si) "No encontré esa foto. Elígela tú." else "Sin ese permiso no veo tus fotos. Elígelas tú."); pedirFotos() } else if (cual != null && l.size > 1) Hud.dialogo(this).setTitle("Encontré ${l.size}. ¿Cuál es?").setItems(l.map { "${it.nombre}\n${Archivos.cuando(it)}" }.toTypedArray()) { _, k -> poner(listOf(l[k].uri)) }.show() else poner(l.map { it.uri }) }
         else if (i.getBooleanExtra("elegir", false) || fotos.isEmpty()) pedirFotos()
         for (k in listOf("resultado", "fotos", "ultimas", "cual", "elegir")) i.removeExtra(k); pintar()
     }
@@ -52,8 +54,24 @@ class FotosActivity : PantallaMedios() {
     }
 
     // ------------------------------------------------------------ pantalla
+    /** Al entrar sin fotos: primero qué quieres hacer, y luego cuáles. */
+    private fun menu() {
+        val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
+        c.agregar(Hud.texto(this, "¿Qué le hago a tus fotos? Puedes elegir una o varias.", 15f, Hud.SUAVE), 0)
+        for ((q, nota) in listOf(Que.FONDO to "Deja solo a la persona o el objeto, y cámbialo por un color u otra foto", Que.PESO to "Para mandarlas o subirlas más rápido", Que.FORMATO to "A JPG, PNG o WebP"))
+            c.agregar(Hud.renglon(this, q.nombre, nota, mx.digipyme.bark.R.drawable.i_foto) { que = q; armar(); pintar(); pedirFotos() }, 10)
+        c.agregar(Hud.texto(this, "Guardo una copia: tus fotos originales no se tocan, y nada sale de tu teléfono.", 13f, Hud.TENUE), 16)
+        mostrar(Hud.pantalla(this, encabezado("Fotos", "Quitar el fondo y aligerar fotos"), c)); enMenu = true
+    }
+    private var enMenu = false
+    /** Sin fotos elegidas todavía, regresar lleva a las opciones y no fuera de la pantalla. */
+    override fun atras() { if (!enMenu && fotos.isEmpty() && conMenu) menu() else finish() }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() = atras()
+    private var conMenu = false
+
     private fun armar() {
-        val c = raiz(); c.addView(encabezado("Fotos", Hud.boton(this, "Otras") { pedirFotos() }, Hud.boton(this, "Listo") { finish() }))
+        enMenu = false
+        val c = raiz(); c.addView(encabezado("Fotos", "Quitar el fondo y aligerar fotos", Hud.accion(this, "Otras") { pedirFotos() }))
         foto = VistaRecorte(this).apply { contentDescription = "Tu foto"; alCambiar = { pintarOpciones() } }; c.addView(foto, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         estado = Hud.texto(this, "", 14f, Hud.SUAVE).apply { setPadding(dp(16), dp(6), dp(16), dp(4)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; c.addView(estado); barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         opciones = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), dp(4)) }; c.addView(android.widget.ScrollView(this).apply { addView(opciones) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 0f)); pie = Hud.columna(this).apply { setPadding(dp(16), dp(6), dp(16), dp(14)) }; c.addView(pie); mostrar(c)
@@ -91,7 +109,7 @@ class FotosActivity : PantallaMedios() {
     }
     private var suave: Pair<Bitmap, Bitmap>? = null
     private fun difusa(b: Bitmap) = suave?.takeIf { it.first === b }?.second ?: Fotos.escalar(b, 256).let { c -> Fotos.conFondo(Bitmap.createBitmap(c.width, c.height, Bitmap.Config.ARGB_8888), c, "difuminado") }.also { suave = b to it }
-    private fun elegirColor() { val l = listOf("Rojo" to "#E53935", "Naranja" to "#FB8C00", "Amarillo" to "#FDD835", "Verde" to "#43A047", "Azul" to "#1E88E5", "Azul marino" to "#0D2B52", "Morado" to "#8E24AA", "Rosa" to "#EC407A", "Gris" to "#9E9E9E", "Beige" to "#EFE3CF"); android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Color del fondo").setItems(l.map { it.first }.toTypedArray()) { _, k -> otra = null; fondo = l[k].second; pintar() }.show() }
+    private fun elegirColor() { val l = listOf("Rojo" to "#E53935", "Naranja" to "#FB8C00", "Amarillo" to "#FDD835", "Verde" to "#43A047", "Azul" to "#1E88E5", "Azul marino" to "#0D2B52", "Morado" to "#8E24AA", "Rosa" to "#EC407A", "Gris" to "#9E9E9E", "Beige" to "#EFE3CF"); Hud.dialogo(this).setTitle("Color del fondo").setItems(l.map { it.first }.toTypedArray()) { _, k -> otra = null; fondo = l[k].second; pintar() }.show() }
     private fun ponerOtra(u: Uri) { hilo.execute { val b = runCatching { Fotos.abrir(this, u, 4096) }.getOrNull(); runOnUiThread { if (b == null) aviso("No pude abrir esa foto.") else { otra = b; pintar() } } } }
 
     private fun pintarPie() {

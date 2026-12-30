@@ -22,22 +22,24 @@ class MediosActivity : PantallaMedios() {
     private lateinit var enCurso: LinearLayout; private lateinit var lista: LinearLayout; private var pintado = ""
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); armar(); if (b == null) recibir(intent) }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); recibir(i) }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); armar(); cambio(); recibir(i) }
     override fun onResume() { super.onResume(); pintado = ""; cambio() }
 
+    /** «audio», «video» o todo: la misma pantalla enseña solo lo que se vino a hacer. */
+    private var ver = ""
     private fun armar() {
-        val c = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), dp(32)) }
-        c.addView(encabezado("Audio, video y fotos", Hud.boton(this, "Listo") { finish() }).apply { setPadding(0, dp(12), 0, dp(12)) })
+        ver = intent.getStringExtra("ver").orEmpty(); pintado = ""
+        val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
         enCurso = Hud.columna(this); c.addView(enCurso)
-        c.addView(Hud.panel(this, "Pasar audio a texto").apply {
+        if (ver != "video") c.addView(Hud.panel(this, "Pasar audio a texto").apply {
             agregar(Hud.texto(context, "Clases, juntas y notas de voz, en español y sin internet.", 14f, Hud.SUAVE)); agregar(rejilla(listOf(Hud.boton(context, "Elegir audio") { elegirAudio() }, Hud.boton(context, "Grabar", Hud.ROSA) { grabar() })), 12)
             agregar(Hud.texto(context, "Desde WhatsApp: mantén oprimida la nota de voz, toca compartir y elige Bark.", 13f, Hud.TENUE), 10)
         })
-        c.addView(Hud.panel(this, "Subtítulos para un video").apply { agregar(Hud.texto(context, "Los escribo, los corriges y te hago el video con ellos puestos.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir video") { elegirVideo() }, 12) })
-        c.addView(Hud.panel(this, "Fotos").apply { agregar(Hud.texto(context, "Quitar el fondo, bajar el peso o cambiar el formato, una o muchas a la vez.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir fotos") { startActivity(Intent(context, FotosActivity::class.java).putExtra("elegir", true)) }, 12) })
+        if (ver != "audio") c.addView(Hud.panel(this, "Subtítulos para un video").apply { agregar(Hud.texto(context, "Los escribo, los corriges y te hago el video con ellos puestos.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir video") { elegirVideo() }, 12) })
+        if (ver.isEmpty()) c.addView(Hud.panel(this, "Fotos").apply { agregar(Hud.texto(context, "Quitar el fondo, bajar el peso o cambiar el formato, una o muchas a la vez.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir fotos") { startActivity(Intent(context, FotosActivity::class.java).putExtra("menu", true)) }, 12) })
         lista = Hud.columna(this); c.addView(lista)
         c.agregar(Hud.texto(this, "Todo se hace dentro de tu teléfono. Lo que guardo es una copia: tus archivos originales no se tocan.", 13f, Hud.TENUE), 4)
-        mostrar(corredizo(c))
+        mostrar(Hud.pantalla(this, encabezado(when (ver) { "audio" -> "Audio a texto"; "video" -> "Subtítulos"; else -> "Audio, video y fotos" }, if (ver == "video") "Subtítulos para tus videos" else "Pasar audio a texto"), c))
     }
 
     override fun cambio() {
@@ -57,13 +59,13 @@ class MediosActivity : PantallaMedios() {
     private fun ver(t: Trabajo) = startActivity(when (t) { is Trabajo.Transcribir -> TranscripcionActivity.de(this, t.p); is Trabajo.Quemar -> SubtitulosActivity.de(this, t.p); is Trabajo.Imagenes -> Intent(this, FotosActivity::class.java).putExtra("resultado", true) })
 
     private fun recientes() {
-        val l = Proyecto.todos(this); lista.removeAllViews(); if (l.isEmpty()) return
-        lista.addView(Hud.panel(this, "Lo que ya pasé a texto").apply {
+        val l = Proyecto.todos(this).filter { when (ver) { "video" -> it.esVideo; "audio" -> it.letreros == null; else -> true } }; lista.removeAllViews(); if (l.isEmpty()) return
+        lista.addView(Hud.panel(this, if (ver == "video") "Tus videos" else "Lo que ya pasé a texto").apply {
             for (p in l.take(40)) agregar(Hud.fila(context).apply {
                 minimumHeight = dp(56); isClickable = true; isFocusable = true; setOnClickListener { startActivity(if (p.letreros != null) SubtitulosActivity.de(context, p) else TranscripcionActivity.de(context, p)) }
                 addView(Hud.columna(context).apply { addView(Hud.texto(context, p.titulo, 15f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
                     addView(Hud.texto(context, listOf(if (p.esVideo) "Video" else "Audio", Subtitulos.minuto(p.duracionMs), if (p.listo) p.palabras.size.let { if (it == 0) "sin voz" else "$it palabras" } else if (Tareas.de(p) != null) "en proceso" else "va al ${p.porcentaje} %").joinToString(" · "), 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(Hud.boton(context, "Borrar", Hud.ROSA) { preguntar("¿Borro «${p.titulo}» de Bark? ${if (p.origen.scheme == "file") "También se borra la grabación." else "Tu archivo original se queda."}", "Borrar") { Tareas.de(p)?.let { Tareas.cancelar(it) }; Proyecto.olvidar(p); recientes() } })
+                addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_borrar, "Borrar ${p.titulo}", Hud.ROSA) { preguntar("¿Borro «${p.titulo}» de Bark? ${if (p.origen.scheme == "file") "También se borra la grabación." else "Tu archivo original se queda."}", "Borrar") { Tareas.de(p)?.let { Tareas.cancelar(it) }; Proyecto.olvidar(p); recientes() } })
             }, 10)
         })
     }
@@ -76,7 +78,7 @@ class MediosActivity : PantallaMedios() {
         conPermiso(p, { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED }) { si ->
             if (!si) { aviso("Sin el micrófono no puedo grabar."); return@conPermiso }
             if (getPreferences(MODE_PRIVATE).getBoolean("aviso_grabar", false)) ServicioMedios.grabar(this)
-            else android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage("Pide permiso a las personas antes de grabarlas.\n\nMientras grabo, no escucho mi nombre. La grabación se queda en tu teléfono.").setPositiveButton("Entendido, grabar") { _, _ -> getPreferences(MODE_PRIVATE).edit().putBoolean("aviso_grabar", true).apply(); ServicioMedios.grabar(this) }.setNegativeButton("Ahora no", null).show()
+            else Hud.dialogo(this).setMessage("Pide permiso a las personas antes de grabarlas.\n\nMientras grabo, no escucho mi nombre. La grabación se queda en tu teléfono.").setPositiveButton("Entendido, grabar") { _, _ -> getPreferences(MODE_PRIVATE).edit().putBoolean("aviso_grabar", true).apply(); ServicioMedios.grabar(this) }.setNegativeButton("Ahora no", null).show()
         }
     }
 
@@ -95,7 +97,7 @@ class MediosActivity : PantallaMedios() {
             val m = Archivos.mime(this, u[0]).ifEmpty { i.type.orEmpty() }
             when {
                 m.startsWith("image/") -> { startActivity(Intent(this, FotosActivity::class.java).putParcelableArrayListExtra("fotos", ArrayList(u)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); finish() }
-                m.startsWith("video/") -> android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("¿Qué hago con el video?").setItems(arrayOf("Ponerle subtítulos", "Pasarlo a texto")) { _, k -> traer(u[0], k == 0) }.show()
+                m.startsWith("video/") -> Hud.dialogo(this).setTitle("¿Qué hago con el video?").setItems(arrayOf("Ponerle subtítulos", "Pasarlo a texto")) { _, k -> traer(u[0], k == 0) }.show()
                 m.startsWith("audio/") || m == "application/ogg" -> traer(u[0], false)
                 else -> aviso("Ese tipo de archivo no lo sé abrir aquí.")
             }
@@ -124,5 +126,5 @@ class MediosActivity : PantallaMedios() {
             when (l.size) { 0 -> aviso("No encontré ese ${t.uno}. Elígelo tú.").also { if (t == Archivos.Tipo.VIDEO) elegirVideo() else elegirAudio() }; 1 -> empezar(l[0].uri, subtitulos); else -> cualDe(l) { empezar(it.uri, subtitulos) } }
         }
     }
-    private fun cualDe(l: List<Archivos.Hallado>, f: (Archivos.Hallado) -> Unit) { android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Encontré ${l.size}. ¿Cuál es?").setItems(l.map { "${it.nombre}\n${Archivos.cuando(it)}" + if (it.duracionMs > 0) " · ${Subtitulos.minuto(it.duracionMs)}" else "" }.toTypedArray()) { _, k -> f(l[k]) }.show() }
+    private fun cualDe(l: List<Archivos.Hallado>, f: (Archivos.Hallado) -> Unit) { Hud.dialogo(this).setTitle("Encontré ${l.size}. ¿Cuál es?").setItems(l.map { "${it.nombre}\n${Archivos.cuando(it)}" + if (it.duracionMs > 0) " · ${Subtitulos.minuto(it.duracionMs)}" else "" }.toTypedArray()) { _, k -> f(l[k]) }.show() }
 }

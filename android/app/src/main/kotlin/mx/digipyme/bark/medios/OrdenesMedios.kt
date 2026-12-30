@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** «Transcribe el último audio», «ponle subtítulos al video», «quítale el fondo a la última foto»: sin modelo, y siempre en una copia. */
 object OrdenesMedios : Modulo {
     override val nombre = "medios"
+    override val tema = "Audio, video y fotos"
     private val hechos = ConcurrentHashMap<String, Regex>(); private fun r(p: String) = hechos.getOrPut(p) { Regex(p) }
     private fun o(accion: String, vararg d: Pair<String, String>, mira: Boolean = false, ajena: Boolean = false, privada: Boolean = false) = Orden.Propia(nombre, accion, d.toMap().filterValues { it.isNotEmpty() }, mira = mira, ajena = ajena, privada = privada)
 

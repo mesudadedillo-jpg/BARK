@@ -227,7 +227,7 @@ class DocumentosActivity : Activity() {
     }
     private fun traer(u: Uri, pide: String?, fuera: Boolean) = trabajo.execute { try { mandarSeguro("abrir", archivos.traer(u).put("orden", pide ?: JSONObject.NULL).put("fuera", fuera)) } catch (e: Exception) { val t = texto(e); runOnUiThread { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); mandar("inicio") } } }
     private fun mandarSeguro(q: String, d: JSONObject) = runOnUiThread { mandar(q, d) }
-    private fun varios(l: List<Uri>, pide: String?) { val n = l.map { archivos.info(it).nombre }.toTypedArray(); android.app.AlertDialog.Builder(this).setTitle("¿Cuál de estos?").setItems(n) { _, k -> traer(l[k], pide, false) }.setNegativeButton("Elegir otro") { _, _ -> mandar("escoger", JSONObject().put("orden", pide ?: JSONObject.NULL)) }.setOnCancelListener { mandar("inicio") }.show() }
+    private fun varios(l: List<Uri>, pide: String?) { val n = l.map { archivos.info(it).nombre }.toTypedArray(); Hud.dialogo(this, "¿Cuál de estos?").setItems(n) { _, k -> traer(l[k], pide, false) }.setNegativeButton("Elegir otro") { _, _ -> mandar("escoger", JSONObject().put("orden", pide ?: JSONObject.NULL)) }.setOnCancelListener { mandar("inicio") }.show() }
 
     /** Le pasa a la impresora el PDF ya hecho, tal cual se vio en pantalla. */
     private class Impresion(private val f: File, private val n: String) : PrintDocumentAdapter() {

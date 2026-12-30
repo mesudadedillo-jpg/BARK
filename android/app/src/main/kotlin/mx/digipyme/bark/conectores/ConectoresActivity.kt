@@ -1,15 +1,12 @@
 package mx.digipyme.bark.conectores
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -39,7 +36,6 @@ class ConectoresActivity : Activity() {
 
     private fun armar() {
         val y = scroll?.scrollY ?: 0; val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
-        c.addView(Hud.fila(this).apply { setPadding(0, 0, 0, dp(12)); addView(Hud.texto(context, "CONECTORES", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() }) })
         val tel = Telefono(this)
         c.addView(Hud.panel(this, "De tu teléfono").apply {
             permiso("Calendario", "«Qué tengo mañana», «agenda dentista el viernes a las 5». También salen los de tu cuenta de Google.", tel.veCalendario, Telefono.CALENDARIO)
@@ -60,7 +56,7 @@ class ConectoresActivity : Activity() {
             agregar(Hud.texto(context, "Otro servicio", 16f), 14); agregar(Hud.texto(context, "Cualquiera que hable MCP. Pega la dirección que da su página. Solo conecta servicios en los que confíes: ellos dicen qué hace cada herramienta.", 13f, Hud.SUAVE), 2)
             agregar(Hud.boton(context, "Agregar por dirección") { otro() }, 6, WRAP_CONTENT)
         })
-        val s = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; addView(c) }; scroll = s; setContentView(s); s.post { s.scrollTo(0, y) }
+        val s = ScrollView(this).apply { addView(c) }; scroll = s; setContentView(Hud.pantalla(this, Hud.encabezado(this, "Conectores", atras = { finish() }, acciones = listOf(Hud.ayuda(this, "Conectar servicios"))), s)); s.post { s.scrollTo(0, y) }
     }
 
     private fun LinearLayout.permiso(t: String, nota: String, tiene: Boolean, p: Array<String>) {
@@ -90,9 +86,9 @@ class ConectoresActivity : Activity() {
             .setNegativeButton("Cancelar", null).show()
     }
 
-    private fun dialogo(t: String) = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t)
-    private fun campo(pista: String, tipo: Int) = EditText(this).apply { hint = pista; setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or tipo; importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO }
-    private fun caja(vararg v: android.view.View) = Hud.columna(this).apply { setPadding(dp(20), dp(8), dp(20), 0); v.forEach { addView(it, MATCH_PARENT, WRAP_CONTENT) } }
+    private fun dialogo(t: String) = Hud.dialogo(this, t)
+    private fun campo(pista: String, tipo: Int) = Hud.campo(this, pista).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or tipo; importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO }
+    private fun caja(vararg v: android.view.View) = Hud.columna(this).apply { setPadding(dp(20), dp(8), dp(20), 0); v.forEach { agregar(it, 8) } }
 
     private fun pedirClave(x: Conectores.Conocido) {
         val e = campo("Pega aquí tu clave", InputType.TYPE_TEXT_VARIATION_PASSWORD)

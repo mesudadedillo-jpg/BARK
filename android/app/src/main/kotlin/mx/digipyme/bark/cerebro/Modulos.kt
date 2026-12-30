@@ -19,6 +19,7 @@ object Modulos {
         mx.digipyme.bark.conectores.OrdenesConectores,
         mx.digipyme.bark.documentos.OrdenesDocumentos,
         mx.digipyme.bark.medios.OrdenesMedios,
+        mx.digipyme.bark.ui.OrdenesPantallas,
     )
 
     fun entender(t: String): Orden? = TODOS.firstNotNullOfOrNull { it.entender(t) }
@@ -33,6 +34,9 @@ class Quiza(val orden: Orden, val pregunta: String? = null)
 interface Modulo {
     /** Corto y sin espacios. Va en cada [Orden.Propia] que devuelve. */
     val nombre: String
+
+    /** Cómo se llama su grupo en la pantalla «Qué puedo hacer». */
+    val tema: String get() = nombre.replaceFirstChar { it.uppercase() }
 
     /**
      * ¿Esta frase es para mí? [t] llega en minúsculas, sin acentos, sin signos, sin «por favor» y con los números en cifras.

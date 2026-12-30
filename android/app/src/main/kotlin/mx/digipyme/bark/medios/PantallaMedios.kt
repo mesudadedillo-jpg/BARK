@@ -30,19 +30,14 @@ abstract class PantallaMedios : Activity(), Tareas.Oyente {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i) }
     override fun cambio() = Unit
 
-    protected fun encabezado(t: String, vararg botones: View) = Hud.fila(this).apply {
-        setPadding(dp(16), dp(10), dp(12), dp(8)); addView(Hud.texto(context, t.uppercase(), 18f, Hud.LINEA, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }); botones.forEachIndexed { i, b -> addView(b, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { if (i > 0) marginStart = dp(8) }) }
-    }
+    protected fun encabezado(t: String, guia: String = "", vararg botones: View) = Hud.encabezado(this, t, atras = { atras() }, acciones = botones.toList() + if (guia.isEmpty()) emptyList() else listOf(Hud.ayuda(this, guia)))
+    /** La flecha de arriba y el botón de regresar del teléfono hacen lo mismo. */
+    protected open fun atras() = finish()
     protected fun raiz() = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
-    protected fun corredizo(c: View) = ScrollView(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true; isFillViewport = true; addView(c) }
-    /** Botones parejos en renglones, para que en una pantalla angosta no se salgan. */
-    protected fun rejilla(botones: List<View>, porFila: Int = 2) = Hud.columna(this).apply {
-        botones.chunked(porFila).forEachIndexed { i, f -> addView(Hud.fila(context).apply { f.forEachIndexed { k, b -> addView(b, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (k > 0) marginStart = dp(8) }) }; repeat(porFila - f.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8) }) } }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = dp(8) }) }
-    }
+    protected fun rejilla(botones: List<View>, porFila: Int = 2) = Hud.rejilla(this, botones, porFila)
     protected fun barra() = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); indeterminateTintList = progressTintList; minimumHeight = dp(8) }
-    /** Un botón que se queda marcado: la opción elegida. */
-    protected fun opcion(t: String, elegida: Boolean, alTocar: () -> Unit) = Hud.boton(this, t, if (elegida) Hud.VERDE else Hud.LINEA_SUAVE, alTocar).apply { isSelected = elegida; if (elegida) contentDescription = "$t, elegido"; setPadding(dp(8), dp(8), dp(8), dp(8)) }
-    protected fun campo(t: String, pista: String = "") = android.widget.EditText(this).apply { setText(t); hint = pista; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); textSize = 16f; background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), false); setPadding(dp(12), dp(10), dp(12), dp(10)) }
+    protected fun opcion(t: String, elegida: Boolean, alTocar: () -> Unit) = Hud.opcion(this, t, elegida, alTocar)
+    protected fun campo(t: String, pista: String = "") = Hud.campo(this, pista, t)
 
     fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
     protected fun copiar(t: String) { sistema<ClipboardManager>().setPrimaryClip(ClipData.newPlainText("Bark", t)); if (Build.VERSION.SDK_INT < 33) aviso("Copiado") }
@@ -67,7 +62,7 @@ abstract class PantallaMedios : Activity(), Tareas.Oyente {
     protected fun conPermiso(p: Array<String>, puede: () -> Boolean, listo: (Boolean) -> Unit) { if (puede()) listo(true) else { alPermitir = { listo(puede()) }; requestPermissions(p, 2) } }
     override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(c, p, r); alPermitir?.also { alPermitir = null }?.invoke(true) }
 
-    protected fun preguntar(t: String, si: String, hacer: () -> Unit) { android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(t).setPositiveButton(si) { _, _ -> hacer() }.setNegativeButton("No", null).show() }
+    protected fun preguntar(t: String, si: String, hacer: () -> Unit) { Hud.dialogo(this).setMessage(t).setPositiveButton(si) { _, _ -> hacer() }.setNegativeButton("No", null).show() }
     protected fun mostrar(v: View) { setContentView(v) }
     protected fun TextView.poner(t: String) { if (text.toString() != t) text = t; visibility = if (t.isEmpty()) View.GONE else View.VISIBLE }
 }

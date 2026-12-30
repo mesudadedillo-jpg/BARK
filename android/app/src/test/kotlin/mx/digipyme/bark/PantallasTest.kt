@@ -1,0 +1,35 @@
+package mx.digipyme.bark
+
+import mx.digipyme.bark.cerebro.Enrutador
+import mx.digipyme.bark.cerebro.Guias
+import mx.digipyme.bark.cerebro.Orden
+import mx.digipyme.bark.ui.Indice
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** El buscador y «abre los ajustes de…»: con las palabras de siempre se llega a cada cosa. */
+class PantallasTest {
+    private val fallas = ArrayList<String>()
+    private fun listo() = assertTrue(fallas.joinToString("\n"), fallas.isEmpty())
+
+    @Test fun cadaOpcionSeEncuentraPorSuNombre() { for (o in Indice.TODO) if (Indice.buscar(o.titulo).take(4).none { it.titulo == o.titulo }) fallas += "«${o.titulo}» no sale: ${Indice.buscar(o.titulo).take(4).map { it.titulo }}"; listo() }
+
+    @Test fun conOtrasPalabras() {
+        for ((q, t) in listOf("quitar fondo a una foto" to "Fotos", "transcribir" to "Audio a texto", "grabar clase" to "Audio a texto", "sensibilidad" to "Qué tan fácil me despierto", "respaldo" to "Guardar copia", "cambiar voz" to "Elegir voz", "gemini" to "IA externa", "clima" to "Tu ciudad", "xiaomi" to "Que no me cierren", "duplicados" to "Archivos repetidos", "virus" to "Revisar mis apps",
+            "escaner" to "Escanear", "powerpoint" to "Documentos", "spotify" to "Reproductor preferido", "tareas" to "Pendientes", "alarma" to "Recordatorios", "calendario" to "Conectores", "se apaga" to "Que no me cierren", "notion" to "Conectores", "acelerar" to "Limpiar", "mp3" to "Audio de un video", "pitido" to "Tono al escuchar", "brilo" to "Brillo", "musca" to "Música"))
+            if (Indice.buscar(q).take(5).none { it.titulo == t }) fallas += "«$q» no lleva a $t: ${Indice.buscar(q).take(5).map { it.titulo }}"; listo()
+    }
+
+    /** Al escribirle algo a Bark no deben salir opciones que no vienen al caso. */
+    @Test fun lasPeticionesNoSonBusquedas() { for (q in listOf("pon una alarma a las 7", "hola cómo estás", "cuánto es 25 por 4", "mándale un mensaje a Ana", "quién fue Benito Juárez", "abre whatsapp", "anota comprar leche", "qué hora es")) Indice.buscar(q, exacto = true, tope = 3).let { if (it.isNotEmpty()) fallas += "«$q» sugiere ${it.map { x -> x.titulo }}" }; listo() }
+
+    @Test fun hablando() {
+        fun va(t: String, accion: String, que: String = "") { val o = Enrutador.interpretar(t); if (o !is Orden.Propia || o.modulo != "pantallas" || o.accion != accion || que.isNotEmpty() && o["que"] != que) fallas += "«$t» → $o" }
+        va("abre mis notas", "notas"); va("llévame a mis pendientes", "pendientes"); va("enséñame mis recordatorios", "avisos"); va("abre mis órdenes", "ensenado"); va("abre todas las opciones", "todo"); va("abre los ajustes de voz", "ajuste", "voz"); va("abre los ajustes del micrófono", "ajuste", "escucha"); va("cambia la configuración de la ia", "ajuste", "ia")
+        va("dónde cambio la voz", "ir"); va("dónde quito el tono al escuchar", "ir", "Tono al escuchar"); va("en dónde pongo mi ciudad", "ir", "Tu ciudad"); va("dónde está la opción de borrar historial", "ir", "Borrar historial de plática")
+        for (t in listOf("abre los ajustes de wifi", "abre los ajustes del teléfono", "lee mis notas", "dónde está Pachuca", "dónde queda el oxxo", "abre notas", "abre spotify", "abre los ajustes", "abre los ajustes de bark")) Enrutador.interpretar(t).let { if (it is Orden.Propia && it.modulo == "pantallas") fallas += "«$t» no debía ser una pantalla: $it" }; listo()
+    }
+
+    @Test fun lasGuiasEstanEnUnTema() { assertEquals(Guias.TODAS.size, Guias.POR_TEMA.sumOf { it.second.size }); for (g in Guias.TODAS) Indice.herramienta(g.titulo); assertEquals(Indice.HERRAMIENTAS.size, Indice.HERRAMIENTAS.map { it.titulo }.toSet().size) }
+}

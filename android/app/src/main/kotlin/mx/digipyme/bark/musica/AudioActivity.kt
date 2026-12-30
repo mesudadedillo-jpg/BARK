@@ -39,10 +39,8 @@ class AudioActivity : Activity() {
 
     private fun armar() {
         val mia = ++vuelta
-        val c = Hud.columna(this).apply { setPadding(dp(16), dp(4), dp(16), dp(32)) }
-        setContentView(Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true
-            addView(Hud.fila(context).apply { setPadding(dp(16), dp(12), dp(16), dp(8)); addView(Hud.texto(context, "AUDIO DE UN VIDEO", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.boton(context, "Listo") { finish() }) })
-            addView(ScrollView(context).apply { addView(c) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)) })
+        val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
+        setContentView(Hud.pantalla(this, Hud.encabezado(this, "Audio de un video", atras = { finish() }, acciones = listOf(Hud.ayuda(this, "Audio de un video"))), c))
         val v = video
         if (v == null) { c.addView(Hud.panel(this, "Elige un video").apply {
             agregar(Hud.texto(context, "Saco el audio de un video que ya esté en tu teléfono y lo guardo en Música, carpeta Bark. El video no se toca y nada sale de aquí.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir video", Hud.VERDE) { elegir() }, 10, WRAP_CONTENT) }); return }
@@ -56,7 +54,7 @@ class AudioActivity : Activity() {
     private fun listo(p: LinearLayout, info: TextView, v: Uri, i: AudioDeVideo.Info, mia: Int) {
         info.text = if (i.conAudio) "${i.nombre} · ${tiempo(i.duracion)}" else "Ese video no tiene audio."
         if (!i.conAudio) { p.agregar(Hud.boton(this, "Elegir otro") { elegir() }, 10, WRAP_CONTENT); return }
-        val n = EditText(this).apply { setText(i.nombre); setTextColor(Hud.TEXTO); setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; hint = "Nombre"; setHintTextColor(Hud.TENUE); contentDescription = "Nombre del audio" }
+        val n = Hud.campo(this, "Nombre", i.nombre).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; contentDescription = "Nombre del audio" }
         p.agregar(n, 8)
         val barra = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = android.view.View.GONE }; p.agregar(barra, 8)
         val dice = Hud.texto(this, "Lo guardo como M4A, que es el formato que ya trae el video: suena igual y lo abre casi todo. A MP3 habría que convertirlo y perdería calidad.", 13f, Hud.SUAVE); p.agregar(dice, 8)

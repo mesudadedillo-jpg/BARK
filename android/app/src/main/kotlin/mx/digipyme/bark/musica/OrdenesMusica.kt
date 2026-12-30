@@ -12,6 +12,7 @@ import mx.digipyme.bark.cerebro.Taller
 /** La música del teléfono, tus listas, el reproductor preferido, sacar audio de un video y bajar enlaces directos. */
 object OrdenesMusica : Modulo {
     override val nombre = "musica"
+    override val tema = "Música"
     private const val ABRE = "(?:abre|abreme|muestra|muestrame|ver|enseñame|quiero ver|ve a|dejame ver|entra a)"
     private const val PON = "(?:pon|ponme|reproduce|reproduceme|toca|tocame|quiero (?:oir|escuchar)|escuchar)"
     private const val ROLA = "(?:cancion|rola|musica|pista)"

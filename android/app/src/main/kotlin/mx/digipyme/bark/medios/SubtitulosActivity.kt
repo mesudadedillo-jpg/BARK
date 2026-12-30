@@ -47,7 +47,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
 
     private fun abrir() {
         val x = Proyecto.abrir(this, intent.getStringExtra("id").orEmpty()); if (x == null) { aviso("Ese video ya no está en Bark."); finish(); return }; p = x; letreros = emptyList(); pintor = null; actual = -1; guardado = null
-        val c = raiz(); c.addView(encabezado(x.titulo, Hud.boton(this, "Listo") { finish() }))
+        val c = raiz(); c.addView(encabezado(x.titulo, "Subtítulos para tus videos"))
         pantalla = TextureView(this).apply { surfaceTextureListener = this@SubtitulosActivity; setOnClickListener { sonar() }; contentDescription = "Video. Toca para reproducir o pausar" }; letras = Letras(this)
         marco = object : FrameLayout(this) { override fun onMeasure(a: Int, b: Int) { val w = MeasureSpec.getSize(a); val h = MeasureSpec.getSize(b); val k = min(w.toFloat() / tw, h.toFloat() / th); val e = MeasureSpec.makeMeasureSpec((tw * k).toInt(), MeasureSpec.EXACTLY); val f = MeasureSpec.makeMeasureSpec((th * k).toInt(), MeasureSpec.EXACTLY); for (i in 0 until childCount) getChildAt(i).measure(e, f); setMeasuredDimension(w, h) } }
         for (v in listOf(pantalla, letras)) marco.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); marco.setBackgroundColor(0xFF000000.toInt()); c.addView(marco, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -119,7 +119,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
         val b = letreros[i]; var a = b.desde; var z = b.hasta; val e = campo(b.texto).apply { minLines = 2; gravity = Gravity.TOP }; val cuando = Hud.texto(this, "", 15f, Hud.LINEA, true).apply { gravity = Gravity.CENTER }
         fun ver() { cuando.text = "%s,%d  a  %s,%d".format(Subtitulos.minuto(a), a % 1000 / 100, Subtitulos.minuto(z), z % 1000 / 100) }; ver()
         fun mover(t: String, f: () -> Unit) = Hud.boton(this, t) { f(); a = max(0, a); z = max(a + 200, z); ver() }.apply { minWidth = 0; setPadding(dp(4), dp(8), dp(4), dp(8)); textSize = 13f }
-        val d = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setView(android.widget.ScrollView(this).apply { addView(Hud.columna(context).apply { setPadding(dp(18), dp(16), dp(18), 0); addView(e); agregar(cuando, 10)
+        val d = Hud.dialogo(this).setView(android.widget.ScrollView(this).apply { addView(Hud.columna(context).apply { setPadding(dp(18), dp(16), dp(18), 0); addView(e); agregar(cuando, 10)
             agregar(rejilla(listOf(mover("Entra antes") { a -= 200 }, mover("Entra después") { a += 200 }, mover("Sale antes") { z -= 200 }, mover("Sale después") { z += 200 }), 2), 8)
             agregar(rejilla(listOf(Hud.boton(context, "Partir en dos") { dialogo?.dismiss(); val w = b.copy(texto = e.text.toString().trim()).palabras(); if (w.size > 1) { val m = w.size / 2; fijar(letreros.toMutableList().also { it[i] = Bloque.de(w.take(m)).copy(hasta = w[m].desde); it.add(i + 1, Bloque.de(w.drop(m)).copy(hasta = z)) }) } }, Hud.boton(context, "Borrar", Hud.ROSA) { dialogo?.dismiss(); fijar(letreros.filterIndexed { k, _ -> k != i }) }), 2), 8) }) })
             .setPositiveButton("Guardar") { _, _ -> val t = e.text.toString().trim()

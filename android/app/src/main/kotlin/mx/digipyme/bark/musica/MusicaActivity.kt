@@ -1,7 +1,6 @@
 package mx.digipyme.bark.musica
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -73,7 +72,13 @@ class MusicaActivity : Activity() {
     override fun onStart() { super.onStart(); Pantallas.entra(); Reproductor.oir(cambio); principal.post(reloj); if (lista != null) { leer(); pie() } }
     override fun onStop() { super.onStop(); Pantallas.sale(); Reproductor.dejarDeOir(cambio); principal.removeCallbacks(reloj) }
     override fun onDestroy() { caratulas.shutdownNow(); super.onDestroy() }
-    @Deprecated("Deprecated in Java") override fun onBackPressed() { when { eligiendo -> dejarDeElegir(); dentro != null -> { dentro = null; armar(); pintar() }; busca.isNotEmpty() -> { busca = ""; armar(); pintar() }; else -> @Suppress("DEPRECATION") super.onBackPressed() } }
+        @Deprecated("Deprecated in Java") override fun onBackPressed() = atras()
+    private fun atras() { when { eligiendo -> dejarDeElegir(); dentro != null -> { dentro = null; armar(); pintar() }; busca.isNotEmpty() -> { busca = ""; armar(); pintar() }; else -> finish() } }
+    /** Lo que antes solo se conseguía hablando. */
+    private fun mas() { Hud.dialogo(this).setItems(arrayOf("Elegir varias", "Sacar el audio de un video", "Descargar un enlace de audio", "Cómo se usa")) { _, i -> when (i) {
+        0 -> { if (pestana != "canciones") { pestana = "canciones"; armar(); pintar() }; eligiendo = true; cambio() }
+        1 -> startActivity(Intent(this, AudioActivity::class.java)); 2 -> startActivity(Intent(this, mx.digipyme.bark.ui.GuiaActivity::class.java).putExtra("tema", "Descargar un enlace"))
+        else -> startActivity(Intent(this, mx.digipyme.bark.ui.GuiaActivity::class.java).putExtra("tema", "Música del teléfono")) } }.show() }
 
     private fun recibir(i: Intent) {
         elegidas.clear(); eligiendo = false; busca = ""; dentro = null; val id = i.getStringExtra("cancion")?.toLongOrNull()
@@ -94,20 +99,16 @@ class MusicaActivity : Activity() {
     // ------------------------------------------------------------ pantalla
     private fun armar() {
         val c = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
-        c.addView(Hud.fila(this).apply { setPadding(dp(16), dp(12), dp(16), dp(8))
-            addView(Hud.texto(context, tituloDe().uppercase(), 20f, Hud.LINEA, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            if (dentro != null) addView(Hud.boton(context, "Volver") { dentro = null; armar(); pintar() }) else addView(Hud.boton(context, "Reproductor") { elegirReproductor() })
-        })
+        c.addView(Hud.encabezado(this, tituloDe(), atras = { atras() }, acciones = if (dentro != null) emptyList() else listOf(Hud.accion(this, "Reproductor") { elegirReproductor() }, Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_mas, "Más opciones") { mas() })))
         if (!biblioteca.conPermiso) {
-            c.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0); addView(Hud.panel(context, "Permiso").apply {
+            c.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), 0); addView(Hud.panel(context, "Permiso").apply {
                 agregar(Hud.texto(context, "Para enseñarte tu música necesito ver los audios del teléfono. Se quedan aquí: no los subo a ningún lado.", 15f, Hud.SUAVE))
                 agregar(Hud.boton(context, "Dar permiso", Hud.VERDE) { requestPermissions(if (Build.VERSION.SDK_INT < 30) arrayOf(biblioteca.permiso, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) else arrayOf(biblioteca.permiso), 1) }, 10, WRAP_CONTENT) }) })
             lista = null; setContentView(c); return
         }
-        if (dentro == null) c.addView(Hud.fila(this).apply { setPadding(dp(16), 0, dp(16), dp(8))
-            for ((id, t) in listOf("canciones" to "Canciones", "artistas" to "Artistas", "listas" to "Listas")) addView(Hud.boton(context, t, if (id == pestana) Hud.VERDE else Hud.LINEA) { pestana = id; dejarDeElegir(false); armar(); pintar() }.apply { isSelected = id == pestana }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }) })
-        if (pestana == "canciones" || dentro != null) c.addView(Hud.fila(this).apply { setPadding(dp(16), 0, dp(16), dp(6))
-            addView(EditText(context).apply { hint = "Buscar canción o artista"; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT; textSize = 15f; setText(busca); background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), false); setPadding(dp(14), dp(12), dp(14), dp(12))
+        if (dentro == null) c.addView(Hud.pestanas(this, listOf("canciones" to "Canciones", "artistas" to "Artistas", "listas" to "Listas"), pestana) { pestana = it; dejarDeElegir(false); armar(); pintar() })
+        if (pestana == "canciones" || dentro != null) c.addView(Hud.fila(this).apply { setPadding(dp(16), dp(12), dp(16), dp(6))
+            addView(Hud.campo(context, "Buscar canción o artista", busca).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT
                 addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable) { busca = s.toString(); pintar() }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit }) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
             if (dentro?.first != "lista") addView(Hud.boton(context, mapOf("nombre" to "A-Z", "recientes" to "Nuevas", "artista" to "Artista")[orden]!!) { orden = when (orden) { "nombre" -> "recientes"; "recientes" -> "artista"; else -> "nombre" }; armar(); pintar() }.apply { contentDescription = "Orden: $text. Toca para cambiarlo" })
         })
@@ -165,7 +166,7 @@ class MusicaActivity : Activity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar, v: Int, mio: Boolean) = Unit; override fun onStartTrackingTouch(s: SeekBar) { s.tag = true }; override fun onStopTrackingTouch(s: SeekBar) { s.tag = null; Reproductor.actual?.irA(s.progress.toLong()) } }) }
         p.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
         p.addView(Hud.fila(this).apply { gravity = Gravity.CENTER
-            fun b(icono: Int, dice: String, color: Int = Hud.TEXTO, f: () -> Unit) = addView(ImageButton(context).apply { setImageResource(icono); imageTintList = ColorStateList.valueOf(color); background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f), false); contentDescription = dice; setOnClickListener { f() } }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
+            fun b(icono: Int, dice: String, color: Int = Hud.TEXTO, f: () -> Unit) = addView(ImageButton(context).apply { setImageResource(icono); imageTintList = ColorStateList.valueOf(color); background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f)); contentDescription = dice; setOnClickListener { f() } }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
             b(android.R.drawable.ic_media_previous, "Anterior") { r.anterior() }; b(if (r.sonando) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, if (r.sonando) "Pausa" else "Reproducir", Hud.VERDE) { if (r.sonando) r.pausar() else r.seguir() }; b(android.R.drawable.ic_media_next, "Siguiente") { r.siguiente() }
             addView(Hud.boton(context, listOf("No repetir", "Repite una", "Repite todo")[Reproductor.repetir], if (Reproductor.repetir > 0) Hud.VERDE else Hud.LINEA) { Reproductor.repetir = (Reproductor.repetir + 1) % 3; pie() }.apply { textSize = 13f; setPadding(dp(8), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, dp(48), 1.5f))
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
@@ -180,7 +181,7 @@ class MusicaActivity : Activity() {
     private fun dejarDeElegir(pinta: Boolean = true) { eligiendo = false; elegidas.clear(); if (pinta) cambio() }
     private fun marcar(c: Cancion) { eligiendo = true; if (!elegidas.remove(c.id)) elegidas += c.id; cambio() }
     private fun aviso(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
-    private fun dialogo(t: String) = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(t)
+    private fun dialogo(t: String) = Hud.dialogo(this, t)
 
     private fun opciones(c: Cancion) {
         val o = arrayListOf<Pair<String, () -> Unit>>("Tocar" to { tocar(c) }, "Agregar a una lista" to { aLista(listOf(c)) }, "Cambiar el nombre" to { renombrar(c, "") }, "Compartir" to { compartir(listOf(c)) }, "Elegir varias" to { marcar(c) }, "Borrar" to { borrar(listOf(c)) })

@@ -41,6 +41,12 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
     private fun borrar(tabla: String, id: Long) { writableDatabase.delete(tabla, "id=?", arrayOf(id.toString())) }
     private fun vaciar(tabla: String) { writableDatabase.delete(tabla, null, null) }
 
+    /** Corregir lo escrito sin que cambie de lugar ni de fecha. */
+    private fun corregir(tabla: String, id: Long, t: String) { writableDatabase.update(tabla, ContentValues().apply { put("texto", t) }, "id=?", arrayOf(id.toString())) }
+    fun corregirNota(id: Long, t: String) = corregir("notas", id, t)
+    fun corregirPendiente(id: Long, t: String) = corregir("pendientes", id, t)
+    fun corregirRecuerdo(id: Long, t: String) = corregir("recuerdos", id, t)
+
     fun anotar(t: String) = insertar("notas", "texto" to t, "fecha" to System.currentTimeMillis())
     fun notas() = filas("notas")
     fun borrarNota(id: Long) = borrar("notas", id)
@@ -61,6 +67,7 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
     fun guardarContacto(nombre: String, numero: String) {
         writableDatabase.insertWithOnConflict("contactos", null, ContentValues().apply { put("nombre", nombre); put("numero", numero) }, SQLiteDatabase.CONFLICT_REPLACE)
     }
+    fun borrarContacto(nombre: String) { writableDatabase.delete("contactos", "nombre=?", arrayOf(nombre)) }
     fun contactos(): Map<String, String> = readableDatabase.rawQuery("SELECT nombre, numero FROM contactos", null).use { c ->
         buildMap { while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
     }

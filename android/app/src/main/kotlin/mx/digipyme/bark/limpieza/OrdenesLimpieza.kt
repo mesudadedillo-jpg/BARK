@@ -12,6 +12,7 @@ import mx.digipyme.bark.limpieza.Criba.Lista
 /** «Limpia mi teléfono», «busca archivos repetidos», «¿tengo virus?». Abre la lista; borrar siempre se confirma viéndola. */
 object OrdenesLimpieza : Modulo {
     override val nombre = "limpieza"
+    override val tema = "Limpiar y acelerar"
 
     private const val VER = "(?:abre|abreme|busca|buscame|buscar|encuentra|encuentrame|muestra|muestrame|enseñame|ver|quiero ver|dime|revisa|revisame|checa|checame|cheques?|chequea|hay|tengo|que hay|cuales son|cual es|analiza|escanea|detecta|dame)"
     private const val BORRA = "(?:borra|borrame|borrar|elimina|eliminame|eliminar|quita|quitame|quitar|limpia|limpiame|limpiar|deshazte de|tira|quiero borrar|quiero eliminar|ayudame a borrar|selecciona)"

@@ -35,8 +35,8 @@ class TranscripcionActivity : PantallaMedios() {
 
     private fun abrir() {
         val x = Proyecto.abrir(this, intent.getStringExtra("id").orEmpty()); if (x == null) { aviso("Esa transcripción ya no está."); finish(); return }; p = x; cuantas = -1; bloques = emptyList()
-        val c = raiz(); val e = encabezado(x.titulo, Hud.boton(this, "Listo") { finish() }); titulo = e.getChildAt(0) as TextView; titulo.setOnClickListener { renombrar() }; titulo.contentDescription = "${x.titulo}. Toca para cambiar el nombre"; c.addView(e)
-        estado = Hud.texto(this, "", 14f, Hud.SUAVE).apply { setPadding(dp(16), 0, dp(16), dp(6)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; c.addView(estado)
+        val c = raiz(); val e = encabezado(x.titulo, "Pasar audio a texto", Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_editar, "Cambiar el nombre", Hud.SUAVE) { renombrar() }); titulo = e.findViewWithTag("titulo"); titulo.setOnClickListener { renombrar() }; c.addView(e)
+        estado = Hud.texto(this, "", 14f, Hud.SUAVE).apply { setPadding(dp(16), dp(10), dp(16), dp(6)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; c.addView(estado)
         barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         parar = Hud.boton(this, "Cancelar", Hud.ROSA) { val t = Tareas.de(x); if (t != null) Tareas.cancelar(t) else intentar { Tareas.transcribir(this, x) }; cuantas = -1; cambio() }; c.addView(parar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         lista = ListView(this).apply { divider = null; adapter = adaptador; clipToPadding = false; setPadding(0, 0, 0, dp(12)); setOnItemClickListener { _, _, i, _ -> corregir(i) } }; c.addView(lista, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
@@ -75,15 +75,15 @@ class TranscripcionActivity : PantallaMedios() {
         val x = p ?: return; if (!x.listo) { aviso("Cuando termine lo puedes corregir."); return }
         val e = campo(bloques[i].texto).apply { minLines = 4; gravity = Gravity.TOP; setSelection(text.length) }; val a = bloques[i]
         fun fijar(l: List<Bloque>) { x.parrafos = l; bloques = l; if (x.letreros != null) aviso("Los subtítulos de este video ya estaban hechos: corrígelos aparte."); x.guardar(); adaptador.notifyDataSetChanged() }
-        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(Subtitulos.minuto(a.desde)).setView(android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) })
+        Hud.dialogo(this).setTitle(Subtitulos.minuto(a.desde)).setView(android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) })
             .setPositiveButton("Guardar") { _, _ -> val t = e.text.toString().trim(); if (t.isEmpty()) fijar(bloques.filterIndexed { k, _ -> k != i }) else if (t != a.texto) fijar(bloques.toMutableList().also { it[i] = a.copy(texto = t) }) }.setNegativeButton("Cancelar", null)
             .apply { if (i > 0) setNeutralButton("Unir al anterior") { _, _ -> val z = bloques[i - 1]; val t = e.text.toString().trim(); fijar(bloques.toMutableList().also { it.removeAt(i); it[i - 1] = Bloque(z.desde, a.hasta, "${z.texto} $t", if (t == a.texto && z.inicios.isNotEmpty() && a.inicios.isNotEmpty()) z.inicios + a.inicios else LongArray(0)) }) } }.show()
     }
-    private fun renombrar() { val x = p ?: return; val e = campo(x.titulo); android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Nombre").setView(android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) }).setPositiveButton("Guardar") { _, _ -> val t = e.text.toString().trim().replace('/', '-').take(80); if (t.isNotEmpty()) { x.titulo = t; x.guardar(); titulo.text = t.uppercase() } }.setNegativeButton("Cancelar", null).show() }
+    private fun renombrar() { val x = p ?: return; val e = campo(x.titulo); Hud.dialogo(this).setTitle("Nombre").setView(android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) }).setPositiveButton("Guardar") { _, _ -> val t = e.text.toString().trim().replace('/', '-').take(80); if (t.isNotEmpty()) { x.titulo = t; x.guardar(); titulo.text = t } }.setNegativeButton("Cancelar", null).show() }
 
     private fun guardar() {
         val x = p ?: return; val propia = x.origen.scheme == "file" && x.origen.path!!.endsWith("grabacion.aac"); val o = listOf("Texto", "Texto con los minutos", "Subtítulos (SRT)") + if (propia) listOf("La grabación") else emptyList()
-        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("¿Qué guardo?").setItems(o.toTypedArray()) { _, k -> try {
+        Hud.dialogo(this).setTitle("¿Qué guardo?").setItems(o.toTypedArray()) { _, k -> try {
             val g = when (k) {
                 0 -> Archivos.guardar(this, "${x.titulo}.txt", "text/plain") { it.write(x.texto.toByteArray()) }
                 1 -> Archivos.guardar(this, "${x.titulo} (con minutos).txt", "text/plain") { s -> s.write(x.leer().joinToString("\n\n") { "[${Subtitulos.minuto(it.desde)}] ${it.texto}" }.toByteArray()) }

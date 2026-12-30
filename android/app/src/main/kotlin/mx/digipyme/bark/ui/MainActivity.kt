@@ -8,13 +8,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -22,6 +23,7 @@ import mx.digipyme.bark.sistema
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.Centro
 import mx.digipyme.bark.Estado
+import mx.digipyme.bark.R
 import mx.digipyme.bark.servicio.ServicioBark
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
@@ -34,6 +36,8 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var dijiste: TextView
     private lateinit var respuesta: TextView
     private lateinit var fuente: TextView
+    private lateinit var platica: LinearLayout
+    private lateinit var rollo: ScrollView
     private lateinit var permiso: LinearLayout
     private lateinit var interruptor: TextView
     private lateinit var sonido: TextView
@@ -71,61 +75,92 @@ class MainActivity : Activity(), Centro.Oyente {
     }
 
     // ------------------------------------------------------------ pantalla principal
+    /**
+     * Arriba, Bark: el orbe, lo que dijiste y lo que contestó. Debajo, todo lo que sabe hacer, con icono y nombre.
+     * Lo de escribir y el Sí o No se quedan fijos abajo: siempre se ven, aunque la letra sea grande o la respuesta larga.
+     */
     private fun armar() {
         val raiz = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
         raiz.addView(Hud.fila(this).apply {
-            setPadding(dp(20), dp(8), dp(12), dp(4))
+            setPadding(dp(16), dp(4), dp(4), 0); minimumHeight = dp(52)
             addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            sonido = Hud.boton(context, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(context, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
-            addView(sonido, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-            addView(Hud.boton(context, "Guía") { startActivity(Intent(context, GuiaActivity::class.java)) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })
-            addView(Hud.boton(context, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
+            addView(Hud.botonIcono(context, R.drawable.i_buscar, "Buscar una opción") { startActivity(Intent(context, BuscarActivity::class.java).putExtra("teclado", true)) })
+            addView(Hud.botonIcono(context, R.drawable.i_ajustes, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
+        val c = Hud.columna(this).apply { setPadding(0, 0, 0, dp(12)) }
         val o = OrbeView(this).apply { contentDescription = "Orbe de Bark. Toca para hablar o para interrumpir."; setOnClickListener { tocar() } }
-        orbe = o
-        raiz.addView(o, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1.25f))
-        etiqueta = Hud.texto(this, "", 17f, Hud.LINEA, true).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        orbe = o; c.addView(o, LinearLayout.LayoutParams(MATCH_PARENT, dp((resources.configuration.screenHeightDp * 0.21f).toInt().coerceIn(130, 210))))
+        etiqueta = Hud.texto(this, "", 16f, Hud.LINEA, true).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         pista = Hud.texto(this, "", 13f, Hud.TENUE).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), 0) }
-        raiz.agregar(etiqueta, 0); raiz.agregar(pista, 2)
-        dijiste = Hud.texto(this, "", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }
-        fuente = Hud.texto(this, "", 12f, Hud.TENUE).apply { gravity = Gravity.CENTER }
-        respuesta = Hud.texto(this, "", 18f).apply { gravity = Gravity.CENTER; setTextIsSelectable(true) }
-        raiz.addView(ScrollView(this).apply { isFillViewport = true; addView(Hud.columna(context).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)); agregar(dijiste, 0); agregar(respuesta, 8); agregar(fuente, 6) }) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        c.agregar(etiqueta, 0); c.agregar(pista, 0)
+        dijiste = Hud.texto(this, "", 14f, Hud.SUAVE); fuente = Hud.texto(this, "", 12f, Hud.TENUE); respuesta = Hud.texto(this, "", 17f).apply { setTextIsSelectable(true) }
+        platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.LINEA_SUAVE, dp(1f)); setPadding(dp(14), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }
+        c.addView(platica, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(10), dp(16), 0) })
+
+        interruptor = Hud.boton(this, "") { if (ajustes.atento) ServicioBark.apagar(this).also { ajustes.atento = false; cambio() } else encender() }
+        sonido = Hud.boton(this, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(this, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
+        for (b in listOf(interruptor, sonido)) { b.setPadding(dp(8), dp(6), dp(8), dp(6)); b.textSize = 14f }
+        c.addView(Hud.rejilla(this, listOf(interruptor, sonido)).apply { setPadding(dp(16), 0, dp(16), 0) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+
+        // Tres por renglón; con letra muy grande, dos, para que los nombres quepan.
+        val k = resources.configuration; val porFila = (k.screenWidthDp / (112 * k.fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 5)
+        c.addView(Hud.rejilla(this, Indice.PRINCIPAL.map { x -> Hud.cuadro(this, x.titulo, x.icono) { startActivity(x.a.intent(this)) } }, porFila).apply { setPadding(dp(16), 0, dp(16), 0) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        rollo = ScrollView(this).apply { addView(c); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(20)) }
+        raiz.addView(rollo, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+
         permiso = Hud.fila(this).apply {
-            gravity = Gravity.CENTER; setPadding(dp(20), dp(4), dp(20), dp(8)); visibility = View.GONE
+            gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0); visibility = View.GONE
             addView(Hud.boton(context, "Sí", Hud.VERDE) { contestar("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
             addView(Hud.boton(context, "No", Hud.ROSA) { contestar("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
         raiz.addView(permiso)
-        interruptor = Hud.boton(this, "") { if (ajustes.atento) ServicioBark.apagar(this).also { ajustes.atento = false; cambio() } else encender() }
-        raiz.addView(Hud.fila(this).apply {
-            setPadding(dp(20), dp(4), dp(20), dp(8)); addView(interruptor, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.6f).apply { marginEnd = dp(8) })
-            addView(Hud.boton(context, "Documentos") { startActivity(Intent(context, mx.digipyme.bark.documentos.DocumentosActivity::class.java)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        val sugeridas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }; raiz.addView(sugeridas)
+        val campo = Hud.campo(this, "Pídeme algo o busca una opción").apply { isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEND }
+        // Mientras escribe, lo que se parezca de la app sale arriba del campo. «Enviar» se lo pide a Bark, como siempre.
+        campo.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable) {
+                sugeridas.removeAllViews(); val l = if (s.trim().length < 3) emptyList() else Indice.buscar(s.toString(), exacto = true, tope = 3)
+                for (x in l) sugeridas.agregar(Hud.renglon(context, x.titulo, x.donde, x.icono) { campo.text.clear(); sinTeclado(campo); startActivity(x.a.intent(context)) }, 6)
+                sugeridas.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
+            }
+            private val context get() = this@MainActivity
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
         })
-        val campo = EditText(this).apply {
-            hint = "O escríbele a Bark"; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); textSize = 16f; isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_SEND
-            background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), false); setPadding(dp(14), dp(12), dp(14), dp(12))
-        }
-        val enviar = { val t = campo.text.toString().trim(); if (t.isNotEmpty()) { campo.text.clear(); sistema<InputMethodManager>().hideSoftInputFromWindow(campo.windowToken, 0); contestar(t) } }
+        val enviar = { val t = campo.text.toString().trim(); if (t.isNotEmpty()) { campo.text.clear(); sinTeclado(campo); contestar(t) } }
         campo.setOnEditorActionListener { _, a, _ -> if (a == EditorInfo.IME_ACTION_SEND) { enviar(); true } else false }
-        raiz.addView(Hud.fila(this).apply { setPadding(dp(20), 0, dp(20), dp(16)); addView(campo, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }); addView(Hud.boton(context, "Enviar") { enviar() }) })
-        setContentView(raiz)
+        raiz.addView(Hud.fila(this).apply {
+            setPadding(dp(16), dp(8), dp(8), dp(10)); addView(campo, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.botonIcono(context, R.drawable.i_enviar, "Enviar", Hud.LINEA) { enviar() }, LinearLayout.LayoutParams(dp(52), dp(52)))
+        })
+        setContentView(raiz); raiz.isFocusableInTouchMode = true; raiz.requestFocus() // que el teclado no salga solo
         cambio()
     }
+    private fun sinTeclado(v: View) { sistema<InputMethodManager>().hideSoftInputFromWindow(v.windowToken, 0); v.clearFocus() }
 
+    private var dicho = ""
     override fun cambio() {
         if (orbe == null) return
         val e = Centro.estado
         etiqueta.text = e.etiqueta
         etiqueta.setTextColor(when (e) { Estado.PAUSADO, Estado.OCUPADO -> Hud.AMBAR; Estado.PENSANDO, Estado.CARGANDO -> Hud.ACENTO2; Estado.APAGADO -> Hud.SUAVE; else -> Hud.LINEA })
         pista.text = Centro.detalle.ifBlank { e.pista }
-        dijiste.text = if (Centro.dijiste.isBlank()) "" else "«${Centro.dijiste}»"
-        fuente.text = Centro.fuente.let { if (it.isBlank()) "" else "Fuente: $it" }
-        respuesta.text = Centro.respuesta.ifBlank { if (Centro.dijiste.isBlank() && e == Estado.ESPERA) "«Bark, pon un temporizador de diez minutos»" else "" }
+        fun TextView.poner(t: String) { if (text.toString() != t) text = t; visibility = if (t.isEmpty()) View.GONE else View.VISIBLE }
+        dijiste.poner(if (Centro.dijiste.isBlank()) "" else "«${Centro.dijiste}»")
+        fuente.poner(Centro.fuente.let { if (it.isBlank()) "" else "Fuente: $it" })
+        respuesta.poner(Centro.respuesta)
+        platica.visibility = if (Centro.dijiste.isBlank() && Centro.respuesta.isBlank()) View.GONE else View.VISIBLE
         permiso.visibility = if (Centro.pregunta != null) View.VISIBLE else View.GONE
-        sonido.text = if (ajustes.hablar) "Voz: sí" else "Voz: no"; sonido.contentDescription = if (ajustes.hablar) "Contesto en voz alta. Toca para que solo escriba." else "Contesto por escrito. Toca para que hable."
-        interruptor.text = if (ajustes.atento) "Siempre atento: encendido · toca para apagar" else "Siempre atento: apagado · toca para encender"
+        // Si pidió o contestó algo nuevo, se regresa arriba para que se vea.
+        val nuevo = Centro.dijiste + "\n" + Centro.respuesta; if (nuevo != dicho) { dicho = nuevo; rollo.smoothScrollTo(0, 0) }
+        prendido(sonido, ajustes.hablar, "Voz: sí", "Voz: no", R.drawable.i_voz, R.drawable.i_vozno, if (ajustes.hablar) "Contesto en voz alta. Toca para que solo escriba." else "Contesto por escrito. Toca para que hable.")
+        prendido(interruptor, ajustes.atento, "Siempre atento", "No te escucho", R.drawable.i_mic, R.drawable.i_micno, if (ajustes.atento) "Siempre atento, encendido. Toca para apagar." else "Siempre atento, apagado. Toca para encender.")
         orbe?.invalidate()
+    }
+    /** Encendido se ve verde y apagado, gris: se entiende sin leer. */
+    private fun prendido(b: TextView, si: Boolean, t: String, tNo: String, icono: Int, iconoNo: Int, dice: String) {
+        if (b.tag == si) return; b.tag = si; b.text = if (si) t else tNo; b.contentDescription = dice
+        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Hud.LINEA_SUAVE), Hud.Bisel(Hud.mezclar(if (si) Hud.VERDE else Hud.SUAVE, Hud.FONDO, 0.86f), Hud.mezclar(if (si) Hud.VERDE else Hud.SUAVE, Hud.FONDO, 0.5f), dp(1f), if (si) Hud.VERDE else Hud.TENUE), null)
+        val d = getDrawable(if (si) icono else iconoNo)!!.mutate().apply { setTint(if (si) Hud.VERDE else Hud.SUAVE); setBounds(0, 0, dp(20), dp(20)) }; b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(6); b.setTextColor(if (si) Hud.TEXTO else Hud.SUAVE)
     }
 
     private fun contestar(t: String) { ServicioBark.actual?.atender(t, null) ?: ServicioBark.texto(this, t) }
