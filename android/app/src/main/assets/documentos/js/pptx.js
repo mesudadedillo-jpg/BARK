@@ -64,7 +64,9 @@ export class Pptx {
 
   // ------------------------------------------------------------ cambios
   /** Pasa a la diapositiva los textos escritos en pantalla. */
-  sincronizar(d) { if (!d) return false; let si = false; for (const z of d._zonas || []) if (firma(z) !== z._inicial) { const o = this.texto.nodos.get(z.dataset.ctx), n = this.texto.emitir(z); if (o.parentNode) { o.parentNode.replaceChild(n, o); si = true; } } if (si) this.marcar(d._capas.p); return si; }
+  sincronizar(d) { if (!d) return false; let si = false; for (const z of d._zonas || []) { const f = firma(z); if (f === z._inicial) continue; const id = z.dataset.ctx, o = this.texto.nodos.get(id), n = this.texto.emitir(z); if (!o.parentNode) continue; o.parentNode.replaceChild(n, o); this.texto.nodos.set(id, n); z._inicial = f; si = true; } if (si) this.marcar(d._capas.p); return si; }
+  /** ¿Hay algo escrito en pantalla que todavía no pasa a la diapositiva? */
+  pendiente(d) { return !!d && (d._zonas || []).some(z => firma(z) !== z._inicial); }
   marcar(p) { this.sucias.add(p); this.cambios++; }
   foto() { return { orden: escribir(this.pres), zip: this.zip.clonar(), sucias: new Set(this.sucias), xmls: new Map([...this.sucias, ...this.dias].map(p => [p, this.pq.xmls.get(p) && escribir(this.pq.xmls.get(p))])), cambios: this.cambios }; }
   recordar() { this.hist.push(this.foto()); if (this.hist.length > 30) this.hist.shift(); }
