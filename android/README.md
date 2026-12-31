@@ -314,3 +314,9 @@ android/app/src/main/kotlin/mx/digipyme/bark/
 ├── servicio/   servicio en primer plano, avisos, asistente, permisos opcionales
 └── ui/         orbe, pantalla principal, ajustes
 ```
+
+## Actualizaciones
+
+Ajustes › Actualizaciones, o «actualízate». Bark pide `bark.json` del último Release, compara los trozos con su propio APK, baja solo los que no tiene (de la 0.9.0 a la 0.10.0 habrían sido 11 MB de 292) y arma el APK idéntico dentro del instalador de Android, después de revisar su SHA-256. Android rechaza cualquier APK con otra firma. Una vez al día revisa si hay versión nueva y solo avisa; se puede apagar. No manda nada de la persona.
+
+Para sacar una versión: subir `versionCode` y `versionName`, escribir `assets/novedades.txt`, compilar y firmar con la llave de siempre, correr `python3 herramientas/publicar.py Bark-X.Y.Z.apk salida/` y subir los dos archivos de `salida/` a un Release llamado `vX.Y.Z`. La llave nunca va en el repo. Si se pierde, los teléfonos no aceptan más actualizaciones.

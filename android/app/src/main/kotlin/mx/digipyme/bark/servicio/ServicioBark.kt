@@ -82,7 +82,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         registerReceiver(condiciones, f)
         oidoAndroid = OidoAndroid(this)
         Centro.fijar(Estado.CARGANDO)
-        cola.execute { runCatching { voz.calentar(); cerebro.calentar(); AvisoLimpieza.programar(this); AvisoLimpieza.revisar(this) } } // escribir ya funciona, aunque el dictado siga cargando
+        cola.execute { runCatching { voz.calentar(); cerebro.calentar(); AvisoLimpieza.programar(this); mx.digipyme.bark.version.AvisoVersion.programar(this); AvisoLimpieza.revisar(this) } } // escribir ya funciona, aunque el dictado siga cargando
         oidos.execute { cargarOido() }
     }
 

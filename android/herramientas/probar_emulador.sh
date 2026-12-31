@@ -1,11 +1,12 @@
 #!/bin/bash
 # Instala Bark en el emulador (o teléfono) conectado y corre la prueba de punta a punta.
-# Va por grupos para correrlos a la vez: «documentos» (el editor), «pantallas» (recorrido), «encima» (Bark encima de otras apps), «medios» (audio, video, fotos, música y tiempos) y «general» (lo demás). Sin nada, todo.
+# Va por grupos para correrlos a la vez: «documentos» (el editor), «pantallas» (recorrido), «encima» (Bark encima de otras apps), «medios» (audio, video, fotos, música y tiempos) «version» (actualizarse sola) y «general» (lo demás). Sin nada, todo.
 set -e
 cd "$(dirname "$0")/.."
 # Si algo sale mal y el teléfono sigue contestando, falló una prueba; si no contesta, se apagó el emulador.
 alSalir() { local r=$?; if [ $r != 0 ] && [ "$(timeout 20 adb shell echo vivo 2>/dev/null | tr -d '\r')" = vivo ]; then touch fallo_de_prueba; fi; exit $r; }
 trap alSalir EXIT
+if [ "$1" = version ]; then timeout 1100 bash herramientas/probar_version.sh app/build/version/vieja.apk app/build/version/nueva.apk; exit; fi
 if [ "$1" = documentos ]; then bash herramientas/probar_documentos.sh; exit; fi
 MENOS=(); [ "$1" = general ] && MENOS=(-e notClass mx.digipyme.bark.PruebaDocumentos,mx.digipyme.bark.PruebaPantallas,mx.digipyme.bark.PruebaEncima,mx.digipyme.bark.PruebaMedios,mx.digipyme.bark.PruebaMusica,mx.digipyme.bark.PruebaOptimizar,mx.digipyme.bark.PruebaTiempos)
 if [ "$1" = pantallas ] || [ "$1" = encima ] || [ "$1" = medios ]; then

@@ -45,6 +45,9 @@ import mx.digipyme.bark.servicio.ServicioBark
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
 import mx.digipyme.bark.voz.Voz
+import mx.digipyme.bark.version.Actualizador
+import mx.digipyme.bark.version.AvisoVersion
+import mx.digipyme.bark.version.ServicioVersion
 import kotlin.concurrent.thread
 
 class AjustesActivity : Activity() {
@@ -57,8 +60,8 @@ class AjustesActivity : Activity() {
     private var dondeIba = 0
     override fun onCreate(b: Bundle?) { super.onCreate(b); a = Ajustes(this); seccion = Seccion.de(if (b != null) b.getString("seccion") else intent.getStringExtra("ir")); }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("seccion", seccion?.id) }
-    override fun onStart() { super.onStart(); visible = true }
-    override fun onStop() { super.onStop(); visible = false }
+    override fun onStart() { super.onStart(); visible = true; Actualizador.oir(cambioVersion) }
+    override fun onStop() { super.onStop(); visible = false; Actualizador.dejar(cambioVersion) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); seccion = Seccion.de(i.getStringExtra("ir")); desplazamiento = null; armar() }
     override fun onResume() { super.onResume(); armar() }
     override fun onPause() { super.onPause(); reloj.removeCallbacksAndMessages(null); ServicioBark.actual?.escucha?.calibrando = null }
@@ -73,10 +76,10 @@ class AjustesActivity : Activity() {
         val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
         when (x) {
             null -> menu(c); Seccion.ESCUCHA -> escucha(c); Seccion.VOZ -> voz(c); Seccion.ENCIMA -> encima(c); Seccion.VIVO -> c.addView(vivo()); Seccion.PERMISOS -> c.addView(permisos()); Seccion.DATOS -> datos(c); Seccion.IA -> c.addView(ia())
-            Seccion.CEREBRO -> c.addView(cerebro()); Seccion.ENSENADO -> ensenado(c); Seccion.MEMORIA -> memoria(c); Seccion.RAPIDEZ -> c.addView(rapidez()); Seccion.LIMITES -> c.addView(limites())
+            Seccion.CEREBRO -> c.addView(cerebro()); Seccion.ENSENADO -> ensenado(c); Seccion.MEMORIA -> memoria(c); Seccion.VERSION -> version(c); Seccion.RAPIDEZ -> c.addView(rapidez()); Seccion.LIMITES -> c.addView(limites())
         }
         val s = ScrollView(this).apply { addView(c) }; desplazamiento = s
-        val guia = when (x) { Seccion.IA -> "IA externa"; Seccion.ENCIMA -> "Bark encima de otras apps"; Seccion.ENSENADO -> "Enseñarme cosas"; Seccion.VIVO, Seccion.ESCUCHA -> "Que siempre esté atento"; Seccion.DATOS -> "Clima, dólar y noticias"; else -> null }
+        val guia = when (x) { Seccion.IA -> "IA externa"; Seccion.ENCIMA -> "Bark encima de otras apps"; Seccion.ENSENADO -> "Enseñarme cosas"; Seccion.VIVO, Seccion.ESCUCHA -> "Que siempre esté atento"; Seccion.DATOS -> "Clima, dólar y noticias"; Seccion.VERSION -> "Actualizar Bark"; else -> null }
         setContentView(Hud.pantalla(this, Hud.encabezado(this, x?.titulo ?: "Ajustes", atras = { atras() }, acciones = listOfNotNull(guia?.let { Hud.ayuda(this, it) })), s))
         val cual = intent.getStringExtra("cual")?.takeIf { x != null }; intent.removeExtra("cual")
         s.post { if (desplazamiento === s) { if (cual == null) s.scrollTo(0, y) else Hud.senalar(s, cual) } }
@@ -109,6 +112,7 @@ class AjustesActivity : Activity() {
         Seccion.CEREBRO -> (if (!a.usarModelo) "Apagado: solo lo que ya sé" else (Catalogo.porClave(a.modelo)?.takeIf { Catalogo.descargado(this, it) } ?: Catalogo.TODOS.firstOrNull { Catalogo.descargado(this, it) })?.nombre?.substringBefore(" ·") ?: "Sin modelo descargado") to true
         Seccion.ENSENADO -> Memoria(this).use { it.ensenadas().size + it.sitios().size }.let { n -> (when (n) { 0 -> "Todavía nada"; 1 -> "1 cosa"; else -> "$n cosas" }) to true }
         Seccion.MEMORIA -> (if (a.nombre.isBlank()) "Cómo te digo, copia de seguridad e historial" else "Te digo ${a.nombre}") to true
+        Seccion.VERSION -> Actualizador.hay.let { n -> (if (n != null) "Hay una nueva: ${n.nombre}" else "Tienes la ${Actualizador.version(this)}") to (n == null) }
         Seccion.RAPIDEZ -> (Tiempos.ultimas().firstOrNull()?.let { "Última respuesta: %.1f s".format(it.total / 1000f) } ?: "Se mide cuando me pidas algo") to true
         Seccion.LIMITES -> "Y qué hacer en cada caso" to true
     }
@@ -129,6 +133,46 @@ class AjustesActivity : Activity() {
             override fun onStartTrackingTouch(s: SeekBar?) = Unit
             override fun onStopTrackingTouch(s: SeekBar?) = Unit
         })
+    }
+
+    // ------------------------------------------------------------ actualizaciones
+    private var faseVista: Pair<Actualizador.Fase, Long>? = null; private var progreso: android.widget.ProgressBar? = null; private var letrero: TextView? = null
+    /** El avance solo mueve la barra; lo demás vuelve a armar la pantalla. */
+    private val cambioVersion: () -> Unit = { if (seccion == Seccion.VERSION) { if (faseVista != Actualizador.fase to Actualizador.baja) armar() else pintarAvance() } }
+    private fun pintarAvance() { progreso?.let { it.isIndeterminate = Actualizador.avance == 0; it.progress = Actualizador.avance }; letrero?.text = when (Actualizador.fase) { Actualizador.Fase.BAJANDO -> if (Actualizador.avance == 0) "Viendo qué cambió…" else "Bajando lo nuevo: ${Actualizador.avance} %"; Actualizador.Fase.ARMANDO -> "Preparando la instalación: ${Actualizador.avance} %"; else -> "Buscando…" } }
+    private var buscada = false
+    private fun megas(b: Long) = if (b < 1_000_000) "menos de 1 MB" else "${(b + 500_000) / 1_000_000} MB"
+
+    private fun version(c: LinearLayout) {
+        val v = Actualizador; val n = v.hay; faseVista = v.fase to v.baja; progreso = null; letrero = null
+        c.addView(Hud.panel(this, "").apply {
+            agregar(Hud.texto(context, if (n != null) "Hay una versión nueva: ${n.nombre}" else "Bark ${v.version(context)}", 20f, if (n != null) Hud.VERDE else Hud.TEXTO))
+            val rev = a.datos.getLong("version_revisada", 0)
+            agregar(Hud.texto(context, if (n != null) "Tienes la ${v.version(context)}. " + (if (v.baja >= 0) "Bajo ${megas(v.baja)} de ${megas(n.peso)}: solo lo que cambió." else "Viendo cuánto cambió…") else if (rev == 0L) "Todavía no busco si hay otra." else "Es la más nueva. Revisé ${android.text.format.DateUtils.getRelativeTimeSpanString(rev, System.currentTimeMillis(), 60_000L).toString().replaceFirstChar { it.lowercase() }}.", 14f, Hud.SUAVE), 4)
+            if (n != null) for (x in n.novedades) agregar(Hud.texto(context, "•  $x", 14f), 6)
+            if (v.falla.isNotEmpty() && !v.ocupado) agregar(Hud.texto(context, v.falla, 14f, Hud.AMBAR), 10)
+            if (v.ocupado) {
+                letrero = Hud.texto(context, "", 14f, Hud.LINEA); agregar(letrero!!, 14)
+                progreso = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); indeterminateTintList = progressTintList }; agregar(progreso!!, 6); pintarAvance()
+                if (v.fase != Actualizador.Fase.BUSCANDO) agregar(Hud.boton(context, "Cancelar", Hud.LINEA_SUAVE) { v.cancelado = true }, 10)
+            } else if (n != null) {
+                if (v.fase == Actualizador.Fase.INSTALANDO) agregar(Hud.texto(context, "Android la está instalando. Bark se va a cerrar un momento.", 14f, Hud.LINEA), 12)
+                if (!v.permitido(context)) { agregar(Hud.texto(context, "Una sola vez, Android te pide permitir que Bark instale su propia versión nueva.", 14f, Hud.SUAVE), 12); agregar(Hud.boton(context, "Dar permiso", Hud.VERDE) { abrir(v.pedirPermiso(context), detalles()) }, 10) }
+                else agregar(Hud.boton(context, "Actualizar", Hud.VERDE) { actualizar(n) }, 14)
+            } else agregar(Hud.boton(context, "Buscar versión nueva") { buscarVersion(true) }, 14)
+        })
+        c.agregar(Hud.panel(this, "").apply { agregar(interruptor("Avisarme si hay versión nueva", "Una vez al día. Solo aviso: instalar lo decides tú.", a.buscarVersion) { a.buscarVersion = it; AvisoVersion.programar(applicationContext) })
+            agregar(Hud.texto(context, "Para buscar, pregunto en la página de Bark en GitHub qué versión hay. No mando nada tuyo. Tus notas y ajustes se quedan al actualizar, y Android solo acepta versiones firmadas por el mismo autor.", 13f, Hud.SUAVE), 10) }, 12)
+        val l = v.novedades(this); if (l.isNotEmpty() && n == null) c.agregar(Hud.panel(this, "Qué trae la ${v.version(this)}").apply { for (x in l) agregar(Hud.texto(context, "•  $x", 14f), 6) }, 12)
+        if (!buscada && !v.ocupado && System.currentTimeMillis() - a.datos.getLong("version_revisada", 0) > 3_600_000L) c.post { if (seccion == Seccion.VERSION) buscarVersion(false) }
+        else if (n != null && v.baja < 0 && !v.ocupado) thread { runCatching { v.calcular(applicationContext, n) } }
+    }
+    /** Al entrar busca solo, sin quejarse si no hay internet. */
+    private fun buscarVersion(pedido: Boolean) { buscada = true; val x = applicationContext
+        thread { val r = runCatching { Actualizador.buscar(x) }; runOnUiThread { if (!isDestroyed) { if (pedido) r.fold({ if (it == null) aviso("Ya tienes la versión más nueva.") }) { aviso(it.message ?: "No pude buscar.") }; if (seccion == Seccion.VERSION) armar() } } } }
+    private fun actualizar(n: mx.digipyme.bark.version.Nueva) {
+        fun ya() { if (!ServicioVersion.empezar(this)) aviso("Android no me dejó empezar. Intenta otra vez.") }
+        if (Actualizador.conDatos(this)) Hud.dialogo(this, "Estás usando datos móviles").setMessage(if (Actualizador.baja >= 0) "Voy a bajar ${megas(Actualizador.baja)}." else "Voy a bajar solo lo que cambió.").setPositiveButton("Bajar con datos") { _, _ -> ya() }.setNegativeButton("Esperar a Wi-Fi", null).show() else ya()
     }
 
     // ------------------------------------------------------------ rapidez

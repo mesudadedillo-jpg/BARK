@@ -124,7 +124,7 @@ class ServicioAlarma : Service() {
         fun boton(t: String, acc: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, t, PendingIntent.getService(this, acc.hashCode(), Intent(this, ServicioAlarma::class.java).setAction(acc), PendingIntent.FLAG_IMMUTABLE)).build()
         val n = Notification.Builder(this, if (asoma) Alarmas.CANAL else Alarmas.CANAL + "_vista").setSmallIcon(R.drawable.ic_bark).setContentTitle(a.nombre.ifBlank { "Alarma" }).setContentText("Son ${Plan.hora(LocalDateTime.now().let { it.hour * 60 + it.minute })}").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setColor(0xFF18C8DC.toInt())
             .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(ver).addAction(boton("5 minutos más", LUEGO)).addAction(boton("Apagar", APAGAR)).apply { if (asoma) setFullScreenIntent(ver, true); if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(4, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(4, n)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(14, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(14, n)
     }
 
     private val voz = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()

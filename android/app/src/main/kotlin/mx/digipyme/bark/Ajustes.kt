@@ -28,6 +28,8 @@ class Ajustes(ctx: Context) {
 
     /** Decir las respuestas en voz alta. Apagado, solo se escriben y no se carga ninguna voz. No tiene que ver con escuchar. */
     var hablar get() = b("hablar", true); set(v) = p("hablar", v)
+    /** Preguntar una vez al día si hay versión nueva. Solo avisa. */
+    var buscarVersion get() = b("buscar_version", true); set(v) = p("buscar_version", v)
     /** Cada cuántos días puede sugerir una limpieza. 0 = nunca. */
     var avisoLimpieza get() = datos.getInt("aviso_limpieza", 7); set(v) = datos.edit().putInt("aviso_limpieza", v).apply()
 

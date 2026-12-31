@@ -39,6 +39,9 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- Solo abre la ventana de Android que pregunta si desinstalar -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Instalar su propia versión nueva -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Opcional: saber qué apps no abres y cuánto pesan. Se activa a mano en los ajustes de Android -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
@@ -436,6 +439,16 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="mx.digipyme.bark.limpieza.AvisoLimpieza$Apagar" android:exported="false" />
+        <!-- Actualizarse sola: baja lo que cambió y Android lo instala encima -->
+        <service
+            android:name="mx.digipyme.bark.version.ServicioVersion"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
+            android:name="mx.digipyme.bark.version.AvisoVersion"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name="mx.digipyme.bark.version.ReceptorVersion" android:exported="false" />
         <receiver android:name="mx.digipyme.bark.servicio.ReceptorAviso" android:exported="false" />
         <receiver android:name="mx.digipyme.bark.servicio.ReceptorArranque" android:exported="false">
             <intent-filter>

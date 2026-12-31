@@ -35,6 +35,7 @@ enum class Seccion(val id: String, val titulo: String, val icono: Int, val grupo
     CEREBRO("cerebro", "Cerebro sin internet", R.drawable.i_chip, "De dónde saco respuestas", "modelo descargar bajar offline memoria platicar"),
     ENSENADO("ensenado", "Lo que me enseñaste", R.drawable.i_rayo, "Lo tuyo", "ordenes propias rutina atajo truco comando enseñar paginas nombres navegador melaleuca direccion"),
     MEMORIA("memoria", "Tu nombre y tu memoria", R.drawable.i_memoria, "Lo tuyo", "respaldo copia de seguridad historial nombre recuerdos"),
+    VERSION("version", "Actualizaciones", R.drawable.i_nube, "Sobre Bark", "version nueva actualizar actualizacion novedades apk instalar"),
     RAPIDEZ("rapidez", "Qué tan rápido soy", R.drawable.i_velocidad, "Sobre Bark", "tiempo tarda lento velocidad respuesta"),
     LIMITES("limites", "Lo que Android no me deja", R.drawable.i_info, "Sobre Bark", "limites no puedo wifi bluetooth problemas ayuda");
 
@@ -103,13 +104,13 @@ object Indice {
             l("Música, video y fotos", "Música", "Listas de música", "Reproductor preferido", "Audio a texto", "Subtítulos", "Audio de un video", "Fotos"),
             l("Tu día", "Tu día", "Alarmas", "Notas y pendientes", "Pendientes", "Recordatorios", "Recuerdos y números", "Conectores", "Mis órdenes"),
             l("Tu teléfono", "Limpiar", "Buscar basura", "Archivos repetidos", "Archivos pesados", "Papelera", "Revisar mis apps", "Apps que no uso", "Avisos de limpieza"),
-            l("Bark", "Asistente en pantalla", "Escucha", "Voz", "IA externa", "Permisos opcionales", "Qué puedo hacer", "Todo"))
+            l("Bark", "Asistente en pantalla", "Escucha", "Voz", "IA externa", "Permisos opcionales", "Actualizaciones", "Qué puedo hacer", "Todo"))
     }
 
     private fun a(s: Seccion, t: String, nota: String, palabras: String) = Opcion(t, nota, s.icono, palabras, "Ajustes · ${s.titulo}", Destino(AjustesActivity::class.java, "ir" to s.id, "cual" to t))
 
     /** Cada ajuste con el nombre exacto que tiene en su pantalla: ahí mismo se marca al llegar. */
-    val AJUSTES: List<Opcion> = Seccion.entries.map { Opcion(it.titulo, it.grupo, it.icono, it.palabras, "Ajustes", Destino(AjustesActivity::class.java, "ir" to it.id)) } + with(Seccion.ESCUCHA) { listOf(
+    val AJUSTES: List<Opcion> = Seccion.entries.map { Opcion(it.titulo, it.grupo, it.icono, it.palabras, "Ajustes", Destino(AjustesActivity::class.java, "ir" to it.id)) } + a(Seccion.VERSION, "Avisarme si hay versión nueva", "Una vez al día", "aviso version diario") + with(Seccion.ESCUCHA) { listOf(
         a(this, "Siempre atento", "Que escuche cuando digas «Bark»", "encender apagar escuchar todo el tiempo"),
         a(this, "Solo con la pantalla encendida", "Ahorra batería", "bateria gasta escuchar"),
         a(this, "Solo mientras se carga", "Como una bocina", "cargador bateria"),

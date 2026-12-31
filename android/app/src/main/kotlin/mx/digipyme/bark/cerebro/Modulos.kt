@@ -20,6 +20,7 @@ object Modulos {
         mx.digipyme.bark.conectores.OrdenesConectores,
         mx.digipyme.bark.documentos.OrdenesDocumentos,
         mx.digipyme.bark.medios.OrdenesMedios,
+        mx.digipyme.bark.version.OrdenesVersion,
         mx.digipyme.bark.ui.OrdenesPantallas,
         mx.digipyme.bark.encima.OrdenesEncima,
         mx.digipyme.bark.encima.Nombres,
