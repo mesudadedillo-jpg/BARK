@@ -1,0 +1,32 @@
+name: Bark PC
+
+on:
+  push:
+    branches: [bark-pc]
+    paths: ["escritorio/**", "nucleo/**", "interfaz/**", "acciones/**", "config/**", "tests/**", "*.py", "*.ps1", "*.json", ".github/workflows/pc.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pc-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: { PYTHONUTF8: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: .github/workflows/pc.yml }
+      - run: python -m pip install requests beautifulsoup4 PyPDF2 python-docx pyautogui Pillow numpy sounddevice onnxruntime playwright
+      - name: Pruebas del programa
+        run: python -m unittest discover tests
+        continue-on-error: true
+      - name: Las ventanas, con Edge
+        run: python tests/ventana/probar.py salida
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: capturas, path: salida, if-no-files-found: ignore }

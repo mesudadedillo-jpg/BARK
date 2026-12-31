@@ -1,0 +1,92 @@
+"""python -m escritorio [archivo | --pagina nombre] — abre el editor o una herramienta de Bark.
+
+Solo hay un servidor: si ya está abierto, se le pide que abra otra ventana.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+import requests
+
+from escritorio import rutas
+
+ESTADO = "escritorio.json"
+
+
+def _estado():
+    return rutas.datos() / ESTADO
+
+
+def pedir_a_otro(orden: dict) -> bool:
+    """Si ya hay un Bark de escritorio abierto le pasa el pedido. Regresa si lo atendió."""
+    try:
+        d = json.loads(_estado().read_text(encoding="utf-8"))
+        with requests.Session() as s:
+            s.trust_env = False
+            r = s.post(f"http://127.0.0.1:{int(d['puerto'])}/{d['clave']}/ctl", json={"que": "abrir", "datos": orden}, timeout=4)
+        return r.status_code == 200 and "error" not in r.json()
+    except (OSError, ValueError, KeyError, TypeError, requests.RequestException):
+        return False
+
+
+def crear():
+    from escritorio import centro, editor
+    from escritorio.servidor import Servidor
+    s = Servidor()
+    editor.poner(s)
+    centro.poner(s)
+    s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
+    return s
+
+
+def abrir(s, d: dict) -> None:
+    if d.get("pagina"):
+        from escritorio.centro import abrir_pagina
+        abrir_pagina(s, str(d["pagina"]))
+    elif d.get("archivo"):
+        s.abrir_archivo(str(d["archivo"]), str(d.get("orden") or ""))
+    else:
+        v = s.ventana()
+        v.avisar(str(d.get("que") or "inicio"), **(d.get("datos") or {}))
+
+
+def principal(args: list[str]) -> int:
+    orden: dict = {}
+    if args[:1] == ["--pagina"] and len(args) > 1:
+        orden = {"pagina": args[1]}
+    elif args[:1] == ["--que"] and len(args) > 1:
+        orden = {"que": args[1], "datos": json.loads(args[2]) if len(args) > 2 else {}}
+    elif args and args[0]:
+        orden = {"archivo": os.path.abspath(args[0]), "orden": " ".join(args[1:])}
+    if pedir_a_otro(orden):
+        return 0
+    s = crear()
+    s.arrancar()
+    estado = _estado()
+    temporal = estado.with_suffix(".nuevo")
+    temporal.write_text(json.dumps({"puerto": s.puerto, "clave": s.clave, "pid": os.getpid()}), encoding="utf-8")
+    os.replace(temporal, estado)
+    abrir(s, orden)
+    try:
+        while s.vivas():
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        try:
+            if json.loads(estado.read_text(encoding="utf-8")).get("pid") == os.getpid():
+                estado.unlink()
+        except (OSError, ValueError):
+            pass
+        s.cerrar()
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.platform == "win32" and sys.stdout is None:  # con pythonw no hay consola
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    raise SystemExit(principal(sys.argv[1:]))

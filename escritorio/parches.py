@@ -7,6 +7,15 @@ siga encontrando su texto, así que si Android cambia esa línea la prueba avisa
 from __future__ import annotations
 
 PARCHES: dict[str, list[tuple[str, str]]] = {
+    "index.html": [
+        ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="icon" href="bark.svg">'),
+        ("<title>Bark: documentos</title>", "<title>Bark</title>"),
+        ('<header id="cab">', '<div id="caido" hidden>Bark se cerró. Vuelve a abrir el editor; tu trabajo quedó respaldado.</div>\n<header id="cab">'),
+        ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),
+        ('<nav id="modos" hidden></nav>', '<nav id="modos" hidden></nav>\n<nav id="pestanas-c" role="tablist" hidden></nav>\n<div id="cinta" hidden></div>'),
+        ('<div id="velo" hidden></div>', '<aside id="lado" hidden aria-label="Bark"></aside>\n<footer id="estado-pc" hidden></footer>\n<div id="flota" hidden></div>\n<div id="suelta" hidden><b>Suéltalo para abrirlo</b></div>\n<div id="velo" hidden></div>'),
+        ('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/app.js"></script>\n<script type="module" src="js/escritorio.js"></script>'),
+    ],
     "js/app.js": [
         # La IA de la propia PC no manda nada fuera: no hace falta preguntar.
         ("if (await preguntar(`¿Mandar el documento a ${i.nombre}?`", "if (!i.local && await preguntar(`¿Mandar el documento a ${i.nombre}?`"),
@@ -17,6 +26,8 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("'También puedes tocar un archivo en WhatsApp, Drive o tu gestor y elegir Bark en «Abrir con».'", "'Arrastra aquí un archivo, o dale clic derecho en el Explorador y elige Abrir con › Bark.'"),
         ("'Foto a PDF derecho'", "'Foto o cámara a PDF'"),
         ("'Desde tu galería'", "'Elige varias'"),
+        ("v = new VTexto(bytes, this, ext);", "v = new (window.BarkTexto || VTexto)(bytes, this, ext);"),
+        ("if (bytes.length > 4e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 4 MB.`)", "if (bytes.length > 25e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 25 MB.`)"),
         # Lo que no es documento (código, imágenes, audio, zip…) lo abre la parte de escritorio.
         ("const b = d.bytes || await leerArchivo(d.id); let ext = detectar(b, (d.ext || '').toLowerCase()), bytes = b",
          "const b = d.bytes || (d.medio ? new Uint8Array() : await leerArchivo(d.id)); const otra = await window.barkOtra?.(b, d); if (otra) { this.limpia(); this.vista = otra.vista; this.doc = otra.doc; decir('documento', { hay: true }); this.cabeza(); await this.modo('editar'); return; } let ext = detectar(b, (d.ext || '').toLowerCase()), bytes = b"),
@@ -25,12 +36,16 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("if (await preguntar(`¿Mandar el texto a ${ia.nombre}?`", "if (!ia.local && await preguntar(`¿Mandar el texto a ${ia.nombre}?`"),
         ("k + x[2].length > 14000", "k + x[2].length > (ia.local ? 5000 : 14000)"),
         ("sale de tu teléfono el texto", "sale de tu PC el texto"),
-        ("if (orto.idioma(p?.textContent || '') === 'en') return;", "if (orto.idioma(p?.textContent || '') === 'en') return window.barkIngles?.(this, n, m, orto);"),
+        ("if (orto.idioma(p?.textContent || '') === 'en') return;", ""),
+        ("const b = orto.automatica(m[1]);", "const b = orto.idioma(p?.textContent || '') === 'en' ? window.barkIngles?.(m[1], orto) : orto.automatica(m[1]);"),
     ],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
+        ("if (idioma === 'es') for (const [e, c, por] of REGLAS)", "for (const [e, c, por] of idioma === 'es' ? REGLAS : window.BARK_REGLAS_EN || [])"),
     ],
+    # La IA de la propia PC no manda nada fuera.
+    "js/estudio.js": [("if (await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`", "if (!ia.local && await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`")],
 }
 
 #: Palabras de teléfono que la persona leería en pantalla.

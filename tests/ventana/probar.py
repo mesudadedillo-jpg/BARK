@@ -1,0 +1,445 @@
+"""Prueba el escritorio de Bark de verdad: levanta el servidor y usa las páginas con Edge, como lo haría una persona.
+
+    python tests/ventana/probar.py [salida]
+
+No la corre unittest: necesita `playwright` y un navegador instalado. La usa .github/workflows/pc.yml en Windows.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+SALIDA = Path(sys.argv[1] if len(sys.argv) > 1 else "salida").resolve()
+SALIDA.mkdir(parents=True, exist_ok=True)
+CASA = Path(tempfile.mkdtemp(prefix="bark_prueba_"))
+os.environ.update(BARK_SIN_VENTANA="1", BARK_DATOS_ESCRITORIO=str(CASA / "datos"), BARK_DOCUMENTOS=str(CASA / "Documentos"))
+sys.path.insert(0, str(RAIZ))
+os.chdir(CASA)
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from escritorio import dialogos, ia_texto  # noqa: E402
+from escritorio.__main__ import crear  # noqa: E402
+
+MUESTRAS = CASA / "muestras"
+shutil.copytree(RAIZ / "android/app/src/androidTest/assets/documentos", MUESTRAS)
+ELIGE: list[str] = []
+dialogos.elegir = lambda mimes=None, varios=False: list(ELIGE)
+dialogos.guardar_como = lambda nombre, carpeta="": str(CASA / "Documentos" / nombre)
+COPIADOS: list[str] = []
+dialogos.copiar_archivo = lambda ruta: COPIADOS.append(ruta) or True
+
+
+class Editor:
+    def __init__(self, navegador, servidor):
+        self.s = servidor
+        self.ctx = navegador.new_context(viewport={"width": 1320, "height": 860}, locale="es-MX")
+        self.p = self.ctx.new_page()
+        self.errores: list[str] = []
+        self.p.on("pageerror", lambda e: self.errores.append(str(e.stack or e)[:700]))
+        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and "ERR_" not in m.text else None)
+        self.v = servidor.ventana()
+        self.v.avisar("inicio")
+        self.p.goto(servidor.direccion(self.v))
+        self.p.wait_for_function("window.barkPc && document.querySelector('.tarjetas')", timeout=20000)
+
+    def js(self, codigo, arg=None):
+        return self.p.evaluate(codigo, arg)
+
+    def foto(self, nombre):
+        self.p.wait_for_timeout(350)
+        self.p.screenshot(path=str(SALIDA / f"{nombre}.png"))
+
+    def abre(self, nombre):
+        ELIGE[:] = [str(MUESTRAS / nombre)]
+        self.js("window.barkPc.app.sucio = false; document.querySelector('#aviso').hidden = true")
+        self.p.keyboard.press("Control+o")
+        self.p.wait_for_function("n => window.barkPc.app.doc?.nombre?.startsWith(n) && document.querySelector('#espera').hidden", arg=Path(nombre).stem, timeout=40000)
+        self.p.wait_for_timeout(500)
+
+    def tostada(self):
+        return self.js("document.querySelector('#tostada').hidden ? '' : document.querySelector('#tostada').textContent")
+
+    def cierra(self):
+        self.js("window.barkPc.app.sucio = false")
+        self.ctx.close()
+
+
+PRUEBAS = []
+
+
+def prueba(f):
+    PRUEBAS.append(f)
+    return f
+
+
+def igual(a, b):
+    assert a == b, f"{a!r} != {b!r}"
+
+
+@prueba
+def inicio(e):
+    e.foto("01-inicio")
+    assert e.js("document.querySelectorAll('.tarjeta').length") >= 6
+    assert not e.js("/tel[eé]fono|galer[ií]a|\\bdedo\\b/i.test(document.body.innerText)"), "queda texto de teléfono"
+
+
+@prueba
+def word_escribir_y_guardar(e):
+    e.abre("base.docx")
+    e.foto("02-word")
+    p = e.p.locator(".escrito .cuerpo .p").first
+    p.click()
+    e.p.keyboard.press("End")
+    e.p.keyboard.type(" tambien escribo aqui.")
+    e.p.wait_for_timeout(700)
+    texto = p.inner_text()
+    assert "también escribo aquí." in texto or "también escribo aqui." in texto, texto
+    e.p.keyboard.press("Shift+Home")
+    e.p.keyboard.press("Control+b")
+    e.p.wait_for_timeout(500)
+    e.foto("03-word-seleccion")
+    assert e.js("!document.querySelector('#flota').hidden"), "no salió la barra de selección"
+    e.p.keyboard.press("Control+s")
+    e.p.get_by_text("Guardar una copia").click()
+    e.p.wait_for_function("window.barkPc.app.doc.guardado")
+    ruta = Path(e.js("window.barkPc.app.doc.copia"))
+    import docx
+    todo = "\n".join(q.text for q in docx.Document(str(ruta)).paragraphs)
+    assert "también" in todo
+    igual(ruta.parent.name, "Bark")
+
+
+@prueba
+def cinta_y_paneles(e):
+    e.abre("base.docx")
+    e.p.locator(".escrito .cuerpo .p").first.click()
+    for k in ("archivo", "insertar", "revisar", "bark"):
+        e.p.locator("#pestanas-c button", has_text={"archivo": "Archivo", "insertar": "Insertar", "revisar": "Revisar", "bark": "Bark"}[k]).click()
+        e.foto(f"04-cinta-{k}")
+        assert e.p.locator("#cinta .hb").count() > 2
+    e.p.locator("#pestanas-c button", has_text="Inicio").click()
+    e.p.locator("#barra .hb", has_text="Color").click()
+    e.foto("05-panel-color")
+    caja, boton = e.p.locator("#panel").bounding_box(), e.p.locator("#barra .hb", has_text="Color").bounding_box()
+    assert abs(caja["x"] - boton["x"]) < 400 and caja["y"] >= boton["y"], (caja, boton)
+    e.p.mouse.click(600, 700)
+    e.p.locator("#pestanas-c button", has_text="Insertar").click()
+    antes = e.js("document.querySelectorAll('.escrito table').length")
+    e.p.locator(".escrito .cuerpo .p").first.click()
+    e.p.locator("#cinta .hb", has_text="Tabla").click()
+    e.p.locator("#cajon button", has_text="Insertar").click()
+    e.p.wait_for_timeout(300)
+    igual(e.js("document.querySelectorAll('.escrito table').length"), antes + 1)
+    e.p.keyboard.press("Control+z")
+
+
+@prueba
+def faltas_en_espanol(e):
+    e.abre("faltas.docx")
+    e.p.wait_for_function("CSS.highlights.get('falta')?.size > 0", timeout=20000)
+    e.foto("06-faltas")
+    e.p.keyboard.press("F7")
+    e.p.wait_for_selector("#panel .revisor .rv-op")
+    e.foto("07-ortografia")
+    e.p.keyboard.press("Escape")
+    e.p.keyboard.press("Control+j")
+    e.p.locator(".as-chips button", has_text="Corregir faltas").click()
+    e.p.wait_for_selector(".propone .b1", timeout=20000)
+    e.foto("08-corregir-todo")
+    e.p.locator(".propone .b1").click()
+    e.p.wait_for_function("(CSS.highlights.get('falta')?.size || 0) < 4", timeout=10000)
+
+
+@prueba
+def ingles(e):
+    e.js("window.barkPc.app.abrirNuevo(new Uint8Array(), 'txt', 'english')")
+    e.p.wait_for_selector(".v-codigo textarea")
+    e.p.locator(".v-codigo textarea").click()
+    e.p.wait_for_timeout(1500)
+    e.p.keyboard.type("This is the first line that I have written for you. ")
+    e.p.keyboard.type("I will recieve teh book. She dont know it. He could of wriiten more. ")
+    e.p.wait_for_timeout(900)
+    t = e.js("window.barkPc.app.vista.a.value")
+    assert "receive the book" in t and "don't know" in t, t
+    e.foto("09-ingles")
+    malas = e.js("[...document.querySelectorAll('.x-falta')].map(x => x.textContent)")
+    assert any("wriiten" in m for m in malas) and any("could of" in m for m in malas), malas
+
+
+@prueba
+def sugerido_sin_ia(e):
+    e.js("window.barkPc.app.abrirNuevo(new Uint8Array(), 'txt', 'sugerido')")
+    e.p.wait_for_selector(".v-codigo textarea")
+    e.p.locator(".v-codigo textarea").click()
+    e.p.keyboard.type("El proyecto avanza, por lo ta")
+    e.p.wait_for_selector(".fantasma", timeout=5000)
+    e.foto("10-sugerido")
+    e.p.keyboard.press("Tab")
+    igual(e.js("window.barkPc.app.vista.a.value"), "El proyecto avanza, por lo tanto")
+    e.abre("base.docx")
+    e.p.locator(".escrito .cuerpo .p").first.click()
+    e.p.keyboard.press("Control+End")
+    e.p.keyboard.type(" La investig")
+    e.p.wait_for_selector(".fan-caja", timeout=5000)
+    e.foto("11-sugerido-word")
+    e.p.keyboard.press("Tab")
+    assert "La investigación" in e.p.locator(".escrito .cuerpo").inner_text()
+
+
+@prueba
+def ia_con_vista_previa(e):
+    guardado = ia_texto.datos, ia_texto.trabajar
+    ia_texto.datos = lambda: {"lista": True, "local": True, "nombre": "la IA de tu PC", "modelo": "prueba", "pdf": False, "otra": None}
+    ia_texto.trabajar = lambda accion, texto, extra="", antes="", parte=None, cancelado=None: (parte("Pen"), parte("sando"), " y sigue así." if accion == "completar" else texto.replace("Este", "Aquel", 1) + " Mejorado.")[2]
+    try:
+        e.abre("base.docx")
+        p = e.p.locator(".escrito .cuerpo .p").first
+        p.click()
+        antes = p.inner_text()
+        e.p.keyboard.press("Control+j")
+        e.p.locator(".as-pide textarea").fill("mejora este párrafo")
+        e.p.keyboard.press("Enter")
+        e.p.wait_for_selector(".propone .b1")
+        e.foto("12-asistente")
+        igual(p.inner_text(), antes)
+        e.p.locator(".propone .b1").click()
+        assert "Mejorado." in p.inner_text(), p.inner_text()
+        e.p.locator(".as-pide textarea").fill("cambia base por origen")
+        e.p.keyboard.press("Enter")
+        e.p.wait_for_timeout(700)
+        e.p.locator(".escrito .cuerpo .p").first.click()
+        e.p.keyboard.press("End")
+        e.p.keyboard.press("Control+Space")
+        e.p.wait_for_selector(".fan-caja", timeout=6000)
+        e.p.keyboard.press("Tab")
+        assert "sigue así." in p.inner_text(), p.inner_text()
+    finally:
+        ia_texto.datos, ia_texto.trabajar = guardado
+
+
+@prueba
+def externa_pregunta_antes(e):
+    guardado, llamadas = (ia_texto.datos, ia_texto.trabajar), []
+    ia_texto.datos = lambda: {"lista": True, "local": False, "nombre": "Gemini", "modelo": "", "pdf": True, "otra": None}
+    ia_texto.trabajar = lambda *a, **k: llamadas.append(a) or "x"
+    try:
+        e.abre("notas.txt")
+        e.p.keyboard.press("Control+j")
+        e.p.locator(".as-chips button", has_text="Mejorar").click()
+        e.p.wait_for_selector("#cajon:not([hidden])")
+        e.foto("13-pregunta-antes")
+        assert "Sale de tu PC" in e.p.locator("#cajon").inner_text()
+        e.p.locator("#cajon .fila button", has_text="No").first.click()
+        e.p.wait_for_timeout(400)
+        igual(llamadas, [])
+    finally:
+        ia_texto.datos, ia_texto.trabajar = guardado
+
+
+@prueba
+def excel(e):
+    e.abre("base.xlsx")
+    e.foto("14-excel")
+    e.js("window.barkPc.app.pideme('pon 25 en la celda b2')")
+    e.p.wait_for_timeout(500)
+    b = e.js("(async () => { const v = window.barkPc.app.vista; return v.x.mostrar(v.h, 2, 2); })()")
+    assert "25" in b, b
+
+
+@prueba
+def powerpoint(e):
+    e.abre("base.pptx")
+    e.foto("15-powerpoint")
+    n = e.js("window.barkPc.app.vista.p.dias.length")
+    e.p.locator("#pestanas-c button", has_text="Insertar").click()
+    e.p.locator("#cinta .hb", has_text="Duplicar").click()
+    igual(e.js("window.barkPc.app.vista.p.dias.length"), n + 1)
+    e.p.keyboard.press("F5")
+    e.p.wait_for_selector("#pantalla:not([hidden])")
+    e.foto("16-presentando")
+    e.p.keyboard.press("Escape")
+
+
+@prueba
+def pdf(e):
+    e.abre("tres.pdf")
+    e.p.wait_for_timeout(1200)
+    e.foto("17-pdf")
+    n = e.js("window.barkPc.app.vista.p.n")
+    e.js("window.barkPc.app.pideme('borra la página 2')")
+    e.p.wait_for_function("n => window.barkPc.app.vista.p.n === n - 1", arg=n, timeout=20000)
+    e.p.locator("#pestanas-c button", has_text="PDF").click()
+    e.foto("18-pdf-cinta")
+
+
+@prueba
+def exportar_a_pdf(e):
+    e.abre("base.docx")
+    e.js("window.barkPc.app.convertir('pdf')")
+    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('.pdf')", timeout=100000)
+    r = Path(CASA / "Documentos/Bark/base.pdf")
+    from PyPDF2 import PdfReader
+    pdf_ = PdfReader(str(r))
+    t = pdf_.pages[0].extract_text()
+    assert len(t) > 40, repr(t)
+    shutil.copyfile(r, SALIDA / "exportado.pdf")
+    e.js("window.barkPc.app.modo('hojas')")
+    e.p.wait_for_selector(".hoja")
+    e.foto("19-hoja")
+
+
+@prueba
+def codigo(e):
+    ruta = MUESTRAS / "ejemplo.py"
+    ruta.write_text('import os\n\n\ndef saludo(nombre):\n    """Saluda."""\n    # un comentario\n    if nombre:\n        return f"Hola {nombre}"\n    return 42\n', encoding="utf-8")
+    e.abre("ejemplo.py")
+    e.foto("20-codigo")
+    assert e.p.locator(".x-pal").count() > 3
+    e.p.keyboard.press("Control+End")
+    e.p.keyboard.type("for x in range(3):\nprint(x)")
+    assert "for x in range(3):\n    print(x)" in e.js("window.barkPc.app.vista.a.value")
+    a = e.js("(() => { const v = window.barkPc.app.vista, a = v.a; return [a.scrollHeight, v.pre.scrollHeight, getComputedStyle(a).fontFamily === getComputedStyle(v.pre).fontFamily]; })()")
+    assert abs(a[0] - max(a[1], a[0])) < 3 and a[2], a
+    datos = MUESTRAS / "datos.json"
+    datos.write_text('{"a":1,"b":[1,2]}', encoding="utf-8")
+    e.abre("datos.json")
+    e.p.locator("#barra .hb", has_text="Ordenar").click()
+    assert '"a": 1' in e.js("window.barkPc.app.vista.a.value")
+
+
+@prueba
+def texto_grande(e):
+    (MUESTRAS / "grande.log").write_text("\n".join(f"{i} renglón de prueba número {i} con algo de texto" for i in range(60000)), encoding="utf-8")
+    t = time.monotonic()
+    e.abre("grande.log")
+    print("   registro de 60 mil renglones:", round(time.monotonic() - t, 1), "s")
+    e.foto("21-registro-grande")
+
+
+@prueba
+def imagen(e):
+    e.abre("foto.jpg")
+    e.foto("22-imagen")
+    w, h = e.js("(() => { const c = window.barkPc.app.vista.c; return [c.width, c.height]; })()")
+    e.p.locator("#barra .hb", has_text="Girar").click()
+    igual(e.js("(() => { const c = window.barkPc.app.vista.c; return [c.width, c.height]; })()"), [h, w])
+    e.p.keyboard.press("Control+z")
+    igual(e.js("(() => { const c = window.barkPc.app.vista.c; return [c.width, c.height]; })()"), [w, h])
+    e.js("window.barkPc.app.vista.lee_texto()")
+    e.p.wait_for_timeout(300)
+    e.p.wait_for_function("document.querySelector('#espera').hidden", timeout=60000)
+    e.foto("23-texto-de-imagen")
+
+
+@prueba
+def zip_datos_y_audio(e):
+    import wave
+    import zipfile
+    with zipfile.ZipFile(MUESTRAS / "varios.zip", "w") as z:
+        z.write(MUESTRAS / "notas.txt", "carpeta/notas.txt")
+        z.writestr("hola.py", "print('hola')\n")
+    e.abre("varios.zip")
+    e.foto("24-zip")
+    e.p.locator("#barra .hb", has_text="Extraer todo").click()
+    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('Saqué')")
+    assert (CASA / "Documentos/Bark/varios/carpeta/notas.txt").is_file()
+    e.p.locator(".lista button", has_text="hola.py").click()
+    e.p.wait_for_function("window.barkPc.app.doc.nombre === 'hola.py'")
+    (MUESTRAS / "raro.dat").write_bytes(bytes(range(256)) * 40)
+    e.abre("raro.dat")
+    e.foto("25-datos")
+    with wave.open(str(MUESTRAS / "tono.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(b"\0\0" * 16000)
+    e.abre("tono.wav")
+    e.p.wait_for_function("document.querySelector('audio')?.duration > 1.9")
+    e.foto("26-audio")
+
+
+@prueba
+def viejos_y_danados(e):
+    for f in ("base.doc", "base.odt", "base.rtf", "base.xls", "leeme.md", "datos.csv"):
+        e.abre(f)
+        assert e.js("!!window.barkPc.app.vista"), f
+    e.foto("27-csv")
+    ELIGE[:] = [str(MUESTRAS / "roto.docx")]
+    e.js("window.barkPc.app.sucio = false; window.barkPc.app.escoger()")
+    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('No lo modifiqué')", timeout=20000)
+
+
+@prueba
+def original_con_respaldo(e):
+    ruta = MUESTRAS / "mio.txt"
+    ruta.write_text("uno\n", encoding="utf-8")
+    e.abre("mio.txt")
+    e.p.keyboard.press("Control+End")
+    e.p.keyboard.type("dos")
+    e.p.keyboard.press("Control+s")
+    e.p.get_by_text("Cambiar el original").click()
+    e.p.get_by_text("Sí, cambiarlo").click()
+    e.p.wait_for_function("window.barkPc.app.doc.guardado")
+    assert "dos" in ruta.read_text(encoding="utf-8")
+    e.p.wait_for_timeout(200)
+    igual(len(e.s.archivos.versiones(str(ruta))), 1)
+
+
+@prueba
+def seguridad(e):
+    import requests
+    s = requests.Session()
+    s.trust_env = False
+    base = f"http://127.0.0.1:{e.s.puerto}"
+    igual(s.get(f"{base}/otra/ed/index.html").status_code, 404)
+    igual(s.get(f"{base}/{e.s.clave}/ed/index.html", headers={"Host": "malo.com"}).status_code, 404)
+    igual(s.post(f"{base}/{e.s.clave}/pedir", json={"que": "inicio"}, headers={"Origin": "https://malo.com"}).status_code, 404)
+    igual(s.get(f"{base}/{e.s.clave}/ed/../../../config/config.py").status_code, 404)
+    igual(s.get(f"{base}/{e.s.clave}/ed/_m?ruta=C:/Windows/win.ini").status_code, 403)
+    assert "Ese archivo no lo abriste" in e.js("fetch('../pedir', {method:'POST', body: JSON.stringify({que:'reciente', datos:{uri:'C:/Windows/win.ini'}})}).then(r => r.text())")
+    igual(e.js("fetch('https://example.com').then(() => 'salió', () => 'no')"), "no")
+    e.errores.clear()
+
+
+def principal() -> int:
+    solo = os.environ.get("SOLO", "").split()
+    s = crear()
+    s.arrancar()
+    fallas = 0
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch(channel=os.environ.get("CANAL", "msedge"))
+        for f in PRUEBAS:
+            if solo and f.__name__ not in solo:
+                continue
+            t = time.monotonic()
+            e = None
+            try:
+                e = Editor(nav, s)
+                f(e)
+                assert not e.errores, "\n".join(e.errores)
+                print(f"bien  {f.__name__} ({time.monotonic() - t:.1f} s)", flush=True)
+            except Exception:
+                fallas += 1
+                print(f"MAL   {f.__name__}\n{traceback.format_exc(limit=4)[-1800:]}", flush=True)
+                if e:
+                    print("   tostada:", e.tostada() if not e.p.is_closed() else "", "\n   errores:", "\n   ".join(e.errores[:6]), flush=True)
+                    e.foto(f"MAL-{f.__name__}")
+            finally:
+                if e:
+                    e.cierra()
+        nav.close()
+    s.cerrar()
+    print(f"{len(PRUEBAS) - fallas} de {len(PRUEBAS)} bien")
+    return 1 if fallas else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(principal())

@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 
 from escritorio import dialogos, ia_texto, rutas, ventana
-from escritorio.archivero import Falla
+from escritorio.archivero import Falla, limpio
 from escritorio.servidor import Servidor, Ventana, direccion_media
 
 
@@ -103,6 +103,46 @@ def poner(s: Servidor) -> None:
     def medio(v, d, _):
         return {"url": direccion_media(permitido(v, d.get("uri", "")))}
 
+    @hace("extraer")
+    def extraer(v, d, _):
+        """Saca un ZIP en Documentos › Bark, sin dejar que un nombre raro escriba en otra parte."""
+        import zipfile
+        carpeta = rutas.documentos() / limpio(Path(str(d.get("nombre") or "Archivos")).stem or "Archivos").rstrip(".")
+        base, k = carpeta, 1
+        while carpeta.exists():
+            carpeta, k = base.with_name(f"{base.name} ({k})"), k + 1
+        n = peso = 0
+        try:
+            with zipfile.ZipFile(A.de(d.get("id", ""))) as z:
+                lista = [i for i in z.infolist() if not i.is_dir()]
+                if sum(i.file_size for i in lista) > 2_000_000_000:
+                    raise Falla("Adentro trae más de 2 GB. Ábrelo con el Explorador de Windows.")
+                for i in lista:
+                    partes = [limpio(x) for x in re.split(r"[\\/]", i.filename) if x not in ("", ".", "..")]
+                    if not partes:
+                        continue
+                    destino = carpeta.joinpath(*partes)
+                    destino.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(i) as entra, open(destino, "wb") as sale:
+                        while trozo := entra.read(1 << 18):
+                            peso += len(trozo)
+                            if peso > 2_100_000_000:
+                                raise Falla("Adentro trae más de 2 GB. Ábrelo con el Explorador de Windows.")
+                            sale.write(trozo)
+                    n += 1
+        except RuntimeError:
+            raise Falla("Este ZIP tiene contraseña. Ábrelo con el Explorador de Windows.") from None
+        except (zipfile.BadZipFile, NotImplementedError, OSError):
+            raise Falla("Este ZIP está dañado o usa un formato que no conozco.") from None
+        v.permitir(carpeta)
+        return {"n": n, "uri": str(carpeta), "lugar": f"Documentos › Bark › {carpeta.name}"}
+
+    @hace("ver_pdf")
+    def ver_pdf(v, d, _):
+        destino = rutas.datos("compartir") / (limpio(d.get("nombre") or "Documento") + ".pdf")
+        shutil.copyfile(A.de(d.get("id", "")), destino)
+        dialogos.abrir_con_windows(str(destino))
+
     @hace("compartir")
     def compartir(v, d, _):
         """En la PC «compartir» deja el archivo listo para pegar en WhatsApp, un correo o una carpeta."""
@@ -190,7 +230,7 @@ def poner(s: Servidor) -> None:
     def documento(v, d, _):
         v.documento = str(d.get("nombre") or "") if d.get("hay") else ""
 
-    for nada in ("listo", "bordes", "salir", "pantalla", "copiar"):
+    for nada in ("listo", "lista", "bordes", "salir", "pantalla", "copiar"):
         M[f"decir:{nada}"] = lambda v, d, _: None
 
     @hace("ajustesIA")

@@ -154,7 +154,8 @@ class _Atiende(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        self.send_header("Content-Security-Policy", CSP)
+        if tipo != "application/pdf":  # el visor de PDF del navegador no abre con estas reglas
+            self.send_header("Content-Security-Policy", CSP)
         for k, x in (extra or {}).items():
             self.send_header(k, x)
         self.end_headers()
@@ -183,7 +184,7 @@ class _Atiende(BaseHTTPRequestHandler):
         if ruta.startswith("ed/_e/") or ruta.startswith("centro/_e/"):
             try:
                 archivo = self.servidor.archivos.de(ruta.split("_e/", 1)[1])
-                return self._archivo(archivo, q.get("tipo") or "application/octet-stream")
+                return self._archivo(archivo, q["tipo"] if q.get("tipo") in ("application/pdf",) else "application/octet-stream")
             except Falla:
                 return self._nada()
         if ruta.startswith("ed/_m") or ruta.startswith("centro/_m"):
@@ -207,7 +208,7 @@ class _Atiende(BaseHTTPRequestHandler):
             f = carpeta / resto
             if f.is_file():
                 datos = f.read_bytes()
-                if carpeta == rutas.EDITOR and f.suffix == ".js" and resto.startswith("js/"):
+                if carpeta == rutas.EDITOR and (resto == "index.html" or f.suffix == ".js" and resto.startswith("js/")):
                     datos = parches.aplicar(resto, datos.decode("utf-8")).encode()
                 return self._mandar(datos, TIPOS.get(f.suffix.lower(), "application/octet-stream"))
         return self._nada()
