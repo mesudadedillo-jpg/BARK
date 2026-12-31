@@ -1255,7 +1255,7 @@ def ventana_principal(e):
     c.p.wait_for_timeout(1600)
     c.foto("55b-pensando")
     c.js("""window.AZUL = []; const l = window.barkNucleo, ve = l.setState.bind(l); l.setState = e => { ve(e); if (e !== 'speaking') return; const t = performance.now(), p = l.animacion.v.paleta;
-      (function mira() { window.AZUL.push([Math.round(performance.now() - t), +p.thinking.toFixed(2)]); if (performance.now() - t < 1500) requestAnimationFrame(mira); })(); }""")
+      (function mira() { window.AZUL.push([Math.round(performance.now() - t), +p.thinking.toFixed(2)]); if (performance.now() - t < 1500) requestAnimationFrame(mira); })(); }; void 0""")  # sin el final, la prueba llamaría a esa función con un estado vacío
     c.b.raiz.after(0, lambda: c.b._cambiar_estado("hablando"))
     c.p.wait_for_timeout(1900)
     azul = c.js("window.AZUL.find(x => x[1] < .1)?.[0] ?? null")
