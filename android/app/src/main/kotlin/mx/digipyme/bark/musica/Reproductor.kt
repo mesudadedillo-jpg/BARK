@@ -37,7 +37,6 @@ class Reproductor : Service() {
     private val principal = Handler(Looper.getMainLooper())
     private var porFoco = false
     var caratula: Bitmap? = null; private set
-    var tinte: Int? = null; private set
     private var fallas = 0
     private val ruido = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = pausar(true) } // se desconectaron los audífonos
 
@@ -78,18 +77,14 @@ class Reproductor : Service() {
     }
     private fun poner() {
         val c = cancion ?: return cerrar()
-        quieto(); soltarOtra(); mp?.release(); mp = null; caratula = null; tinte = null; mostrar()
+        quieto(); soltarOtra(); mp?.release(); mp = null; caratula = null; mostrar()
         try { mp = armar(c).apply {
             setOnPreparedListener { fallas = 0; if (sistema<AudioManager>().requestAudioFocus(foco) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) it.start(); mostrar(); alistar() }
             setOnErrorListener { _, w, e -> Log.w("Bark", "música: $w $e"); if (++fallas < minOf(5, cola.size)) siguiente() else cerrar(); true }; prepareAsync() }
         } catch (e: Exception) { Log.w("Bark", "música", e); if (++fallas < minOf(5, cola.size)) siguiente() else cerrar(); return }
         verPortada(c)
     }
-    private fun verPortada(c: Cancion) = Thread { val b = runCatching { if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(c.uri, Size(512, 512), null) else null }.getOrNull(); val t = b?.let { colorDe(it) }; principal.post { if (cancion?.id == c.id && b != null) { caratula = b; tinte = t; mostrar() } } }.start()
-    /** El color más vivo de la carátula, aclarado para que se lea sobre el fondo oscuro. */
-    private fun colorDe(b: Bitmap): Int? { val m = Bitmap.createScaledBitmap(b, 12, 12, true); val h = FloatArray(3); var mejor = 0f; var x: Int? = null
-        for (i in 0 until 144) { val c = m.getPixel(i % 12, i / 12); android.graphics.Color.colorToHSV(c, h); val v = h[1] * (0.3f + h[2]); if (v > mejor) { mejor = v; x = android.graphics.Color.HSVToColor(floatArrayOf(h[0], h[1].coerceIn(0.35f, 0.8f), 0.95f)) } }
-        return x?.takeIf { mejor > 0.28f } }
+    private fun verPortada(c: Cancion) = Thread { val b = runCatching { if (Build.VERSION.SDK_INT >= 29) contentResolver.loadThumbnail(c.uri, Size(512, 512), null) else null }.getOrNull(); principal.post { if (cancion?.id == c.id && b != null) { caratula = b; mostrar() } } }.start()
 
     // ------------------------------------------------------------ sin huecos: la que sigue ya está lista antes de que acabe esta
     private var otra: MediaPlayer? = null; private var otraDe = -1L; private var otraLista = false
@@ -100,7 +95,7 @@ class Reproductor : Service() {
     private fun acabo(m: MediaPlayer) {
         if (m !== mp) return; val n = queSigue(); val x = otra
         if (repetir == 1) { m.seekTo(0); m.start(); mostrar() }
-        else if (n >= 0 && x != null && otraLista && cola[n].id == otraDe) { m.release(); mp = x; otra = null; otraLista = false; indice = n; caratula = null; tinte = null; x.setOnErrorListener { _, _, _ -> siguiente(); true }; mostrar(); verPortada(cola[n]); alistar() }
+        else if (n >= 0 && x != null && otraLista && cola[n].id == otraDe) { m.release(); mp = x; otra = null; otraLista = false; indice = n; caratula = null; x.setOnErrorListener { _, _, _ -> siguiente(); true }; mostrar(); verPortada(cola[n]); alistar() }
         else if (n >= 0) siguiente() else { m.seekTo(0); quieto(); runCatching { m.pause() }; mostrar() }
     }
 

@@ -198,7 +198,7 @@ class MusicaActivity : Activity() {
             if (c == null || r == null) { visibility = View.GONE; cual = -1; return }
             if (visibility != View.VISIBLE) { visibility = View.VISIBLE; translationY = dp(40f); animate().translationY(0f).setDuration(200) }
             if (cual != c.id) { cual = c.id; nombre.text = c.titulo; nota.text = c.artista.ifBlank { SIN }; contentDescription = "Sonando: ${c.nombre}. Toca para verla en grande"; avance() }
-            val b = r.caratula; foto.setImageBitmap(b); letra.text = if (b == null) c.titulo.take(1).uppercase() else ""; raya.setBackgroundColor(r.tinte ?: Hud.LINEA)
+            val b = r.caratula; foto.setImageBitmap(b); letra.text = if (b == null) c.titulo.take(1).uppercase() else ""; raya.setBackgroundColor(Hud.LINEA)
             val s = r.sonando; play.setImageResource(if (s) mx.digipyme.bark.R.drawable.i_pausa else mx.digipyme.bark.R.drawable.i_tocar); play.contentDescription = if (s) "Pausa" else "Reproducir"
         }
         fun avance() { val r = Reproductor.actual ?: return; val d = Reproductor.cancion?.duracion ?: 0; if (visibility == View.VISIBLE && d > 0) raya.scaleX = (r.posicion.toFloat() / d).coerceIn(0f, 1f) }
