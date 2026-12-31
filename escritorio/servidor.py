@@ -124,6 +124,7 @@ class Servidor:
 class _Atiende(BaseHTTPRequestHandler):
     servidor: Servidor
     protocol_version = "HTTP/1.1"
+    rbufsize = 1 << 18
     server_version = "Bark"
     sys_version = ""
 
@@ -176,10 +177,11 @@ class _Atiende(BaseHTTPRequestHandler):
     def _cuerpo(self) -> bytes:
         return self.rfile.read(int(self.headers.get("Content-Length") or 0))
 
-    def _al_disco(self, f: Path, sigue: bool) -> None:
+    def _al_disco(self, f: Path, en: int | None) -> None:
         """Lo que manda la página se escribe conforme llega: un archivo de varios gigas no pasa entero por la memoria."""
         falta = int(self.headers.get("Content-Length") or 0)
-        with open(f, "ab" if sigue else "wb") as sale:
+        with open(f, "wb" if en is None else "r+b") as sale:
+            sale.seek(en or 0)
             while falta > 0:
                 trozo = self.rfile.read(min(1 << 20, falta))
                 if not trozo:
@@ -300,7 +302,7 @@ class _Atiende(BaseHTTPRequestHandler):
                 f = self.servidor.archivos.de(clave) if clave else None
                 if not f:
                     clave, f = self.servidor.archivos.nuevo()
-                self._al_disco(f, bool(q.get("de")))
+                self._al_disco(f, int(q.get("en") or 0) if q.get("de") else None)  # las partes llegan juntas, cada una a su lugar
                 return self._json({"id": clave})
             datos = json.loads(self._cuerpo() or b"{}")
         except Falla as error:

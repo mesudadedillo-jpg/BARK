@@ -63,6 +63,13 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     "js/ocr.js": [("lineas: l.map(({ parr, ...x }) => x)", "lineas: l.map(({ parr, ...x }) => x), hondo: 1"),
                   ("base: x.baseline ?", "pal: (x.words || []).map(w => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0, c: w.confidence })), base: x.baseline ?")],
     # Sin tope: ZIP de más de 4 GB (ZIP64) y todo lo que quepa en la memoria de la PC.
+    "js/dibujo.js": [
+        ("case 'cloud': case 'cloudCallout': { let s = ''; for (const [x, y, q] of [[.05, .3, .42], [.2, .05, .4], [.45, .02, .38], [.6, .2, .4], [.5, .5, .4], [.2, .5, .45]]) s += elipse(w * q, h * q * 1.2, w * x, h * y); return s; }",
+         "case 'cloud': case 'cloudCallout': { let s = `M${w * .0903} ${h * .3326}`; for (const [a, b, g, x, y] of [[.1563, .2127, 0, .3242, .1204], [.1234, .1682, 0, .5198, .0794], [.1010, .1376, 0, .6906, .0574], [.1124, .1527, 0, .8870, .1291], [.1234, .1684, 0, .9680, .3579], [.1568, .2134, 0, .8658, .6991], [.1339, .1821, 0, .6610, .8522], [.1563, .2133, 0, .3815, .9089], [.1787, .2441, 0, .1344, .8211], [.1009, .1370, 0, .0489, .5914], [.1006, .1376, 0, .0894, .3358]]) s += `A${w * a} ${h * b} 0 ${g} 1 ${w * x} ${h * y}`; s += 'Z'; if (n === 'cloudCallout') { const X = w * (.5 + a('adj1', -.20833)), Y = h * (.5 + a('adj2', .625)), dx = X - w / 2, dy = Y - h / 2, L = Math.hypot(dx, dy) || 1, b = Math.min(.94, Math.hypot(w * .45 * dx / L, h * .45 * dy / L) / L); [[m * .0278, 1], [m * .0556, .62], [m * .0833, .25]].forEach(([r, k]) => { const t = b + (1 - b) * k; s += elipse(2 * r, 2 * r, w / 2 + dx * t - r, h / 2 + dy * t - r); }); } return s; }"),
+    ],
+    "js/pptx.js": [
+        ("grafica(this.pq.xml(q), w, h, c.tema, c.mapa)", "grafica(this.pq.xml(q), w, h, c.tema, c.mapa, 18)"),
+    ],
     "js/zip.js": [
         ("const LIMITE = 700e6;", "const LIMITE = Infinity;"),
         ("const n = d.getUint16(f + 10, true); let p = d.getUint32(f + 16, true), total = 0;", "let n = d.getUint16(f + 10, true), p = d.getUint32(f + 16, true), total = 0;"),

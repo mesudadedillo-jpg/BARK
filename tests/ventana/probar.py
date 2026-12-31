@@ -1337,7 +1337,7 @@ def otros_enormes(e):
     from PIL import Image
     fotos = [_ruido(9) for _ in range(4)]
     hojas = [Image.open(BytesIO(f)) for f in fotos]
-    (hojas[0]).save(MUESTRAS / "enorme.pdf", save_all=True, append_images=[hojas[i % 4] for i in range(1, 24)], resolution=300, quality=70)
+    (hojas[0]).save(MUESTRAS / "enorme.pdf", save_all=True, append_images=[hojas[i % 4] for i in range(1, 40)], resolution=300, quality=70)
     seg = _abre_grande(e, MUESTRAS / "enorme.pdf", "document.querySelector('.pag')?._k")
     assert seg < 60, seg
     e.p.keyboard.press("F5")
@@ -1347,9 +1347,10 @@ def otros_enormes(e):
     e.p.keyboard.press("Escape")
     d = docx.Document()
     d.add_paragraph("Documento con muchas fotos.")
-    for i in range(20):
+    for i in range(36):
         d.add_picture(BytesIO(fotos[i % 4] + bytes([i])), width=Pt(300))
     d.save(MUESTRAS / "enorme.docx")
+    assert min((MUESTRAS / f"enorme.{x}").stat().st_size for x in ("pdf", "docx")) > 150e6
     seg = _abre_grande(e, MUESTRAS / "enorme.docx", "document.querySelector('.hoja')")
     assert seg < 60, seg
     with open(MUESTRAS / "enorme.log", "wb") as f:

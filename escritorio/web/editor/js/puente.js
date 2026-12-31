@@ -42,6 +42,9 @@ export function decir(que, datos = {}) {
 export async function traer(ruta) { const r = await fetch(ruta); if (!r.ok) throw new Error('No pude leer el archivo.'); const n = +r.headers.get('Content-Length'); if (!(n > 5e7) || !r.body) return new Uint8Array(await r.arrayBuffer()); const b = new Uint8Array(n), l = r.body.getReader(); let k = 0; for (;;) { const { done, value } = await l.read(); if (done) break; b.set(value, k); k += value.length; } if (k !== n) throw new Error('No pude leer el archivo completo.'); return b; }
 export const leerArchivo = id => traer('_e/' + id);
 /** Lo grande se manda en partes de 64 MB y la PC lo va juntando en el disco. */
-export async function mandar(b) { const P = 1 << 26; let id = ''; for (let i = 0; !i || i < b.length; i += P) { let r; try { r = await (await post('nuevo' + (id ? '?de=' + id : ''), b.length > P ? b.subarray(i, i + P) : b, 'application/octet-stream')).json(); } catch { throw apagado(); } if (!r.id) throw new Error(r.error || 'No hay espacio para guardar.'); id = r.id; } return id; }
+export async function mandar(b) {
+  const P = 1 << 24, n = b.length ?? b.size, corta = (i, f) => n <= P ? b : b.subarray ? b.subarray(i, f) : b.slice(i, f), manda = async (a, c) => { let r; try { r = await (await post(a, c, 'application/octet-stream')).json(); } catch { throw apagado(); } if (!r.id) throw new Error(r.error || 'No hay espacio para guardar.'); return r.id; };
+  const id = await manda('nuevo', corta(0, P)); let i = P; await Promise.all(Array.from({ length: 5 }, async () => { while (i < n) { const de = i; i += P; await manda(`nuevo?de=${id}&en=${de}`, corta(de, de + P)); } })); return id;
+}
 /** Empieza a recibir avisos de la PC. Se llama cuando toda la página ya está lista. */
 export function escuchar(f, alCaer) { const e = new EventSource(new URL('eventos', RAIZ)); let caidas = 0; e.onopen = () => { caidas = 0; alCaer?.(false); }; e.onmessage = m => { const { que, d } = JSON.parse(m.data); f(que, d); }; e.onerror = () => { if (++caidas === 3) alCaer?.(true); }; addEventListener('pagehide', () => e.close()); return e; }
