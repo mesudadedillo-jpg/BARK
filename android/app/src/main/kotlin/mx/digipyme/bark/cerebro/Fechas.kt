@@ -29,7 +29,8 @@ object Fechas {
 
     private fun segundos(u: String) = when { u.startsWith("seg") -> 1L; u.startsWith("min") -> 60L; u.startsWith("hor") -> 3600L; else -> 86400L }
 
-    fun momento(t: String, ahora: LocalDateTime = LocalDateTime.now()): Momento? {
+    /** [alarma]: «mañana a las 6» para despertar es en la mañana; para una cita, en la tarde. */
+    fun momento(t: String, ahora: LocalDateTime = LocalDateTime.now(), alarma: Boolean = false): Momento? {
         Regex("\\b(?:en|dentro de) (?=(?:\\d+|una?|medi[ao]) $U)").find(t)?.let { m ->
             duracion(t.substring(m.range.last + 1))?.let { (s, _) ->
                 val d = DURACION.find(t, m.range.last + 1)!!
@@ -77,7 +78,7 @@ object Fechas {
             if (dia == ahora.toLocalDate()) {
                 val opciones = listOf(dia.atTime(hora % 12, min), dia.atTime(hora % 12 + 12, min), dia.plusDays(1).atTime(hora % 12, min))
                 cuando = opciones.first { it.isAfter(ahora) }
-            } else if (hora in 1..6) cuando = dia.atTime(hora + 12, min)
+            } else if (hora in 1..(if (alarma) 3 else 6)) cuando = dia.atTime(hora + 12, min)
         } else if (!diaDicho && !cuando.isAfter(ahora)) cuando = cuando.plusDays(1)
         return Momento(cuando, limpiar(resto), diaDicho)
     }

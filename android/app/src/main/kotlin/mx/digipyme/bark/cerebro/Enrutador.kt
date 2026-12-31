@@ -210,7 +210,7 @@ object Enrutador {
         r("^(?:que )?no se me (?:vaya a olvidar|olvide|va a olvidar) (.+?)(?: (?:apuntalo|anotalo|apuntamelo|anotamelo)\\b.*)?$").find(t)?.let { return Orden.Anotar(it.groupValues[1]) }
         r("^quiero (?:abrir|usar|entrar a|ver (?:videos|algo|unos videos|una pelicula|una serie) en) (?:el |la )?(.+)$").find(t)?.let { return Orden.AbrirApp(it.groupValues[1]) }
         if (t.matches(r("(?:me |tengo que |necesito |quiero |hay que )*(?:levantarme|despertarme|despertar|levantar|despiertas|levantas)\\b.*")))
-            Fechas.momento(if (t.contains("temprano") && !t.contains(r("de la (?:mañana|madrugada)"))) t.replace(r("(las? \\d{1,2}(?: \\d{2}| y (?:media|cuarto|\\d{1,2}))?)"), "$1 de la mañana") else t, ahora)?.let { return Orden.Alarma(it.cuando, "") }
+            Fechas.momento(if (t.contains("temprano") && !t.contains(r("de la (?:mañana|madrugada)"))) t.replace(r("(las? \\d{1,2}(?: \\d{2}| y (?:media|cuarto|\\d{1,2}))?)"), "$1 de la mañana") else t, ahora, alarma = true)?.let { return Orden.Alarma(it.cuando, "") }
         return null
     }
 
@@ -227,7 +227,7 @@ object Enrutador {
         }
         if (t.contains(r("\\balarma\\b")) || t.matches(r("(?:despiertame|levantame) .+"))) {
             // «no sonó la alarma» es plática; «pon una alarma» sin hora sí es una orden a medias.
-            val m = Fechas.momento(t, ahora)?.takeIf { t.matches(r("(?:$PON|ponga|pongas|despiertame|levantame|una |otra |la |alarma)\\b.*")) } ?: return if (!t.matches(r("(?:$PON |ponga |pongas )?(?:me )?(?:una |otra |la )?alarma"))) null else Orden.Preguntar("¿A qué hora pongo la alarma?", "pon una alarma a ")
+            val m = Fechas.momento(t, ahora, alarma = true)?.takeIf { t.matches(r("(?:$PON|ponga|pongas|despiertame|levantame|una |otra |la |alarma)\\b.*")) } ?: return if (!t.matches(r("(?:$PON |ponga |pongas )?(?:me )?(?:una |otra |la )?alarma"))) null else Orden.Preguntar("¿A qué hora pongo la alarma?", "pon una alarma a ")
             val nombre = r("\\b(?:para|llamada|que diga|con el nombre(?: de)?) (?!las?\\b)(.+)$").find(m.resto)?.groupValues?.get(1).orEmpty()
             return Orden.Alarma(m.cuando, nombre)
         }
