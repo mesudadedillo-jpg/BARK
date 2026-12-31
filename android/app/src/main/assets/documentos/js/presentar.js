@@ -43,7 +43,7 @@ export class Presentar {
     if (e.target.closest?.('.menu-p,.notas-p,video,.tocar-v')) return; this.raton = e.pointerType === 'mouse'; if (this.raton && e.button) return; e.preventDefault(); if (this.men) { this.cierraMenu(); this.nada = true; } this.quitaNotas();
     // Lo que empieza pegado a la orilla es del gesto de atrás de Android.
     const o = !this.raton && !this.escribiendo && (e.clientX < ORILLA || e.clientX > this.W - ORILLA); try { this.p.setPointerCapture(e.pointerId); } catch { /* ya se fue */ }
-    this.dedos.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: Date.now(), o }); clearTimeout(this.tl);
+    this.dedos.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, o }); clearTimeout(this.tl);
     if (this.dedos.size === 2) { this.tira(); const [a, b] = [...this.dedos.values()]; this.dos = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, z: { ...this.z } }; this.dx = 0; this.pon(0); return; } if (this.dedos.size > 2) return;
     // Si el teléfono venía atrasado dibujando, el dedo pudo moverse sin que se supiera todavía: se espera otro poco antes de abrir el menú.
     const d0 = this.dedos.get(e.pointerId), abre = () => { if (this.dedos.get(e.pointerId) !== d0 || d0.mov || this.dedos.size > 1 || this.nada || this.fin) return; this.nada = true; this.tira(); decir('vibra'); this.menu(d0.x, d0.y); }, espera = ms => { const c = Date.now() + ms; this.tl = setTimeout(() => Date.now() - c > 60 ? espera(140) : requestAnimationFrame(() => setTimeout(abre)), ms); }; espera(this.herr === 'puntero' ? 850 : 480);
@@ -57,9 +57,9 @@ export class Presentar {
     if (this.z.k > 1) { const o = d.z ??= { ...this.z }; this.z.x = o.x + dx; this.z.y = o.y + dy; this.topes(); return this.escala(); } this.dx = this.i + (dx < 0 ? 1 : -1) < 0 ? dx * .25 : dx; this.pon(this.dx);
   }
   sube(e) {
-    const d = this.dedos.get(e.pointerId); if (!d) return; this.dedos.delete(e.pointerId); clearTimeout(this.tl); if (this.nada) { if (!this.dedos.size) this.nada = false; return; }
+    const d = this.dedos.get(e.pointerId); if (!d) return; this.dedos.delete(e.pointerId); clearTimeout(this.tl); if (e.clientX || e.clientY) { d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.mov = true; } // con el teléfono atrasado, el último movimiento puede llegar junto con soltar if (this.nada) { if (!this.dedos.size) this.nada = false; return; }
     if (this.dos) { if (this.dedos.size) return; const o = this.dos; this.dos = null; if (!o.lupa && Math.abs(o.corre || 0) > 60) this.va(o.corre < 0 ? 1 : -1); else if (this.z.k < 1.08) { this.z = { k: 1, x: 0, y: 0 }; this.escala(); } return; }
-    if (this.escribiendo) return this.acaba(e); const dx = d.x - d.x0, ms = Date.now() - d.t; if (this.herr === 'puntero') { if (!this.raton) this.punto.hidden = true; if (!d.mov && ms < 300) this.va(d.x < this.W * .33 ? -1 : 1); return; }
+    if (this.escribiendo) return this.acaba(e); const dx = d.x - d.x0, ms = e.timeStamp - d.t; if (this.herr === 'puntero') { if (!this.raton) this.punto.hidden = true; if (!d.mov && ms < 300) this.va(d.x < this.W * .33 ? -1 : 1); return; }
     if (d.mov) { this.dx = 0; if (d.o || this.z.k > 1) return; if (Math.abs(dx) > this.W * .16 || Math.abs(dx) > 32 && Math.abs(dx) / ms > .35) this.va(dx < 0 ? 1 : -1, dx); else this.pon(0, true); return; } this.va(d.x < this.W * .33 ? -1 : 1);
   }
   /** Android se quedó con el gesto. Si empezó en la orilla era el de atrás: se deja todo como estaba. */
