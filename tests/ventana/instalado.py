@@ -137,8 +137,9 @@ def duena(x, y):
     return u.GetAncestor(u.WindowFromPoint(W2.POINT(x, y)), 2)
 
 
-puntos = [(3, 3), (W - 4, 3), (W // 2, 2), (3, H - 4), (W // 2, H - 3), (W - 4, H - 4)]
+puntos = [(3, 3), (W - 4, 3), (W // 2, 2), (3, H - 4), (W // 2, H - 3), (W - 4, H - 4), (W // 2, H // 2), (W - 200, 200), (W - 200, H - 120)]
 revisa("al presentar no queda nada a la vista, ni la barra de tareas", v and all(duena(*q) == v for q in puntos), f"{[mirada.titulo_de(duena(*q)) for q in puntos]} {mirada.rectangulo(v)} {W}x{H}")
+revisa("la agranda Bark, no el navegador con su letrero", mirada.rectangulo(v)[1] < 0, str(mirada.rectangulo(v)))
 una = ImageGrab.grab()
 orilla = {una.getpixel(q)[:3] for q in puntos[:3] + puntos[3:]}
 mirada._teclas(0x27)  # flecha derecha

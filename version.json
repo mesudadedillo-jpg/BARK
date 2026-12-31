@@ -662,8 +662,8 @@
    581
   ],
   "escritorio/editor.py": [
-   "e2761c6cacb82311f33703c5ea0f32a0c84eecb857af2a5af6f3c54472fd1bff",
-   11711
+   "4ae666873dcd05f73e832df0ec1c52fc36e77dcd778d76afef1215161c9befc3",
+   12214
   ],
   "escritorio/enciclopedia.py": [
    "7a5bbec1b5b65f6031a6eb5ce4713bf8cc4dc1d33afb6ad49a4b464e8b54c5de",
@@ -806,12 +806,12 @@
    22924
   ],
   "escritorio/web/editor/js/presentar.js": [
-   "ab93eca21f81235a745d6af214c7acfc1729001dd76f06f13d6c84f3e4fceca0",
-   22203
+   "948e23490a859bd3cc8e1fb6fda00c6af38fb06aef4c1c44a917e8f5e09f91b4",
+   22186
   ],
   "escritorio/web/editor/js/puente.js": [
-   "57ffe07e0379b9575675a67c93d6d61e7ddc8cb45e404681f3bc2ef4f97b8fca",
-   5940
+   "7e8295967bc11226c40074b695681df06dc738dda760ee066ff484ffb1453add",
+   5997
   ],
   "escritorio/web/editor/js/reconocer.js": [
    "10c48f14cf43d9abbdcad5467b6bdcd61dde24427a7a0fe82e05a384ecff98dd",
@@ -986,8 +986,8 @@
    14766
   ],
   "nucleo/mirada.py": [
-   "c02ee203ff665e9626cf7e8a3caf7162b05bc72b2e67c91ca08f2deb42dd9c82",
-   30046
+   "e7cdfa83f35a7d8d9118f6d9576f8bd01336f63803c247f9f2830cdc9a4cdcfc",
+   30352
   ],
   "nucleo/numeros.py": [
    "711e528d00d29bc7d34613b8cf33d7fe4ed63624a3d72207001bf5437f3ae251",

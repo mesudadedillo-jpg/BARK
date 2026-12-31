@@ -486,6 +486,7 @@ if ES_WINDOWS:
             _u.SetWindowRgn.argtypes = [W.HWND, _P, W.BOOL]
             _u.SetWindowRgn(hwnd, _g.CreateRectRgn(m.left - q.left, m.top - q.top, m.right - q.left, m.bottom - q.top), True)
         al_frente(hwnd)
+        sobre_todo(hwnd, True)
         return antes
 
     def volver(hwnd: int, antes: dict) -> None:
@@ -495,6 +496,10 @@ if ES_WINDOWS:
             _u.SetWindowPos(hwnd, W.HWND(-2), *antes["rect"], 0x0460)
             if antes["grande"]:
                 _u.ShowWindow(hwnd, 3)
+
+    def sobre_todo(hwnd: int, si: bool) -> None:
+        """La deja arriba de las demás, también de las que siempre van arriba, sin moverla."""
+        _u.SetWindowPos(hwnd, W.HWND(-1 if si else -2), 0, 0, 0, 0, 0x13)
 
     def _contenido(hwnd: int) -> int:
         """La parte de la ventana de Edge donde se dibuja la página, sin su barra de título."""
@@ -535,6 +540,7 @@ else:  # para poder probar lo demás en otros sistemas
     def esconder(hwnd: int) -> None: pass
     def presentar(hwnd: int) -> dict | None: return None
     def volver(hwnd: int, antes: dict) -> None: pass
+    def sobre_todo(hwnd: int, si: bool) -> None: pass
     def existe(hwnd: int) -> bool: return False
     def ceder_turno() -> None: pass
     def copiar(texto: str) -> bool: return False

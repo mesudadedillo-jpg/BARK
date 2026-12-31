@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 import threading
+import time
 from pathlib import Path
 
 from escritorio import dialogos, ia_texto, rutas, ventana
@@ -123,18 +124,24 @@ def poner(s: Servidor) -> None:
         from nucleo import mirada, pantalla
         antes = getattr(v, "presenta", None)
         if d.get("si") and not antes:
-            hwnd = mirada.buscar_ventana(str(d.get("titulo") or "?")[:60], exacto=True)
-            como = mirada.presentar(hwnd) if hwnd else None
-            if not como:
+            if getattr(s, "encima", None):
+                s.encima.esconder()
+            titulo, hwnd, fin = str(d.get("titulo") or "?")[:60], 0, time.monotonic() + 2
+            while not hwnd and mirada.ES_WINDOWS and time.monotonic() < fin:  # el título nuevo tarda un momento en llegar a la ventana
+                hwnd = mirada.buscar_ventana(titulo, exacto=True) or time.sleep(0.03) or 0
+            if not hwnd:
                 return {"bien": False}
+            como = mirada.presentar(hwnd)
+            if not como:
+                mirada.sobre_todo(hwnd, True)  # la pone completa el navegador; aquí solo se cuida que nada la tape
             v.presenta = (hwnd, como)
             pantalla.presentando(hwnd)
-            return {"bien": True}
+            return {"bien": bool(como)}
         if not d.get("si"):
             pantalla.presentando(0)
             if antes:
                 v.presenta = None
-                mirada.volver(*antes)
+                mirada.volver(*antes) if antes[1] else mirada.sobre_todo(antes[0], False)
         return {"bien": bool(d.get("si"))}
 
     @hace("medio")

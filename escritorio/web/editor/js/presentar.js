@@ -28,7 +28,7 @@ class Presenta {
   }
   async sale() {
     if (va !== this) return; va = null; for (const [o, n, h, c] of this.oye) o.removeEventListener(n, h, c); clearTimeout(this.tq); cancelAnimationFrame(this.ra); this.cierraMenu(); this.p.hidden = true; this.p.replaceChildren(); this.p.classList.remove('pz'); this.p.style.cursor = ''; document.body.classList.remove('presentando'); this.hechas.clear();
-    if (this.titulo) document.title = this.titulo; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (this.nativa) await pedirA('presenta', { si: false }).catch(() => {}); if (app.vista) app.vista.salir = null; this.f.al?.(this.i);
+    if (this.titulo) document.title = this.titulo; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); await pedirA('presenta', { si: false }).catch(() => {}); if (app.vista) app.vista.salir = null; this.f.al?.(this.i);
   }
   // ------------------------------------------------------------ la hoja
   escala() { const [w, h] = this.f.tam(this.i); return Math.min(innerWidth / w, innerHeight / h); }
