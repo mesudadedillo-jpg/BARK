@@ -123,13 +123,15 @@ export function pintar(c, w, h, e, b, ms) {
 // ------------------------------------------------------------ subtítulos
 function subtitulos(p) {
   document.title = 'Bark: ' + p.titulo; let l = p.letreros, e = p.estilo, actual = -1, listo = p.hecho_video; const M = marcha(p, d => { if (d.tipo === 'quemar' && d.r) { listo = d.r.uri; tostada(`Listo: ${d.r.nombre}, en ${d.r.lugar}.`, 7000); acciones(); } else medios(); });
-  const v = el('video', { src: p.u || null, controls: true, preload: 'auto', playsInline: true }), cv = el('canvas'), marco = el('div', { clase: 'm-video' }, v, cv), L = el('div', { clase: 'm-letreros' }), A = el('div', { clase: 'e-fila' }), S = el('div', { clase: 'c-caja m-estilo' });
+  const v = el('video', { src: p.u || null, preload: 'auto', playsInline: true, 'aria-label': 'Video', on: { click: () => (v.paused ? v.play() : v.pause()) } }), cv = el('canvas'), marco = el('div', { clase: 'm-video' }, v, cv), L = el('div', { clase: 'm-letreros' }), A = el('div', { clase: 'e-fila' }), S = el('div', { clase: 'c-caja m-estilo' }), linea = el('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Avance del video' }), donde = el('span'), toca = ico('tocar', 'Reproducir', () => (v.paused ? v.play() : v.pause()));
+  linea.addEventListener('input', () => { if (v.duration) v.currentTime = v.duration * linea.value / 1000; }); for (const [q, i, n] of [['play', 'pausa', 'Pausar'], ['pause', 'tocar', 'Reproducir']]) v.addEventListener(q, () => { toca.replaceChildren(icono(i)); toca.title = n; toca.setAttribute('aria-label', n); });
   const cual = ms => l.findIndex(b => ms >= b.a && ms < b.z); let visto = '';
   function dibuja() {
     const r = v.getBoundingClientRect(), vw = v.videoWidth || 16, vh = v.videoHeight || 9, k = Math.min(r.width / vw, r.height / vh), w = Math.round(vw * k), h = Math.round(vh * k), ms = v.currentTime * 1000, i = cual(ms), q = devicePixelRatio || 1;
     const clave = [i, w, h, e.modelo, e.altura, e.tamano, l[i]?.t, e.modelo === 'resaltado' ? palabrasDe(l[i] || { t: '', a: 0, z: 0 }).findLastIndex(x => x[1] <= ms) : 0].join();
     if (clave !== visto) { visto = clave; cv.width = w * q; cv.height = h * q; cv.style.cssText = `width:${w}px;height:${h}px;left:${(r.width - w) / 2}px;top:${(r.height - h) / 2}px`; if (i >= 0) pintar(cv.getContext('2d'), cv.width, cv.height, e, l[i], ms); }
     if (i !== actual) { L.children[actual]?.classList.remove('va'); actual = i; const f = L.children[i]; f?.classList.add('va'); if (!v.paused) f?.scrollIntoView({ block: 'nearest' }); }
+    if (v.duration) { if (document.activeElement !== linea || !v.paused) linea.value = v.currentTime / v.duration * 1000; const d = `${reloj(ms)} de ${reloj(v.duration * 1000)}`; if (donde.textContent !== d) donde.textContent = d; }
     if (cv.isConnected) sigue = requestAnimationFrame(dibuja);
   }
   const ve = (b, d = 1) => { v.currentTime = (b.a + d) / 1000; }, fija = async (d = {}) => { const r = await m('fija', { id: p.id, letreros: l, ...d }); if (r) { l = r.letreros; e = r.estilo; listo = ''; pinta(); acciones(); } };
@@ -159,8 +161,8 @@ function subtitulos(p) {
     A.replaceChildren(...(p.listo ? [boton(listo ? 'Hacerlo otra vez' : 'Hacer el video', hacer, listo ? 'b2' : 'b1'), listo ? boton('Ver el video', () => pide('abrir', { reciente: listo }), 'b1') : null, listo ? boton('Mostrar en su carpeta', () => m('carpeta', { ruta: listo })) : null, boton('Agregar uno', agrega), boton('Guardar aparte', () => guardar(p)), boton('Ver el texto', () => ir(`medios/${p.id}/texto`))] : []).filter(Boolean));
   }
   v.addEventListener('loadedmetadata', async () => { if (l[0] && !v.currentTime) ve(l[0]); const parado = v.videoHeight > v.videoWidth; marco.classList.toggle('parado', parado); if (parado !== p.parado) { p.parado = parado; const r = await m('fija', { id: p.id, parado }); if (r) { l = r.letreros; pinta(); if (l[0]) ve(l[0]); } } });
-  P.replaceChildren(cabeza(titulo(p)), M.c, el('div', { clase: 'm-dos' }, el('div', {}, p.u ? marco : el('p', { clase: 'c-nada' }, 'Ya no encuentro ese video. ¿Lo moviste?'), A, p.listo ? S : ''), L)); estilo(); pinta(); acciones(); if (p.u) dibuja();
-  atiende((q, d) => { M.mueve(q, d); if (q === 'm_oido' && d.id === p.id) L.replaceChildren(...d.parrafos.map(b => el('p', {}, b.t))); });
+  P.replaceChildren(cabeza(titulo(p)), M.c, el('div', { clase: 'm-dos' }, el('div', {}, ...(p.u ? [marco, el('div', { clase: 'm-control' }, toca, linea, donde)] : [el('p', { clase: 'c-nada' }, 'Ya no encuentro ese video. ¿Lo moviste?')]), A, p.listo ? S : ''), L)); estilo(); pinta(); acciones();
+  atiende((q, d) => { M.mueve(q, d); if (q === 'm_oido' && d.id === p.id) L.replaceChildren(...d.parrafos.map(b => el('p', {}, b.t))); }); if (p.u) dibuja();
 }
 
 // ------------------------------------------------------------ fotos

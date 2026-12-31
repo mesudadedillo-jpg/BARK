@@ -149,6 +149,107 @@ class TestFotos(unittest.TestCase):
                 fotos.hacer(ruta)
 
 
+class TestTaller(unittest.TestCase):
+    """La cola de trabajos, con un oído y un micrófono de mentira."""
+
+    def setUp(self):
+        from escritorio import medios
+        from nucleo import reloj, transcriptor
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        medios.Proyecto.vivos.clear()
+        self.avisos, self.medios, dura = [], medios, H.HZ * 40
+
+        class Sonido:
+            ms = 40000
+
+            def __init__(self, ruta):
+                if "mudo" in ruta:
+                    raise cinta.NoSePuede("Ese video no tiene sonido.")
+
+            def trozos(self, desde=0):
+                i = np.arange(desde * 16, dura)
+                yield (0.3 * np.sin(i * 0.1)).astype(np.float32)
+
+        for p in (mock.patch.dict(os.environ, BARK_DATOS_ESCRITORIO=t.name, BARK_DOCUMENTOS=t.name), mock.patch.object(cinta, "Sonido", Sonido), mock.patch.object(transcriptor, "disponible", lambda: True),
+                  mock.patch.object(reloj, "avisar_ahora", self.avisos.append), mock.patch.object(H, "oir", lambda a, ms: [(f"p{ms}.", ms, ms + len(a) // 16)])):
+            p.start()
+            self.addCleanup(p.stop)
+
+        class S:
+            manejadores, ventanas, al_cerrar, trabajos = {}, {}, [], 0
+        medios.poner(S)
+        self.s, self.carpeta = S, t.name
+
+    def espera(self, que):
+        fin = time.monotonic() + 8
+        while not que():
+            self.assertLess(time.monotonic(), fin)
+            time.sleep(0.01)
+
+    def archivo(self, n):
+        with open(r := os.path.join(self.carpeta, n), "wb") as f:
+            f.write(b"x")
+        return r
+
+    def pide(self, q, **d):
+        return self.s.manejadores["m:" + q](mock.Mock(puede=lambda r: True), d, None)
+
+    def test_cancelar_seguir_y_avisar(self):
+        P, lento = self.medios.Proyecto, H.oir
+        p = P.nuevo(self.archivo("clase.mp3"), False)
+
+        def oir(a, ms):
+            if ms > 5000 and not p.d.get("ya"):
+                p.d["ya"] = True
+                self.pide("cancela")
+            return lento(a, ms)
+
+        with mock.patch.object(H, "oir", oir):
+            self.pide("oye", id=p.id)
+            self.espera(lambda: self.s.trabajos == 0)
+        self.assertTrue(not p.d["listo"] and p.d["falla"] == "" and 5000 < p.d["hecho"] < 40000 and not self.avisos, p.d)
+        P.vivos.clear()  # como si se hubiera cerrado Bark
+        self.pide("oye", id=p.id)
+        self.espera(lambda: self.s.trabajos == 0)
+        p = P.abrir(p.id)
+        w = [x[1] for x in p.d["palabras"]]
+        self.assertTrue(p.d["listo"] and w == sorted(set(w)) and w[0] == 0, p.d)
+        self.assertEqual(self.avisos, ["Ya pasé a texto «clase»."])
+        self.assertEqual([x["id"] for x in self.pide("inicio")["lista"]], [p.id])
+        self.pide("borra", id=p.id)
+        self.assertEqual(self.pide("inicio")["lista"], [])
+        self.assertTrue(os.path.isfile(os.path.join(self.carpeta, "clase.mp3")), "el original no se toca")
+
+    def test_lo_que_falla_se_dice(self):
+        r = self.pide("oye", rutas=[self.archivo("mudo.mp4")], sub=True)
+        self.espera(lambda: self.s.trabajos == 0)
+        self.assertEqual(self.pide("ver", id=r["id"])["falla"], "Ese video no tiene sonido.")
+
+    def test_grabar(self):
+        class Mic:
+            def __init__(self, callback, **_):
+                self.f = callback
+
+            def start(self):
+                for i in range(20):
+                    self.f((0.3 * 32767 * np.sin(np.arange(1600) * 0.1)).astype("<i2").tobytes())
+
+            def stop(self): ...
+            close = stop
+
+        with mock.patch.dict(sys.modules, sounddevice=mock.Mock(RawInputStream=Mic)):
+            self.pide("graba")
+            self.assertIsNotNone(self.pide("inicio")["graba"])
+            r = self.pide("para")
+        self.espera(lambda: self.s.trabajos == 0)
+        import wave
+        p = self.medios.Proyecto.abrir(r["id"])
+        with wave.open(p.d["ruta"]) as w:
+            self.assertEqual((w.getframerate(), w.getnframes()), (16000, 32000))
+        self.assertTrue(p.d["listo"] and r["propio"])
+
+
 class TestCinta(unittest.TestCase):
     def test_capa(self):
         y, uv = np.full((90, 120), 100, np.uint8), np.full((45, 60, 2), 128, np.uint8)

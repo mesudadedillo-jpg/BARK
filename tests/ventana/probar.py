@@ -878,6 +878,7 @@ def subtitulos_de_un_video(e):
     _con_oido(c)
     c.p.get_by_role("button", name="Elegir video").click()
     c.espera("document.querySelectorAll('.m-letrero').length >= 4 && document.querySelector('.m-video.parado')", timeout=240000)
+    c.espera("(() => { const c = document.querySelector('.m-video canvas'); return c.width > 50 && c.getContext('2d').getImageData(0, Math.floor(c.height * .6), c.width, Math.floor(c.height * .4)).data.some(x => x > 200); })()")
     c.p.wait_for_timeout(700)
     c.foto("83-subtitulos")
     x = c.p.locator(".m-letrero input").nth(1)
@@ -890,6 +891,7 @@ def subtitulos_de_un_video(e):
         c.espera("n => document.querySelector('.m-estilo .act').textContent === n", arg=estilo)
         c.p.wait_for_timeout(500)
         t = time.monotonic()
+        c.js("document.querySelector('#tostada').replaceChildren()")
         c.p.get_by_role("button", name=re.compile("Hacer el video|Hacerlo otra vez")).click()
         c.espera("/^Listo: /.test(document.querySelector('#tostada').textContent)", timeout=120000)
         p = next(p for p in Proyecto.todos() if p.d["sub"])
@@ -901,7 +903,6 @@ def subtitulos_de_un_video(e):
         print(f"VIDEO {estilo}: {r} en {time.monotonic() - t:.1f} s, {os.path.getsize(p.d['ruta'])} → {os.path.getsize(hecho)} bytes", flush=True)
         igual(r["o"][:2], r["n"][:2])
         assert abs(r["o"][2] - r["n"][2]) < 0.25 and r["arriba"] < 9 and r["abajo"] > r["arriba"] + 5, r
-    c.p.get_by_role("button", name="Cerrar").click() if c.js("!document.querySelector('#cajon').hidden") else None
     c.js("""async u => { const v = document.querySelector('.m-video video'); document.querySelector('.m-video canvas').remove(); v.src = u; await new Promise(s => v.onloadeddata = s); v.currentTime = 6; await new Promise(s => v.onseeked = s); }""", direccion_media(hecho))
     c.foto("84-video-hecho")
 
