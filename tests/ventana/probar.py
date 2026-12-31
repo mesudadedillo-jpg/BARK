@@ -572,6 +572,7 @@ def principal() -> int:
                 print(f"MAL   {f.__name__}\n{traceback.format_exc(limit=4)[-1800:]}", flush=True)
                 if e:
                     print("   tostada:", e.tostada() if not e.p.is_closed() else "", "\n   errores:", "\n   ".join(e.errores[:6]), flush=True)
+                    e.p = getattr(e, "otra", e.p)
                     e.foto(f"MAL-{f.__name__}")
             finally:
                 if e:
@@ -587,7 +588,7 @@ class Centro(Editor):
 
     def __init__(self, base, pagina):
         self.s, self.ctx = base.s, base.ctx
-        self.p = self.ctx.new_page()
+        self.p = base.otra = self.ctx.new_page()
         self.errores = base.errores
         self.p.on("pageerror", lambda e: self.errores.append(str(e.stack or e)[:700]))
         self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and not re.search(r"ERR_|Image too small|Line cannot be recognized", m.text) else None)

@@ -350,7 +350,7 @@ def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.
         an, al, giro = al, an, 0
     an, al = min(an, ta) & ~1, min(al, th) & ~1
     so, tope = nat.entero(BITRATE), an * al * num / den
-    bits = int(min(max(so * 1.15, tope * 0.07, 1_500_000), max(tope * 0.2, 4_000_000), 40_000_000))
+    bits = int(min(max(so * 1.3, tope * 0.05, 600_000), max(tope * 0.2, 4_000_000), 40_000_000))
     na, audio = l.nativo(PRIMER_AUDIO), None
     if na is not None:
         l.elige(PRIMER_AUDIO)
