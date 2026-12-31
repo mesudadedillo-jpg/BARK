@@ -685,6 +685,12 @@ def bark_encima(e):
         c.p.get_by_text("Seleccionaste 17 palabras").wait_for()
         c.p.get_by_role("button", name="Leer el código QR").wait_for()
         c.foto("38-encima")
+        mic = c.p.locator(".e-pie .ico").first
+        mic.evaluate("x => x.classList.add('oye')")
+        mic.hover()
+        c.foto("38b-microfono")
+        assert "rgb(0, 207, 255), rgb(0, 207, 255)" in mic.evaluate("x => getComputedStyle(x).backgroundImage"), "el micrófono abierto no se ve"
+        mic.evaluate("x => x.classList.remove('oye')")
         c.p.get_by_role("button", name="Corregir faltas").click()
         c.p.get_by_role("button", name="Reemplazar").wait_for(timeout=30000)
         c.foto("39-encima-corrige")
