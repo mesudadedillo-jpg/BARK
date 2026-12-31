@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El botón flotante o las teclas de volumen llaman a Bark. Tampoco recibe eventos: mira la pantalla solo en ese momento. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRequestAccessibilityButton|flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/pantalla_que_hace"
+    android:notificationTimeout="1000"
+    tools:targetApi="30" />

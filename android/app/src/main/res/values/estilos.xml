@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#030a12</color>
+    <style name="Bark" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:colorAccent">#18c8dc</item>
+        <item name="android:windowAnimationStyle">@style/BarkPasos</item>
+    </style>
+    <!-- De una pantalla a otra: corto y siempre igual, para que se sienta que responde. -->
+    <style name="BarkPasos" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/entra</item>
+        <item name="android:activityOpenExitAnimation">@anim/se_va</item>
+        <item name="android:activityCloseEnterAnimation">@anim/regresa</item>
+        <item name="android:activityCloseExitAnimation">@anim/sale</item>
+    </style>
+    <!-- Encima de otra app: sin barra de título ni fondo, para que se vea lo de abajo. -->
+    <style name="BarkEncima" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">#18c8dc</item>
+    </style>
+</resources>

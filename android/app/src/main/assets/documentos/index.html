@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Bark: documentos</title>
+<link rel="stylesheet" href="estilo.css">
+<!-- Todas las piezas se piden a la vez, no una tras otra: abre más rápido. DocumentosTest revisa que la lista esté completa. -->
+<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/ui.js"><link rel="modulepreload" href="js/puente.js"><link rel="modulepreload" href="js/v_word.js"><link rel="modulepreload" href="js/v_texto.js"><link rel="modulepreload" href="js/v_hoja.js"><link rel="modulepreload" href="js/v_dia.js"><link rel="modulepreload" href="js/v_pdf.js"><link rel="modulepreload" href="js/imprimir.js"><link rel="modulepreload" href="js/escaner.js"><link rel="modulepreload" href="js/imagenes.js"><link rel="modulepreload" href="js/zip.js"><link rel="modulepreload" href="js/antiguos.js"><link rel="modulepreload" href="js/ordenes.js"><link rel="modulepreload" href="js/crear.js"><link rel="modulepreload" href="js/texto.js"><link rel="modulepreload" href="js/generador.js"><link rel="modulepreload" href="js/revisor.js"><link rel="modulepreload" href="js/lector.js"><link rel="modulepreload" href="js/estudio.js"><link rel="modulepreload" href="js/portadas.js"><link rel="modulepreload" href="js/versiones.js"><link rel="modulepreload" href="js/bordes.js"><link rel="modulepreload" href="js/docx.js"><link rel="modulepreload" href="js/editor.js"><link rel="modulepreload" href="js/formato.js"><link rel="modulepreload" href="js/paginar.js"><link rel="modulepreload" href="js/agregar.js"><link rel="modulepreload" href="js/foto.js"><link rel="modulepreload" href="js/xlsx.js"><link rel="modulepreload" href="js/formulas.js"><link rel="modulepreload" href="js/pptx.js"><link rel="modulepreload" href="js/zoom.js"><link rel="modulepreload" href="js/pdf.js"><link rel="modulepreload" href="js/toca_pdf.js"><link rel="modulepreload" href="js/xml.js"><link rel="modulepreload" href="js/plantillas.js"><link rel="modulepreload" href="js/ortografia.js"><link rel="modulepreload" href="js/portada.js"><link rel="modulepreload" href="js/dibujo.js"><link rel="modulepreload" href="js/graficas.js"><link rel="modulepreload" href="js/textoa.js"><link rel="modulepreload" href="js/contenido.js"><link rel="modulepreload" href="js/objetos.js">
+</head>
+<body>
+<header id="cab">
+  <button id="b-atras" class="ic" aria-label="Atrás"></button>
+  <div id="titulo"><b id="nombre">Documentos</b><span id="estado"></span></div>
+  <button id="b-des" class="ic" aria-label="Deshacer" hidden></button>
+  <button id="b-reh" class="ic" aria-label="Rehacer" hidden></button>
+  <button id="b-guardar" class="ic txt" hidden>Guardar</button>
+  <button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>
+</header>
+<nav id="modos" hidden></nav>
+<div id="aviso" role="status" hidden></div>
+<main id="vista"></main>
+<div id="pie"><div id="panel" hidden></div><div id="barra" hidden></div></div>
+<div id="velo" hidden></div>
+<section id="cajon" role="dialog" aria-modal="true" hidden></section>
+<div id="pantalla" hidden></div>
+<div id="espera" hidden><div class="giro"></div><p></p><button class="b2" hidden>Cancelar</button></div>
+<div id="tostada" role="status" aria-live="polite" hidden></div>
+<div id="impresion" aria-hidden="true"></div>
+<script src="lib/fflate.js"></script>
+<script type="module" src="js/compat.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

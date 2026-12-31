@@ -1,0 +1,45 @@
+name: Bark rapidez
+
+# Compara cuánto tarda cada pantalla contra una versión anterior, en el mismo emulador. Corre si el commit dice [rapidez].
+on:
+  push:
+    branches: [android-bark]
+    paths: ["android/**", ".github/workflows/rapidez.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rapidez-${{ github.ref_name }}-${{ contains(github.event.head_commit.message, '[rapidez]') }}
+  cancel-in-progress: true
+
+jobs:
+  medir:
+    if: contains(github.event.head_commit.message, '[rapidez]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env: { ANTERIOR: d0cba19 } # versión 0.8.0
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - name: Compilar las dos versiones
+        run: |
+          git worktree add -q /tmp/antes "$ANTERIOR"
+          for d in "$PWD" /tmp/antes; do (cd $d/android && python3 herramientas/preparar.py --emulador && ./gradlew --no-daemon -Pemulador :app:assembleDebug); [ -e /tmp/antes/android/.descargas ] || cp -r android/.descargas /tmp/antes/android/ 2>/dev/null || true; done
+          mkdir -p /tmp/apk; cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/ahora.apk; cp /tmp/antes/android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/antes.apk; ls -la /tmp/apk
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: timeout 1500 bash android/herramientas/medir_pantallas.sh antes=/tmp/apk/antes.apk ahora=/tmp/apk/ahora.apk

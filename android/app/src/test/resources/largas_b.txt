@@ -1,0 +1,90 @@
+# Segundo grupo: se escribió antes de hacer el reconocedor y no se usó para ajustarlo. Mide qué tan bien le va con frases que no conoce.
+Clima: híjole ya tendí la ropa oye no sabrás si va a llover al rato
+Clima: vamos a hacer una carnita asada el sábado cómo va a estar el clima
+Clima: ando pensando si me llevo chamarra o no qué temperatura va a hacer en la noche
+Clima: voy a llevar a mi abuelita al doctor checa si hace frío afuera
+Alarma: mañana me toca abrir el negocio necesito levantarme a las seis pon la alarma
+Alarma: pues ya es bien noche mejor ponme una alarma para las 7 y media de la mañana
+Alarma: no me vaya a quedar dormido otra vez despiértame a las 6 y cuarto
+Temporizador: puse los frijoles en la olla pon un temporizador de 40 minutos porque se me queman
+Temporizador: vamos a jugar contrarreloj ponme un cronómetro de 5 minutos
+Recordatorio: oye el viernes hay junta de la escuela recuérdame el viernes a las 9 de la mañana ir a la junta
+Recordatorio: tengo que tomarme la pastilla recuérdamelo a las 10 de la noche
+Linterna: está bien oscuro aquí en el patio échame luz con la lámpara
+Linterna: oye creo que dejé prendida la lámpara apágala por favor
+Volumen: ya llegó mi papá bájale al volumen por favor
+Volumen: no se oye nada de lo que dicen en el video súbele más
+Volumen: pon el volumen de la alarma al máximo porque luego no la oigo
+Sonido: ya va a empezar la película pon el teléfono en vibrador
+NoMolestar: me voy a echar una siesta pon el modo no molestar
+PonerMusica: va a venir gente a la casa pon cumbias para que se arme el ambiente
+PonerMusica: estoy bien triste ponme una de josé josé
+PonerMusica: vamos a limpiar la casa reproduce algo de juan gabriel
+Musica: no me gusta esta rola sáltatela por favor
+Musica: ya me voy a dormir quita la música por favor
+AbrirApp: tengo que checar un depósito abre la app de bbva
+AbrirApp: me mandaron una foto por ahí ábreme telegram
+AbrirApp: vamos a jugar un rato abre roblox
+Camara: júntense todos abre la cámara vamos a tomarnos una selfie
+Buscar: se me descompuso la lavadora busca en google técnicos de lavadoras en tulancingo
+Buscar: quiero hacer ejercicio en casa busca en youtube rutina para principiantes
+Buscar: tengo hambre búscame taquerías cerca en maps
+Anotar: me acaban de dar el folio apunta que es el 88214
+Anotar: oye tengo una idea para una canción anota esto la noche no se acaba nunca
+AgregarPendiente: ya casi no hay leche agrega leche a la lista del súper
+LeerNotas: el otro día te pedí apuntar algo léeme mis notas
+Cambio: mi primo me mandó 100 dólares del otro lado cuánto es en pesos
+Cambio: voy a comprar algo de china a cuánto está el dólar ahorita
+Bateria: vamos a agarrar carretera cuánta pila tengo
+Hora: el reloj de la cocina no sirve me dices qué hora es
+Calcular: me cobraron 1500 por 3 meses cuánto es 1500 entre 3
+Calcular: gasté 230 y 480 cuánto es 230 más 480
+Noticias: dicen que pasó algo en la ciudad qué noticias hay de la ciudad de méxico
+Saber: mi hijo me preguntó y no supe qué es la fotosíntesis
+CerrarRecientes: ya se calentó mucho el celular ciérrame todas las apps
+BorrarNotificaciones: qué lata con tanto aviso borra todas las notificaciones
+limpieza: mi celular ya casi no tiene memoria qué puedo borrar
+limpieza: quiero saber qué está ocupando tanto espacio en mi teléfono
+limpieza: se me hace que tengo un virus revisa mis aplicaciones
+encima/qr: en el restaurante me mandaron el menú escanea el código qr de la pantalla
+encima/leer: voy manejando léeme la pantalla por favor
+encima/copiar: quiero mandárselo a un amigo copia lo que dice la pantalla
+encima/resumir: está larguísimo este artículo resúmelo por favor
+encima/traducir: no le entiendo nada está en inglés traduce la pantalla
+paginas/ir: tengo que checar lo de mis impuestos entra a la página del sat
+paginas/ir: quiero ver las inscripciones abre upt.edu.mx
+medios: grabé toda la clase de hoy transcríbela por favor
+documentos: necesito juntar dos pdf en uno solo cómo le hago
+documentos: me pidieron un reporte ayúdame a crear un documento de word
+musica: guardé unas canciones en el teléfono abre mi música
+conectores: no me acuerdo a qué hora es mi cita qué tengo mañana en el calendario
+Pantalla: ya no quiero ver esto regrésame al inicio
+Pantalla: esto está buenísimo toma captura de pantalla
+AbrirAjustes: no me jala el internet abre los ajustes de wifi
+Dormir: voy a tener una llamada privada deja de escuchar
+Hora: perdón que te moleste pero me podrías decir la hora
+IA: la alarma del carro de mi vecino sonó toda la noche y no dormí
+IA: mi hermana quiere ser cantante pero mis papás no la dejan
+IA: qué se siente ser una inteligencia artificial y no poder dormir
+IA: me puedes ayudar a redactar un mensaje para pedir permiso en el trabajo
+IA: ayer estuvo lloviendo todo el día y se inundó la calle
+IA: hazme una lista de temas para platicar en una primera cita
+IA: por qué los volcanes hacen tanto ruido cuando explotan
+IA: estoy pensando en vender mi celular y comprarme otro cuál me conviene
+IA: mi abuelo decía que la música de antes era mejor tú qué piensas
+IA: cómo puedo convencer a mi equipo de que empecemos el proyecto ya
+IA: se me olvidó la contraseña de mi cuenta y ya no puedo entrar
+IA: no me gusta que la gente ponga el volumen tan alto en el camión
+IA: inventa una historia de terror donde se apagan todas las luces
+IA: qué significa soñar que se te caen los dientes
+IA: le mandé mensaje a mi amigo y me dejó en visto qué hago
+IA: tengo que hacer un ensayo sobre el cambio climático dame una introducción
+IA: si pudieras viajar a cualquier parte del mundo a dónde irías
+IA: mi profe nos dejó una tarea de matrices y no le entiendo nada
+IA: cuál es la mejor forma de ahorrar dinero ganando poquito
+IA: acabo de cerrar mi negocio y me siento muy mal
+IA: a mi mamá le encanta tomar fotos de sus plantas todos los días
+IA: el reloj de mi abuelo ya no da la hora y lo quiero arreglar
+IA: ya no abras nada por favor solo quiero platicar
+IA: qué harías tú si alguien te graba sin permiso
+IA: mi sobrina prendió la tele y le subió todo el volumen a las tres de la mañana

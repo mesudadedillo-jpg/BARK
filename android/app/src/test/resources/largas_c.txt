@@ -1,0 +1,82 @@
+# Tercer grupo, escrito después de corregir con los dos primeros y antes de probarlo. Esta es la medida que cuenta.
+Clima: oye van a venir mis primos el domingo crees que haga calor
+Clima: no quiero cargar el paraguas de a gratis va a llover hoy o no
+Clima: saliendo de aquí me voy a correr al parque a cuántos grados estamos
+Clima: mi mamá quiere saber si mañana puede tender la ropa cómo va a estar el clima
+Alarma: tengo que tomar el camión de las ocho ponme alarma a las seis y media
+Alarma: qué flojera pero ni modo despiértame a las cinco y cuarto
+Alarma: necesito que mañana me despiertes a las 6 de la mañana porque tengo práctica
+Temporizador: puse la ropa en la lavadora avísame en 45 minutos
+Temporizador: estoy haciendo planchas ponme un minuto en el temporizador
+Recordatorio: el sábado cumple años mi mejor amigo recuérdame el sábado a las 10 de la mañana felicitarlo
+Recordatorio: no se me vaya a pasar lo del dentista recuérdame mañana a las 4 de la tarde ir al dentista
+Linterna: se me cayó un arete debajo de la cama préndeme la linterna porfa
+Linterna: ya hay luz otra vez apaga la lámpara del celular
+Volumen: ya me dolió la cabeza bájale a la música por favor
+Volumen: voy en el carro con las ventanas abiertas ponle todo el volumen
+Sonido: estoy en la biblioteca ponlo en vibrador por favor
+NoMolestar: no quiero que me lleguen mensajes un rato activa no molestar
+PonerMusica: es cumpleaños de mi abuelita pon las mañanitas
+PonerMusica: ando de buenas pon una de grupo frontera
+PonerMusica: para manejar en carretera ponme música de los ángeles azules
+Musica: esta canción ya la pusiste hace rato pon la siguiente
+Musica: me están llamando pausa la música
+AbrirApp: quiero ver si me llegó un correo ábreme gmail
+AbrirApp: mi amiga me etiquetó en algo abre facebook por favor
+Camara: quiero que salgamos todos en la foto abre la cámara
+Buscar: me duele una muela búscame dentistas en tulancingo en google
+Buscar: no sé cambiar una llanta busca en youtube cómo cambiar una llanta
+Buscar: ando buscando un regalo para mi novia busca en amazon collares de plata
+Anotar: rápido antes de que se me vaya anota que el código del casillero es 3 7 1
+Anotar: el doctor me dijo una cosa apunta tomar la medicina cada ocho horas
+AgregarPendiente: ya no hay jabón agrega jabón a la lista del súper por favor
+LeerPendientes: ya terminé lo de hoy qué pendientes tengo
+Cambio: mi tío me va a mandar dinero cuánto es 200 dólares en pesos
+Bateria: el cargador se quedó en la casa cuánta batería tengo
+Hora: ya tengo hambre qué hora es
+Calcular: vendí 12 tacos a 18 pesos cada uno cuánto es 12 por 18
+Noticias: estuve desconectado toda la semana cuáles son las noticias de hoy
+Saber: vi una película de él quién fue Emiliano Zapata
+CerrarRecientes: se está calentando el teléfono cierra todas las aplicaciones que tengo abiertas
+BorrarNotificaciones: no dejan de llegarme cosas quita todas las notificaciones
+limpieza: ya no me cabe ni una foto más qué hago para liberar espacio en el celular
+limpieza: el celular va muy lento desde la última actualización haz que vaya más rápido
+encima/qr: hay un código qr en la foto que me mandaron qué dice el qr
+encima/leer: no alcanzo a ver las letras léeme esto por favor
+encima/copiar: lo necesito para mi tarea cópiame el texto de la pantalla
+encima/telefono: ahí viene el número del plomero llama a ese número
+paginas/ir: tengo que pagar la luz entra a la página de cfe
+paginas/ir: quiero ver una serie abre netflix en el navegador
+paginas/ir: mi profe subió la tarea a classroom abre la página de classroom
+medios: me mandaron un audio de cinco minutos pásalo a texto
+medios: quiero quitarle el fondo a una foto para mi credencial
+documentos: tengo tres archivos pdf y los necesito unir en uno
+conectores: a ver si estoy libre qué tengo mañana en mi calendario
+Pantalla: ya me voy a dormir bloquea el teléfono
+Dormir: vamos a hablar de algo personal deja de escucharme por favor
+AbrirAjustes: no se conectan mis audífonos abre el bluetooth
+IA: mi alarma no sonó y perdí el camión qué coraje
+IA: mi vecino abre la puerta a las cinco de la mañana y hace mucho ruido
+IA: qué le puedo regalar a mi mamá por su cumpleaños si no tengo mucho dinero
+IA: ayer se fue la luz en toda la colonia como tres horas
+IA: cuéntame una historia de un niño que se perdió en el bosque
+IA: me siento solo desde que me cambié de ciudad
+IA: tú qué harías si tu mejor amigo te traiciona
+IA: hazme un poema para mi novia que hable de la luna
+IA: en mi trabajo ponen música todo el día y ya me cansé
+IA: por qué el cielo es azul y en la tarde se ve naranja
+IA: crees que me convenga estudiar una maestría o mejor buscar trabajo
+IA: el otro día busqué un trabajo y no me contestaron
+IA: ayúdame a redactar una carta de renuncia
+IA: no le subas nada déjalo así como está
+IA: mi papá siempre apaga la luz cuando estoy leyendo
+IA: qué diferencia hay entre un virus y una bacteria
+IA: a mi hermana le gusta mucho tocar la guitarra en las fiestas
+IA: se me hace que mi jefe me quiere correr cómo me preparo
+IA: hace mucho calor en el salón y el maestro no abre las ventanas
+IA: cómo se dice te quiero mucho en japonés y cómo se pronuncia
+IA: la batería de mi carro ya no sirve cuánto me costará una nueva
+IA: nunca me acuerdo de los cumpleaños de mis amigos y se enojan
+IA: me puedes dar una opinión sincera de mi idea de negocio
+IA: si apago el celular todas las noches le dura más la pila
+IA: tengo una entrevista mañana cómo me visto

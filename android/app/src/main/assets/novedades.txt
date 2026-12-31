@@ -1,0 +1,4 @@
+# Lo que trae esta versión. Sale en Ajustes › Actualizaciones y en el aviso de la versión nueva.
+Bark se actualiza desde la app: busca la versión nueva, baja solo lo que cambió y se instala encima.
+Di «actualízate» o «qué versión tienes».
+Una vez al día revisa si hay versión nueva y te avisa. Lo puedes apagar.

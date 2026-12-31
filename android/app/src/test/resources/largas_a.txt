@@ -1,0 +1,98 @@
+# Frases largas como se habla en México. «Tipo: frase». IA = no es para una herramienta (plática, pregunta abierta, algo que ya pasó).
+Clima: oye fíjate que voy a salir al rato y quería saber si crees que vaya a llover en la tarde
+Clima: es que mañana tengo que ir temprano a la escuela y no sé si va a hacer mucho frío
+Clima: bueno mira la neta quiero saber cómo va a estar el clima mañana porque voy a lavar ropa
+Clima: me dijeron que iba a llover, me puedes checar si sí va a llover hoy en Tulancingo
+Clima: a ver carnal dime qué temperatura hace ahorita porque ya me estoy congelando
+Clima: tengo que salir en la moto y necesito saber si va a llover
+Alarma: oye mañana entro a las siete así que ponme una alarma a las cinco y media por favor
+Alarma: es que siempre me quedo dormido entonces necesito que me pongas una alarma a las 6 de la mañana
+Alarma: mira tengo examen mañana despiértame a las cinco de la mañana porfa
+Alarma: ya me voy a dormir entonces quiero que me despiertes a las siete
+Temporizador: estoy haciendo unos huevos cocidos así que pon un temporizador de diez minutos
+Temporizador: voy a meter la pizza al horno avísame en 20 minutos por favor
+Recordatorio: oye antes de que se me olvide recuérdame mañana a las tres pagar la luz
+Recordatorio: híjole casi se me pasa, recuérdame a las 8 de la noche llamarle a mi tía
+Linterna: no manches se fue la luz y no veo nada prende la linterna por favor
+Linterna: ando buscando mis llaves debajo del carro necesito que prendas la lámpara del celular
+Linterna: ya encontré lo que buscaba ya puedes apagar la linterna gracias
+Volumen: oye no manches está bien fuerte la música bájale tantito por favor
+Volumen: es que no escucho nada con tanto ruido súbele todo el volumen
+Volumen: mi hermano está dormido así que ponle el volumen al 20
+Sonido: voy a entrar a clase entonces pon el celular en vibrador por favor
+Sonido: estoy en misa por favor pon el teléfono en silencio
+NoMolestar: voy a estudiar un rato no quiero que nadie me moleste activa el no molestar
+PonerMusica: ando bien aburrido ponme una canción de los tigres del norte
+PonerMusica: vamos a hacer la tarea entonces pon música lofi para concentrarnos
+PonerMusica: oye tengo ganas de escuchar algo de luis miguel pon la bikina
+Musica: ya me aburrí de esta canción cámbiale a la siguiente por favor
+Musica: están hablando por teléfono ponle pausa a la música un momento
+AbrirApp: necesito mandarle un mensaje a mi mamá abre whatsapp
+AbrirApp: oye quiero ver si ya me contestaron ábreme el facebook por favor
+AbrirApp: quiero pedir un carro para ir al centro abre uber
+Camara: se ve bien bonito el atardecer abre la cámara para tomarle una foto
+Buscar: oye quiero saber cómo se hace el pastel de tres leches búscame la receta en google
+Buscar: necesito llegar a la central de autobuses búscala en maps
+Buscar: ando buscando unos tenis busca en mercado libre tenis nike del 27
+Anotar: antes de que se me olvide anota que la clave del salón es el 4 b
+Anotar: ahorita que me acuerdo apunta que le debo 200 pesos a luis
+AgregarPendiente: oye agrega comprar croquetas a mis pendientes porque ya se acabaron
+LeerPendientes: a ver qué me falta por hacer hoy dime mis pendientes
+Cambio: me van a pagar en dólares a cómo está el dólar hoy
+Cambio: vi unos audífonos en amazon que cuestan 50 dólares cuánto es 50 dólares en pesos
+Bateria: ya casi me voy y no traigo cargador cuánta batería me queda
+Hora: ya se me hizo tarde verdad qué hora es
+Fecha: se me fue la onda qué día es hoy
+Calcular: fuimos cuatro y la cuenta salió en 860 cuánto es 860 entre 4
+Calcular: son tres camisas de 250 cada una cuánto es 250 por 3
+Noticias: no he visto la tele en todo el día dime las noticias de hoy
+Saber: estoy haciendo la tarea de historia quién fue Benito Juárez
+CerrarRecientes: el teléfono anda bien lento cierra todas las aplicaciones por favor
+BorrarNotificaciones: tengo un montón de notificaciones bórralas todas por favor
+limpieza: oye mi teléfono anda bien lento y se traba mucho qué puedo hacer para que vaya más rápido
+limpieza: ya no me deja tomar fotos porque dice que no hay espacio ayúdame a liberar espacio
+limpieza: creo que tengo un montón de fotos repetidas búscame los archivos repetidos
+encima/qr: oye me mandaron una invitación léeme el código QR que sale en la pantalla
+encima/leer: es que no traigo mis lentes léeme lo que dice la pantalla
+encima/copiar: necesito pasar esto a la tarea copia el texto de la pantalla
+encima/codigo: ya me llegó el mensaje del banco copia el código de verificación
+paginas/ir: tengo que sacar mi curp abre la página de la curp
+paginas/ir: oye quiero ver unos videos abre youtube en el navegador
+medios: tengo una nota de voz larguísima del profe pásala a texto por favor
+medios: ya terminé mi video y quiero subirlo a tiktok ponle subtítulos
+documentos: mañana tengo que entregar la tarea abre mis documentos
+documentos: tengo que escanear unas hojas para mandarlas ayúdame a escanearlas
+conectores: oye tengo un relajo con mis horarios qué tengo hoy en mi calendario
+Pantalla: ya terminé de usar el cel bloquea la pantalla
+Dormir: ya no te necesito por hoy deja de escucharme
+Callar: ya estuvo bueno cállate
+IA: ayer puse una alarma y no sonó, me enojé muchísimo
+IA: mi mamá me dijo que apagara la linterna porque gastaba mucha pila
+IA: me gusta mucho escuchar música cuando voy en el camión
+IA: por qué crees que la gente le tiene miedo a la oscuridad
+IA: escríbeme un cuento corto sobre un perro que tenía una linterna mágica
+IA: qué me recomiendas para dejar de llegar tarde a la escuela
+IA: mi jefe me mandó un correo bien feo y no sé qué contestarle
+IA: cómo le hago para pedirle perdón a mi novia después de que le grité
+IA: fíjate que el otro día se me cayó el celular y se rompió la pantalla
+IA: explícame la diferencia entre una pila y una cola en programación
+IA: no sé si comprarme una laptop o una computadora de escritorio
+IA: ayúdame a pensar en un nombre para mi negocio de carnitas
+IA: qué opinas de que los niños tengan teléfono desde chiquitos
+IA: el clima de mi casa está bien tenso porque mis papás se pelearon
+IA: si tuviera una alarma en mi casa seguro no me hubieran robado
+IA: dame tres ideas para una exposición de contaminación del aire
+IA: me duele la cabeza desde ayer y no sé si tomar algo
+IA: en la prepa nos ponían música en el recreo y estaba bien padre
+IA: el volumen de un cubo cómo se calcula si solo tengo la diagonal
+IA: quiero aprender inglés pero no tengo mucho tiempo por dónde empiezo
+IA: mi perro no quiere comer desde que cambié sus croquetas
+IA: qué hago si mi internet anda bien lento y ya reinicié el módem
+IA: tú crees que en el futuro los robots abran las puertas por nosotros
+IA: no prendas la linterna que se me acaba la pila
+IA: no quiero que pongas música ahorita estoy estudiando
+IA: el código que hice en java me marca error y no sé por qué
+IA: cuando era niño mi abuelo me despertaba a las cinco para ordeñar
+IA: ya le bajé el volumen a la tele y mi vecino se sigue quejando
+IA: necesito un consejo porque voy a tener una entrevista de trabajo
+IA: dime la verdad tú de veras escuchas todo lo que digo
