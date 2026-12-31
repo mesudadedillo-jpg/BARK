@@ -1,11 +1,11 @@
 {
- "version": "1.5.0",
+ "version": "1.5.1",
  "fecha": "2026-12-31",
  "novedades": [
-  "Todo Bark estrena el estilo del logo nuevo: ventanas, botones, íconos, avisos, alarma e instalador",
-  "El núcleo animado se mueve con la voz de Bark y se pone morado solo cuando piensa",
-  "Más ordenado en laptops y pantallas con zoom de 125 % o 150 %, y ligero sin tarjeta gráfica",
-  "En Excel ya no se enciman fechas y cantidades, y al presentar, «Ver todas» enseña cada diapositiva completa"
+  "Audio y video se tocan con los botones de Bark, con barra nueva y velocidad",
+  "Barras para arrastrar nuevas en Spotify, subtítulos, Imagen a PDF y fotos",
+  "Clima con los íconos de Bark, y Spotify sobre negro liso",
+  "Lo que borra va en rojo y los avisos de falla se distinguen por su corte rojo"
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -501,8 +501,8 @@
    8861
   ],
   "conectores/informacion.py": [
-   "50a65ec3e0b6adf17663a6bde053de8765721839c360866c30d78150c3588eea",
-   13089
+   "09ecbdc06331a5018923213e04f5219716479dd6ca61dc94d36dd7dacf9bc694",
+   13163
   ],
   "conectores/integrados.py": [
    "f4ef526f52d11e6a2e85839067b63a6b965c72fe332447474b994e91dc3e134b",
@@ -685,8 +685,8 @@
    28298
   ],
   "escritorio/parches.py": [
-   "75d6ca9356f3ef6b51d89932bc5b0bd0b88f5c4614b25015c288b310c33cb46b",
-   15134
+   "44890007399d4358674486025f3b60ba3b573bca82e47e7b328a1d208efd399c",
+   15666
   ],
   "escritorio/rutas.py": [
    "af76afd9f0cbda2e7cc4b8e270b6708619e91f8f09f64a7b8b3d7968785c417c",
@@ -717,32 +717,32 @@
    9513
   ],
   "escritorio/web/centro/ajustes.js": [
-   "187778576e7223c39c171dc9f1742f5d22cbd5f14383734d1affdf0dbdff7e64",
-   8770
+   "9252dd1780aefa471b994b1e38dfb9412060724b96d89ebc2376e7fc0a9b8bde",
+   8782
   ],
   "escritorio/web/centro/bark.css": [
-   "d8bf3bc471b7f94e88426f613b545109016efc1c9f16a267bc0da6b6326e9f3c",
-   12401
+   "0b3aadb090ed388e486c498649a0eca46bb6dbf8793b78c7aaab562897873e7c",
+   12259
   ],
   "escritorio/web/centro/bark.js": [
-   "9dbc3e08278d40de8e1d72b76c5086bb20085bba63ef19ad0c0ad0648e0d2407",
-   14886
+   "762cccce752376373e79ac6c57b68d1f4b3171090559c64f113dfd0e7a527433",
+   14795
   ],
   "escritorio/web/centro/centro.css": [
-   "da0584b419a8bd847e6d3b648a690c92a148381e5ffdac252f724f8a4b0f24e6",
-   22661
+   "69db4c5c77a941226c0fb833ae3ab69dc5434475849ea9c0603e5b09125b5a18",
+   21984
   ],
   "escritorio/web/centro/centro.js": [
-   "ce670c9414d29f1337da80161d8b1cb4a1dc643f1b007492c90d575a5b9f65c8",
-   25638
+   "2015dda458dd2413a66e3633aea9784e11191eebe768745d27f12f554f32fadf",
+   25560
   ],
   "escritorio/web/centro/dia.js": [
-   "015836306d7e3cb3cd820a169bf124a26406b78eaf25967168d6add6770c3bbe",
-   18914
+   "1576a056ca90b3fb9e449edafbbace82a75e617358a43a8b8aa5f1072a37aeed",
+   18928
   ],
   "escritorio/web/centro/encima.js": [
-   "10335db915d2c8098de79f6a15aee64a9c5f9f7faba93eda765244326b3a36e5",
-   16166
+   "9d4dc25a4e903e20b5a35a389fc0179ed23db99a4dc309bb5e38c342b8d4e6ff",
+   16148
   ],
   "escritorio/web/centro/index.html": [
    "a78f9d048b383b14c3d69ca6c882ae2c2ae748ac7f5fd734bb9513d7492ba313",
@@ -753,8 +753,8 @@
    11971
   ],
   "escritorio/web/centro/medios.js": [
-   "7dd5df0cc8ea9dd7a70c430d5cab8afd1a7434c2839b64a4bb41ad15da61ef63",
-   31055
+   "2e1ab826d4b13db12b00f6b90d1ac02ba5ba4228e00608f5e2439022d4257ee3",
+   30159
   ],
   "escritorio/web/centro/orbe.js": [
    "14b5f6275d3a979c03497853f3c3e69cfe53ad7184c6ee56a499fba5868df8fa",
@@ -765,16 +765,16 @@
    12016
   ],
   "escritorio/web/editor/escritorio.css": [
-   "09675536d34d9eb47dfbbbf3dce651d18db005c16773ecbf227e0996ff7752f2",
-   21435
+   "d2656681a36fb21f5be38b338fe0971287aac4d70053ce4eabe398c0d1d2f1ce",
+   21391
   ],
   "escritorio/web/editor/estilo/piezas.css": [
-   "0880ce319c0b78d8a498f7ddc869afecf635ece4bbc4bb050744451b77ce8710",
-   13447
+   "0f783abb89ad3239054e35a57bdd9adefc17773eb05a9748c75a5b6e1311bc4c",
+   14118
   ],
   "escritorio/web/editor/estilo/placas.css": [
-   "cc28366a977e05d3e17cc9097b922d9b4ac86d74642c81a9aa738cf635ffbf6b",
-   18822
+   "990149ea70cebaa6bb6ce7af52580fb799824be36edb7687c8389e1a4b7f69d4",
+   19505
   ],
   "escritorio/web/editor/estilo/variables.css": [
    "ffe01e586dddc99fdf2af12c90e5cb2de52dc88b679e8e88e6674804a3229fbf",
@@ -791,6 +791,10 @@
   "escritorio/web/editor/js/completar.js": [
    "fd0ed1bafed31a9090b1e24adaac91990d946199660e9d232f462aadb37c0ca3",
    12323
+  ],
+  "escritorio/web/editor/js/desliza.js": [
+   "1894877eecb512b634a975c898771d4f7c1542856ad6e040b41531b55ebdd2dc",
+   491
   ],
   "escritorio/web/editor/js/dif.js": [
    "b0ac8d4ab45d7244684b4b7e06f261e9564ce1bd721e1727b95956bc55f70b5b",
@@ -809,12 +813,12 @@
    30541
   ],
   "escritorio/web/editor/js/iconos.js": [
-   "e60db962cb29414c0a29de7a7b3085921131d1813d9c2ea9f1ea533e37fc79a2",
-   11503
+   "ffea947addf352c56ee61d5744fe917758fedace4a5b527f294a6282c8dd3ddb",
+   12385
   ],
   "escritorio/web/editor/js/imagenpdf.js": [
-   "28f0f9d4c10d5164b5aa3e85ffeac1187ea6e58d720d4ab9d835cfb9cdde5800",
-   23220
+   "331252a87c2b972cb3f732fad98cec1b825a15d8d0adc19734678ba73441dc47",
+   23326
   ],
   "escritorio/web/editor/js/ingles.js": [
    "9eddd4ed79a8426e18ea88d54c998e77672d1f743ee420c884257e0e749d80a0",
@@ -823,6 +827,10 @@
   "escritorio/web/editor/js/leido.js": [
    "0897bbee3839b8ce7f0a0706284cbfc9549ea813904dfc3a0810e78c25fe909d",
    10863
+  ],
+  "escritorio/web/editor/js/mandos.js": [
+   "0b06494458bfd2e3db549d87b1c8b380c7ae503e64697c093ae87ff30663195e",
+   2496
   ],
   "escritorio/web/editor/js/mirar.js": [
    "a31ea198843c5c1011fc0d1893a7090b96187e452971cc9865fa687bbd4dcaa3",
@@ -833,8 +841,8 @@
    4755
   ],
   "escritorio/web/editor/js/otros.js": [
-   "8449cdd07c2c37d72c09eb49d38e36c948704574494c98121658a259ad702f1f",
-   22924
+   "75b034f90c801b77ae3134abe178583aeb32e006cc237c1fc2ac4adb7ec08cb7",
+   23015
   ],
   "escritorio/web/editor/js/presentar.js": [
    "948e23490a859bd3cc8e1fb6fda00c6af38fb06aef4c1c44a917e8f5e09f91b4",
@@ -877,16 +885,16 @@
    1796
   ],
   "instalar.ps1": [
-   "a3746cf67c1d8484b9db5d4557f67db739f2b2183fb2ca66ef40c85006da2511",
-   12869
+   "ed558eedcaeda0c23709fbb22a8c7b8538f8ed885fb36ac54e9fbabbc46edaf1",
+   12736
   ],
   "interfaz/__init__.py": [
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    0
   ],
   "interfaz/hud.py": [
-   "460113fc3f074c25db7b5303c6684e2cd09746f8d027d6fd51bb6de32d591767",
-   19918
+   "72fb5472cc4bba1a8672d5a30c24e788f9da5b2a45b56f880a36d77468edc871",
+   19912
   ],
   "interfaz/pildora.py": [
    "0a058627b0b7a050787a5e10b0e64b4f5375f30ddb4c420bd45cf058bb3ab27b",
@@ -909,8 +917,8 @@
    4521
   ],
   "interfaz/ui.py": [
-   "dcdfc6efec18d1b438bd027cfacc2c73728615ba2c46362e889ac893fc28e1c2",
-   123674
+   "ce6644d34fa2f29e58719933504dfd94b4defc2ce9947b28d3cedc1d1f2cb137",
+   123823
   ],
   "main.py": [
    "73eda7565066a0a027ee44021e6ec69dd99e3d72d4c558c486aa5b0228d04919",

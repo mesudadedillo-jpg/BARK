@@ -1188,9 +1188,10 @@ def ventana_principal(e):
     c = Principal(e)
     clima = {"ciudad": "Tulancingo", "region": "Hidalgo", "temperatura": 17.4, "sensacion": 16, "humedad": 52, "viento": 9, "descripcion": "parcialmente nublado", "icono": "solnube",
              "dias": [{"nombre": n, "maxima": a, "minima": b, "lluvia": 10, "icono": "sol"} for n, a, b in (("Hoy", 21, 7), ("Mañana", 22, 8), ("Pasado", 19, 6))]}
-    c.b.raiz.after(0, lambda: c.b._mostrar_clima(clima))
-    c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo'")
+    pon, c.b._mostrar_clima = c.b._mostrar_clima, lambda d: None  # el de verdad llegaría después y taparía el de la prueba
     c.p.wait_for_timeout(4500)
+    c.b.raiz.after(0, lambda: pon(clima))
+    c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo' && document.querySelector('.k-ic svg')")
     c.foto("50-principal")
     c.b._medio = lambda: {"hay": True, "titulo": "Hasta la Raíz", "artista": "Natalia Lafourcade", "app": "Spotify", "suena": True, "duracion": 221.0, "posicion": 42.0, "portada": c.b._portada(str(MUESTRAS / "foto.jpg"))}
     c.espera("document.querySelector('.k-tapa.con')")
