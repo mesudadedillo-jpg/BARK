@@ -1,0 +1,118 @@
+/* Bark: las piezas. Va después de variables.css. Se ven armadas en ../lamina.html y en ../lamina.png */
+
+/* ---------- la placa: dos esquinas cortadas, orilla fina y un trazo de luz en cada corte ----------
+   --c corte · --f relleno · --b orilla · --l luz de los cortes
+   OJO: clip-path corta lo que se salga (menús, globos, sombras y contornos). Un menú va fuera de la placa, no adentro. */
+.n-placa, .n-boton, .n-campo, .n-chip, .n-tarjeta, .n-renglon, .n-aviso, .n-menu, .n-ventana, .n-segmentos, .n-segmentos > *, .n-barra-h, .n-icono, .n-dice, .n-lateral, .n-lateral button {
+  --c: var(--n-corte-control); --f: var(--n-panel); --b: var(--n-borde); --l: var(--n-metal);
+  border: 0; border-radius: 0; color: var(--n-texto);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  background:
+    linear-gradient(135deg, var(--l) calc(var(--c) * .7071 + 1.3px), transparent calc(var(--c) * .7071 + 1.8px)),
+    linear-gradient(-45deg, var(--l) calc(var(--c) * .7071 + 1.3px), transparent calc(var(--c) * .7071 + 1.8px)),
+    var(--f);
+  box-shadow: inset 0 0 0 1px var(--b);
+}
+/* El foco del teclado va por dentro: por fuera lo cortaría la placa. */
+:is(.n-placa, .n-boton, .n-campo, .n-chip, .n-tarjeta, .n-renglon, .n-icono, .n-lateral button, .n-segmentos > *):focus-visible { outline: 0; --l: var(--n-texto); box-shadow: inset 0 0 0 2px var(--n-texto); }
+
+/* ---------- letra ---------- */
+.n-portada { font: 600 var(--n-t-portada)/1.1 var(--n-tecnica); margin: 0; }
+.n-titulo { font: 600 var(--n-t-titulo)/1.2 var(--n-tecnica); margin: 0; }
+.n-grupo { font: 600 var(--n-t-grupo)/1.3 var(--n-letra); margin: 0; }
+.n-nota { font-size: var(--n-t-chica); color: var(--n-suave); }
+.n-numero { font: 500 56px/1 var(--n-tecnica); font-variant-numeric: tabular-nums; }
+
+/* ---------- botones ---------- */
+.n-boton { --f: var(--n-control); --b: var(--n-borde-fuerte); --l: var(--n-reposo); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--n-alto-control); padding: 0 18px; font: 600 var(--n-t-base)/1.2 var(--n-letra); cursor: pointer; transition: filter var(--n-ms-rapido) var(--n-curva), transform var(--n-ms-toque) var(--n-curva); }
+.n-boton svg { width: 18px; height: 18px; }
+.n-boton:hover:not(:disabled) { filter: brightness(1.16); }
+.n-boton:active:not(:disabled) { transform: scale(.97); }
+.n-boton.principal { --f: var(--n-reposo); --b: transparent; --l: var(--n-reposo); color: var(--n-tinta); }
+.n-boton.ia { --f: var(--n-pensando); --b: transparent; --l: var(--n-pensando); color: var(--n-tinta); }
+.n-boton.libre { --f: transparent; --b: transparent; --l: transparent; color: var(--n-reposo); }
+.n-boton.peligro { --f: color-mix(in srgb, var(--n-peligro) 14%, var(--n-panel)); --b: color-mix(in srgb, var(--n-peligro) 55%, transparent); --l: var(--n-peligro); color: var(--n-peligro); }
+.n-boton:disabled { --f: var(--n-panel); --b: var(--n-borde); --l: var(--n-borde); color: var(--n-tenue); cursor: default; }
+.n-icono { --f: transparent; --b: transparent; --l: transparent; display: inline-grid; place-items: center; width: var(--n-alto-control); height: var(--n-alto-control); padding: 0; cursor: pointer; }
+.n-icono svg { width: 20px; height: 20px; }
+.n-icono:hover { --f: var(--n-control); }
+.n-icono[aria-pressed="true"] { --f: color-mix(in srgb, var(--n-reposo) 16%, var(--n-panel)); --b: var(--n-reposo); --l: var(--n-reposo); color: var(--n-reposo-claro); }
+/* Redondo: solo para tocar música y para el micrófono. */
+.n-redondo { width: 52px; height: 52px; border: 0; border-radius: 50%; display: inline-grid; place-items: center; background: var(--n-reposo); color: var(--n-tinta); cursor: pointer; }
+
+/* ---------- campos ---------- */
+.n-campo { --f: var(--n-hueco); --l: var(--n-borde-fuerte); width: 100%; min-height: var(--n-alto-control); padding: 9px 14px; font: var(--n-t-base)/1.4 var(--n-letra); outline: 0; }
+.n-campo::placeholder { color: var(--n-tenue); opacity: 1; }
+.n-campo:focus, .n-campo:focus-visible { --l: var(--n-reposo); box-shadow: inset 0 0 0 1.5px var(--n-reposo); }
+.n-campo[aria-invalid="true"] { --b: var(--n-peligro); --l: var(--n-peligro); }
+select.n-campo { appearance: none; padding-right: 36px; }
+select.n-campo option { background: var(--n-alto); color: var(--n-texto); }
+/* Interruptor y casilla: se ponen sobre <input type="checkbox">. */
+.n-llave { appearance: none; position: relative; flex: none; width: 46px; height: 24px; margin: 0; cursor: pointer; background: var(--n-control); box-shadow: inset 0 0 0 1px var(--n-borde-fuerte); clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); transition: background var(--n-ms-rapido); }
+.n-llave::after { content: ""; position: absolute; left: 4px; top: 4px; width: 17px; height: 16px; background: var(--n-suave); clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); transition: transform var(--n-ms-normal) var(--n-curva), background var(--n-ms-rapido); }
+.n-llave:checked { background: var(--n-reposo); box-shadow: none; } .n-llave:checked::after { transform: translateX(21px); background: var(--n-tinta); }
+.n-casilla { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; cursor: pointer; background: var(--n-hueco); box-shadow: inset 0 0 0 1px var(--n-borde-fuerte); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.n-casilla:checked { box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300131C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/17px no-repeat var(--n-reposo); }
+:is(.n-llave, .n-casilla):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--n-texto); }
+.n-desliza { width: 100%; accent-color: var(--n-reposo); }
+
+/* ---------- opciones ---------- */
+.n-chip { --c: 7px; min-height: var(--n-alto-chico); padding: 0 13px; font: var(--n-t-chica)/1.2 var(--n-letra); color: var(--n-suave); --l: var(--n-borde); cursor: pointer; }
+.n-chip:hover { --f: var(--n-alto); color: var(--n-texto); }
+.n-chip[aria-pressed="true"] { --f: color-mix(in srgb, var(--n-reposo) 16%, var(--n-panel)); --b: var(--n-reposo); --l: var(--n-reposo); color: var(--n-reposo-claro); }
+.n-segmentos { --f: var(--n-hueco); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 4px; }
+.n-segmentos > * { --c: 7px; --f: transparent; --b: transparent; --l: transparent; min-height: 32px; font: var(--n-t-base)/1.2 var(--n-letra); color: var(--n-suave); cursor: pointer; }
+.n-segmentos > [aria-selected="true"] { --f: var(--n-control); --b: var(--n-reposo); --l: var(--n-reposo); color: var(--n-texto); font-weight: 600; }
+
+/* ---------- tarjetas y renglones ---------- */
+.n-tarjeta { --c: var(--n-corte-tarjeta); padding: 18px; text-align: left; font: inherit; }
+.n-tarjeta svg { width: 26px; height: 26px; color: var(--n-reposo); }
+button.n-tarjeta, a.n-tarjeta { cursor: pointer; transition: transform var(--n-ms-normal) var(--n-curva); }
+button.n-tarjeta:hover, a.n-tarjeta:hover { --f: var(--n-alto); --b: var(--n-borde-fuerte); --l: var(--n-reposo); transform: translateY(-2px); }
+.n-renglon { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 16px; text-align: left; font: inherit; }
+.n-renglon > :nth-child(2) { flex: 1; min-width: 0; } .n-renglon small { display: block; font-size: var(--n-t-chica); color: var(--n-suave); } .n-renglon svg { width: 22px; height: 22px; flex: none; color: var(--n-reposo); }
+button.n-renglon:hover { --f: var(--n-alto); --l: var(--n-reposo); }
+
+/* ---------- menú lateral, menú, ventana, barra del editor ---------- */
+.n-lateral { --c: var(--n-corte-ventana); padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; }
+.n-lateral button { --f: transparent; --b: transparent; --l: transparent; display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 12px; font: var(--n-t-base)/1.2 var(--n-letra); color: var(--n-suave); text-align: left; cursor: pointer; }
+.n-lateral svg { width: 19px; height: 19px; } .n-lateral button:hover { --f: var(--n-alto); color: var(--n-texto); }
+.n-lateral button[aria-current] { --f: color-mix(in srgb, var(--n-reposo) 14%, var(--n-panel)); --l: var(--n-reposo); color: var(--n-texto); font-weight: 600; } .n-lateral button[aria-current] svg { color: var(--n-reposo); }
+.n-menu { --c: var(--n-corte-tarjeta); --f: var(--n-alto); --b: var(--n-borde-fuerte); padding: 7px; min-width: 210px; }
+.n-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 0 11px; border: 0; background: none; color: var(--n-texto); font: var(--n-t-base)/1.2 var(--n-letra); text-align: left; cursor: pointer; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.n-menu button:is(:hover, :focus-visible) { background: var(--n-control); outline: 0; } .n-menu svg { width: 18px; height: 18px; color: var(--n-suave); } .n-menu .peligro, .n-menu .peligro svg { color: var(--n-peligro); } .n-menu hr { border: 0; height: 1px; margin: 6px 10px; background: var(--n-borde); }
+.n-ventana { --c: var(--n-corte-ventana); --f: var(--n-alto); --b: var(--n-borde-fuerte); --l: var(--n-reposo); padding: 24px; }
+/* La sombra se pone en quien envuelve a la ventana o al menú, porque la placa cortaría la suya. */
+.n-flota { filter: drop-shadow(0 18px 34px rgb(0 0 0 / .8)); }
+.n-velo { position: fixed; inset: 0; background: rgb(0 0 0 / .66); }
+.n-barra-h { display: flex; align-items: center; gap: 4px; padding: 7px 10px; }
+
+/* ---------- avisos, avance y espera ---------- */
+.n-aviso { --f: var(--n-alto); --b: var(--n-borde-fuerte); --l: var(--n-reposo); display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 16px; font-size: var(--n-t-base); }
+.n-aviso svg { width: 20px; height: 20px; flex: none; color: var(--l); } .n-aviso.bien { --l: var(--n-bien); } .n-aviso.ojo { --l: var(--n-ojo); } .n-aviso.falla { --l: var(--n-peligro); }
+/* <div class="n-avance" style="--p:62%" role="progressbar" aria-valuenow="62"> */
+.n-avance { height: 7px; background: linear-gradient(90deg, var(--n-vivo) var(--p, 0%), var(--n-control) 0); mask: var(--rayas); --rayas: linear-gradient(115deg, transparent 2.5px, #000 3px 10.5px, transparent 11px) 0 0 / 13px 7px; }
+/* <span class="n-anillo" style="--p:.4"> cinco tramos, como el aro del núcleo */
+.n-anillo { --col: var(--n-reposo); display: inline-grid; place-items: center; width: 58px; height: 58px; position: relative; font: 600 13px var(--n-letra); font-variant-numeric: tabular-nums; }
+.n-anillo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--col) calc(var(--p, 0) * 360deg), var(--n-control) 0); mask: radial-gradient(closest-side, transparent calc(100% - 5.5px), #000 calc(100% - 5px)), repeating-conic-gradient(from -4.5deg, transparent 0 9deg, #000 9.5deg 71.5deg, transparent 72deg); mask-composite: intersect; }
+.n-anillo.espera::before { background: conic-gradient(var(--n-vivo) 80deg, var(--n-control) 0); animation: n-gira 1.4s linear infinite; }
+@keyframes n-gira { to { transform: rotate(1turn); } }
+/* Punto de estado: el único brillo chico permitido fuera del núcleo. */
+.n-estado { display: inline-flex; align-items: center; gap: 10px; font: 600 var(--n-t-base) var(--n-tecnica); } .n-estado::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--n-vivo); box-shadow: 0 0 10px var(--n-vivo); }
+
+/* ---------- conversación ---------- */
+.n-dice { padding: 12px 16px; font-size: var(--n-t-leer); line-height: 1.5; width: fit-content; max-width: 82%; }
+.n-dice.tu { --f: var(--n-reposo-hondo); --b: color-mix(in srgb, var(--n-reposo) 40%, var(--n-reposo-hondo)); --l: var(--b); margin-left: auto; }
+
+/* ---------- línea de circuito: separa grupos. Nunca detrás de un texto ---------- */
+.n-circuito { height: 13px; border: 0; margin: 10px 0; position: relative; --k: var(--n-borde); background: linear-gradient(var(--k), var(--k)) 0 0 / 40% 1px no-repeat, linear-gradient(var(--k), var(--k)) 100% 8px / calc(60% - 8px) 1px no-repeat; }
+.n-circuito::before { content: ""; position: absolute; left: 40%; top: 0; width: 8px; height: 9px; background: linear-gradient(to top right, transparent calc(50% - .7px), var(--k) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .7px)); }
+.n-circuito::after { content: ""; position: absolute; right: -1px; top: 5px; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid var(--k); border-radius: 50%; background: var(--n-negro); }
+
+/* ---------- entradas ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .n-entra { animation: n-entra var(--n-ms-normal) var(--n-curva) backwards; } @keyframes n-entra { from { opacity: 0; transform: translateY(8px); } }
+  .n-ventana { animation: n-abre var(--n-ms-normal) var(--n-curva); } @keyframes n-abre { from { opacity: 0; transform: scale(.97); } }
+}
+@media (prefers-reduced-motion: reduce) { .n-anillo.espera::before { animation-duration: 4s; } }
+@media (forced-colors: active) { .n-boton, .n-campo, .n-tarjeta, .n-renglon, .n-chip { clip-path: none; border: 1px solid; } }

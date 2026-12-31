@@ -11,11 +11,11 @@
     $env:PYTHONIOENCODING = 'utf-8'
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 
-    function Di($t, $c = 'Gray') { Write-Host "  $t" -ForegroundColor $c }
-    function Paso($t) { Write-Host ''; Write-Host "  $t" -ForegroundColor Cyan }
+    function Di($t, $c = 'Gray') { Write-Host "     $t" -ForegroundColor $c }
+    function Paso($t) { Write-Host ''; Write-Host "  $([char]0x2500)$([char]0x2500) " -ForegroundColor DarkCyan -NoNewline; Write-Host $t -ForegroundColor Cyan }
     function Pregunta($t, $si = $true) {
         if ($solo) { return $si }
-        $r = Read-Host "  $t $(if ($si) { '(S/n)' } else { '(s/N)' })"
+        $r = Read-Host "     $t $(if ($si) { '(S/n)' } else { '(s/N)' })"
         if (-not $r.Trim()) { return $si }
         return $r.Trim() -match '^(s|si|sí|y|yes)$'
     }
@@ -25,9 +25,35 @@
         try { & $exe @argumentos 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $antes }
     }
 
+    # El logo, dibujado con medios bloques: _ abajo, ^ arriba, # entero. Va de cian a morado como el de verdad.
+    $logo = @(
+        '           ________'
+        '       _#^^^_     ^^^#_'
+        '     _^^ _##^         ^^_'
+        '   _#   ###^   _######__ #_'
+        '  #^   ####   #####^^^^## ^#'
+        ' _#    ####                #_'
+        ' # __   ### _####_ _##__    #'
+        ' # ^#_      ######  ####_   #'
+        ' #  ###___  ^####^   ^###   #'
+        ' ^#  ^######_    __   ###  #^'
+        '  #_   ^^^^^   _####   ## _#'
+        '   ^#        _#####   ^^ #^'
+        '     ^__  ######^^    __^'
+        '       ^#___      ___#^'
+        '           ^^^^^^^^'
+    )
+    $color = $false
+    try { $color = [bool]$Host.UI.SupportsVirtualTerminal -and -not [Console]::IsOutputRedirected } catch { }
     Write-Host ''
-    Write-Host '  B A R K' -ForegroundColor Cyan
-    Di 'Asistente y editor de archivos para tu PC'
+    for ($i = 0; $i -lt $logo.Count; $i++) {
+        $l = '    ' + $logo[$i].Replace('_', [string][char]0x2584).Replace('^', [string][char]0x2580).Replace('#', [string][char]0x2588)
+        if ($color) { $p = $i / ($logo.Count - 1); Write-Host "$([char]27)[38;2;$([int](0 + 160 * $p));$([int](207 - 132 * $p));$([int](255 - 5 * $p))m$l$([char]27)[0m" }
+        else { Write-Host $l -ForegroundColor $(if ($i -lt 9) { 'Cyan' } else { 'Magenta' }) }
+    }
+    Write-Host ''
+    Write-Host '                B A R K' -ForegroundColor White
+    Write-Host '  Asistente y editor de archivos para tu PC' -ForegroundColor Gray
 
     # ------------------------------------------------------------ dónde
     $destino = $env:BARK_DESTINO
@@ -42,7 +68,7 @@
             Di 'Encontré:'
             for ($i = 0; $i -lt $hallados.Count; $i++) { Di "$($i + 1). $($hallados[$i])" 'White' }
             Di "0. Instalar uno nuevo en $nueva" 'White'
-            $r = if ($solo) { '1' } else { Read-Host '  ¿Cuál actualizo? Escribe el número (1 si solo das Enter)' }
+            $r = if ($solo) { '1' } else { Read-Host '     ¿Cuál actualizo? Escribe el número (1 si solo das Enter)' }
             if (-not "$r".Trim()) { $r = '1' }
             $n = 0
             if (-not [int]::TryParse("$r".Trim(), [ref]$n) -or $n -lt 0 -or $n -gt $hallados.Count) { Di 'No entendí el número. No cambié nada.' 'Yellow'; return }

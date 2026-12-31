@@ -111,7 +111,7 @@ class VentanaPagina(VentanaBark):
         self.boton_voz = _Boton(self._avisa_voz)
         self.boton_vision = _Boton(self._avisa_opciones)
         self.boton_modelo = _Boton(self._avisa_opciones)
-        self._agregar("Bark", "Listo. Escríbeme aquí o toca el orbe para hablar. Funciono aunque no tengas internet.", "bark")
+        self._agregar("Bark", "Listo. Escríbeme aquí o toca el núcleo para hablar. Funciono aunque no tengas internet.", "bark")
 
     def _integrar_con_windows(self):
         pass

@@ -106,6 +106,14 @@ def igual(a, b):
 
 
 @prueba
+def lamina(e):
+    e.p.goto((RAIZ / "tests/lamina/estilo/lamina.html").as_uri())
+    e.p.wait_for_timeout(2500)
+    e.p.screenshot(path=str(SALIDA / "00-lamina.png"), full_page=True)
+    print("   version", e.js("navigator.userAgent"), "corner-shape", e.js("CSS.supports('corner-shape','bevel')"))
+
+
+@prueba
 def inicio(e):
     e.foto("01-inicio")
     assert e.js("document.querySelectorAll('.tarjeta').length") >= 6

@@ -1,0 +1,76 @@
+/* Bark: colores y medidas. Sale de fuente/generar.js. No editar a mano. */
+:root {
+  color-scheme: dark;
+  --n-negro: #000000;
+  --n-panel: #0A0F18;
+  --n-alto: #101827;
+  --n-control: #18233A;
+  --n-hueco: #04070C;
+  --n-borde: #22304A;
+  --n-borde-fuerte: #3A4E70;
+  --n-metal: #5A6C8A;
+  --n-texto: #E8F2FB;
+  --n-suave: #A0B2C7;
+  --n-tenue: #7D91A9;
+  --n-tinta: #00131C;
+  --n-reposo: #00CFFF;
+  --n-reposo-2: #2674FF;
+  --n-reposo-hondo: #092662;
+  --n-reposo-claro: #D6F8FF;
+  --n-pensando: #B66BFF;
+  --n-pensando-luz: #A020F0;
+  --n-pensando-2: #6248FF;
+  --n-pensando-hondo: #281068;
+  --n-pensando-claro: #ECD8FF;
+  --n-hablando: #D27BFF;
+  --n-hablando-luz: #BE22FF;
+  --n-hablando-2: #8030FF;
+  --n-hablando-hondo: #380E68;
+  --n-hablando-claro: #FFE2FF;
+  --n-bien: #3FE0A0;
+  --n-ojo: #FFC24D;
+  --n-peligro: #FF5468;
+
+  /* El color vivo sigue al estado de Bark. Se cambia solo con <body data-estado="reposo | pensando | hablando">. */
+  --n-vivo: var(--n-reposo); --n-vivo-2: var(--n-reposo-2); --n-vivo-hondo: var(--n-reposo-hondo); --n-vivo-claro: var(--n-reposo-claro);
+
+  --n-corte-chico: 6px;
+  --n-corte-control: 9px;
+  --n-corte-tarjeta: 13px;
+  --n-corte-ventana: 18px;
+  --n-e1: 4px;
+  --n-e2: 8px;
+  --n-e3: 12px;
+  --n-e4: 16px;
+  --n-e5: 24px;
+  --n-e6: 36px;
+  --n-t-nota: 12px;
+  --n-t-chica: 13px;
+  --n-t-base: 14px;
+  --n-t-leer: 15px;
+  --n-t-grupo: 16px;
+  --n-t-titulo: 22px;
+  --n-t-portada: 32px;
+  --n-alto-chico: 32px;
+  --n-alto-control: 40px;
+  --n-alto-grande: 48px;
+  --n-ms-toque: 90ms;
+  --n-ms-rapido: 140ms;
+  --n-ms-normal: 220ms;
+  --n-ms-lento: 420ms;
+  --n-ms-estado: 600ms;
+  --n-curva: cubic-bezier(.2, .8, .2, 1);
+  --n-letra: "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --n-tecnica: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+
+  /* Los nombres que ya usan la PC y los documentos de Android. Con cargar este archivo al final, toman el estilo nuevo. */
+  --fondo: var(--n-negro); --panel: var(--n-panel); --panel2: var(--n-alto); --borde: var(--n-borde); --hueco: var(--n-hueco);
+  --texto: var(--n-texto); --suave: var(--n-suave); --linea: var(--n-reposo); --acento: #7DE6FF; --vio: var(--n-pensando);
+  --rosa: var(--n-peligro); --ambar: var(--n-ojo); --verde: var(--n-bien);
+  --vidrio: var(--n-panel); --filo: var(--n-borde); --luz: var(--n-reposo); --titulo: var(--n-tecnica); --letra: var(--n-letra); --sale: var(--n-curva);
+}
+@property --n-vivo { syntax: "<color>"; inherits: true; initial-value: #00CFFF; }
+@property --n-vivo-2 { syntax: "<color>"; inherits: true; initial-value: #2674FF; }
+body { transition: --n-vivo var(--n-ms-estado) linear, --n-vivo-2 var(--n-ms-estado) linear; }
+body[data-estado="pensando"] { --n-vivo: var(--n-pensando); --n-vivo-2: var(--n-pensando-2); --n-vivo-hondo: var(--n-pensando-hondo); --n-vivo-claro: var(--n-pensando-claro); }
+body[data-estado="hablando"] { --n-vivo: var(--n-hablando); --n-vivo-2: var(--n-hablando-2); --n-vivo-hondo: var(--n-hablando-hondo); --n-vivo-claro: var(--n-hablando-claro); }

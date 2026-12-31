@@ -9,7 +9,7 @@ from __future__ import annotations
 PARCHES: dict[str, list[tuple[str, str]]] = {
     "index.html": [
         ('<html lang="es-MX">', '<html lang="es-MX" translate="no">'),  # Edge ofrecía traducir los documentos
-        ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="stylesheet" href="tema.css"><meta name="theme-color" content="#000000"><link rel="icon" href="bark.svg">'),
+        ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="stylesheet" href="tema.css"><link rel="stylesheet" href="estilo/variables.css"><link rel="stylesheet" href="estilo/piezas.css"><link rel="stylesheet" href="estilo/placas.css"><meta name="theme-color" content="#000000"><link rel="icon" href="bark.svg">'),
         ("<title>Bark: documentos</title>", "<title>Bark</title><meta name=\"google\" content=\"notranslate\">"),
         ('<header id="cab">', '<div id="caido" hidden>Bark se cerró. Vuelve a abrir el editor; tu trabajo quedó respaldado.</div>\n<header id="cab">'),
         ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-ver" class="ic" aria-label="Ver sin barras" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),
@@ -51,7 +51,8 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
                     "const q = this.c.className === 'mesa' && this.d.querySelector('.dia'), k = Math.min(q ? 4 : document.body.classList.contains('viendo') ? 1.35 : 1.2, (this.c.clientWidth - margen) / ancho, q ? (this.c.clientHeight - 14) / (parseFloat(q.style.height) * 4 / 3) : 9);")],
     # Al mirar un archivo no se cambia nada: el aviso es para cuando ya se está editando.
     "js/imprimir.js": [("if (!localStorage.getItem('pista-hoja'))", "if (!document.body.classList.contains('viendo') && !localStorage.getItem('pista-hoja'))")],
-    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { puntero: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v2M12 19v2M3 12h2M19 12h2', goma: 'M8 20h12M5 15l9-10 6 6-8 9H9zM10 10l6 6', cuadricula: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sube: 'M12 19V5M6 11l6-6 6 6', baja: 'M12 5v14M6 13l6 6 6-6', filtro: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z', ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
+    # Los íconos de la guía de estilo, en lugar de los del teléfono.
+    "js/ui.js": [("export function icono(n) {", "import { ICONOS } from './iconos.js';\nObject.assign(T, ICONOS);\nexport function icono(n) {")],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
@@ -69,6 +70,9 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     ],
     "js/pptx.js": [
         ("grafica(this.pq.xml(q), w, h, c.tema, c.mapa)", "grafica(this.pq.xml(q), w, h, c.tema, c.mapa, 18)"),
+    ],
+    "js/v_hoja.js": [
+        ("d.textContent = w > 20 ? '####' : ''; else d.textContent = t;", "d.textContent = w > 20 ? '####' : ''; else { d.textContent = t; if (typeof v === 'number' && t) { const pt = +(/font-size:([\\d.]+)pt/.exec(css) || [0, 11])[1], z = pt * (unidad === 'pt' ? 1 : PX), n = (t.match(/\\d/g) || []).length, sobra = (n * .507 + (t.length - n) * .33) * z - w + (unidad === 'pt' ? 4 : 6); if (sobra > 0) d.style.letterSpacing = (-sobra / t.length).toFixed(2) + unidad; } }"),
     ],
     "js/zip.js": [
         ("const locales = [], centro = []; let pos = 0;", "const locales = [], centro = [], iguales = []; let pos = 0;"),
