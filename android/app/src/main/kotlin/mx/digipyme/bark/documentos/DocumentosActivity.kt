@@ -86,7 +86,7 @@ class DocumentosActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b); archivos = Archivero(this)
         marco = FrameLayout(this).apply { setBackgroundColor(Hud.FONDO) }; setContentView(marco)
-        if (Build.VERSION.SDK_INT >= 30) { window.setDecorFitsSystemWindows(false); marco.setOnApplyWindowInsetsListener { v, i -> val s = if (completa) i.getInsets(WindowInsets.Type.ime()) else i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED } } else marco.fitsSystemWindows = true
+        if (Build.VERSION.SDK_INT >= 30) { window.setDecorFitsSystemWindows(false); marco.setOnApplyWindowInsetsListener { v, i -> val s = if (completa) i.getInsets(WindowInsets.Type.ime()) else if (lectura) i.getInsets(WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()) else i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); WindowInsets.CONSUMED } } else marco.fitsSystemWindows = true
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { atras() }
         armar(); if (b == null) recibir(intent) else mandar("inicio")
     }
@@ -137,7 +137,7 @@ class DocumentosActivity : Activity() {
         @JavascriptInterface fun decir(que: String, datos: String) { val d = runCatching { JSONObject(datos) }.getOrDefault(JSONObject()); runOnUiThread { when (que) {
             "listo" -> { lista = true; Log.i("BarkDoc", "página lista en ${android.os.SystemClock.uptimeMillis() - nacio} ms"); while (pendientes.isNotEmpty()) pendientes.removeFirst().let { mandar(it.first, it.second) } }
             "bordes" -> if (Build.VERSION.SDK_INT >= 29) { val k = resources.displayMetrics.density; val l = d.optJSONArray("l"); web?.systemGestureExclusionRects = List(l?.length() ?: 0) { i -> val r = l!!.getJSONArray(i); Rect((r.getInt(0) * k).toInt(), (r.getInt(1) * k).toInt(), (r.getInt(2) * k).toInt(), (r.getInt(3) * k).toInt()) } }
-            "salir" -> finish(); "callar" -> { leyendo = false; (ServicioBark.actual?.voz ?: propia)?.callar() }; "tirarBorrador" -> orden.execute { archivos.tirarBorrador() }; "pantalla" -> pantallaCompleta(d.optBoolean("completa")); "decir" -> ServicioBark.actual?.anunciar(d.optString("texto").take(400)); "documento" -> Mesa.conDocumento = d.optBoolean("hay")
+            "salir" -> finish(); "callar" -> { leyendo = false; (ServicioBark.actual?.voz ?: propia)?.callar() }; "tirarBorrador" -> orden.execute { archivos.tirarBorrador() }; "pantalla" -> { if (d.has("lectura")) lectura = d.optBoolean("lectura"); if (d.has("completa")) completa = d.optBoolean("completa"); pantallaCompleta() }; "decir" -> ServicioBark.actual?.anunciar(d.optString("texto").take(400)); "documento" -> Mesa.conDocumento = d.optBoolean("hay")
             "copiar" -> getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Bark", d.optString("texto").take(400_000)))
         } } }
     }
@@ -163,8 +163,17 @@ class DocumentosActivity : Activity() {
             // Cosas sueltas que la página recuerda: preferencias del corrector, portadas…
             "guardado" -> { val k = d.optString("k"); if (!k.matches(Regex("[a-z]{2,20}"))) throw Archivero.Falla("No pude guardar eso."); val g = File(File(filesDir, "documentos").apply { mkdirs() }, "$k.json"); if (d.has("v") && d.getString("v").isEmpty()) { g.delete(); JSONObject() } else if (d.has("v")) { val t = File(g.path + ".nuevo"); t.writeText(d.getString("v")); if (!t.renameTo(g)) throw Archivero.Falla("No pude guardar eso."); JSONObject() } else JSONObject().put("v", if (g.exists()) g.readText() else JSONObject.NULL) }
             "cancelar" -> { ia?.cancelar(); JSONObject() }
+            // Una foto de la cámara o de la galería, derecha y de un tamaño manejable. Android la abre, así también entran las HEIC.
+            "ajpg" -> { val (k, g) = archivos.nuevo(); try { achicar(f, g, d.optInt("max", 3000)) } catch (e: Exception) { Log.w("BarkDoc", "foto: $e"); throw Archivero.Falla("Esa imagen está dañada o es de un tipo que este teléfono no abre.") }; JSONObject().put("id", k) }
+            "foto-guardar" -> { mx.digipyme.bark.medios.Archivos.guardar(this, archivos.limpio(d.optString("nombre")), "image/jpeg") { s -> f.inputStream().use { it.copyTo(s) } }; JSONObject().put("lugar", "tu galería, en Bark") }
             else -> throw Archivero.Falla("No sé hacer eso.")
         }
+    }
+    private fun achicar(de: File, a: File, max: Int) {
+        val b = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(de)) { x, i, _ -> x.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE; val m = maxOf(i.size.width, i.size.height); if (m > max) x.setTargetSize((i.size.width.toLong() * max / m).toInt().coerceAtLeast(1), (i.size.height.toLong() * max / m).toInt().coerceAtLeast(1)) }
+        // Lo transparente queda como papel.
+        val c = if (b.hasAlpha()) android.graphics.Bitmap.createBitmap(b.width, b.height, android.graphics.Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(b, 0f, 0f, null) }; b.recycle() } else b
+        try { a.outputStream().use { check(c.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it)) } } finally { c.recycle() }
     }
     private fun datosIA() = IA(this).let { JSONObject().put("lista", it.lista).put("nombre", it.proveedor.nombre).put("pdf", it.acepta("application/pdf")) }
 
@@ -203,12 +212,12 @@ class DocumentosActivity : Activity() {
     }
     override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { val (id, que, d) = esperando.remove(c) ?: return; val si = r.firstOrNull() == PackageManager.PERMISSION_GRANTED; if (que == "foto") { if (si) enPantalla(id, que, d) else fallar(id, "Sin permiso de cámara no puedo tomar la foto. Puedes elegirla de tu galería.") } else if (si) Puente().pedir(id, que, d.toString()) else crear(id, d) }
 
-    // ------------------------------------------------------------ pantalla completa para presentar
-    private var completa = false
-    private fun pantallaCompleta(si: Boolean) {
-        completa = si; requestedOrientation = if (si) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        if (si) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); marco.setBackgroundColor(if (si) Color.BLACK else Hud.FONDO)
-        if (Build.VERSION.SDK_INT >= 30) { window.insetsController?.let { if (si) { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(WindowInsets.Type.systemBars()) } else it.show(WindowInsets.Type.systemBars()) }; marco.requestApplyInsets() } else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = if (si) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION else 0 }
+    // ------------------------------------------------------------ pantalla completa: para presentar (acostada) y para leer (como esté)
+    private var completa = false; private var lectura = false
+    private fun pantallaCompleta() {
+        val sin = completa || lectura; requestedOrientation = if (completa) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (completa) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); marco.setBackgroundColor(if (sin) Color.BLACK else Hud.FONDO)
+        if (Build.VERSION.SDK_INT >= 30) { window.insetsController?.let { if (sin) { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(WindowInsets.Type.systemBars()) } else it.show(WindowInsets.Type.systemBars()) }; marco.requestApplyInsets() } else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = if (sin) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION else 0 }
     }
 
     // ------------------------------------------------------------ cómo llegan las cosas
@@ -217,10 +226,12 @@ class DocumentosActivity : Activity() {
         @Suppress("DEPRECATION") val u = when (i.action) { Intent.ACTION_VIEW, Intent.ACTION_EDIT -> i.data; Intent.ACTION_SEND -> i.getParcelableExtra(Intent.EXTRA_STREAM); else -> null }; val pide = i.getStringExtra("orden")
         // Otra app no puede hacer que abra lo que guardo en mi carpeta privada.
         if (u?.scheme == "file" && File(u.path.orEmpty()).canonicalPath.startsWith(dataDir.canonicalPath)) return mandar("inicio")
+        @Suppress("DEPRECATION") val fotos = if (i.type?.startsWith("image/") != true) emptyList() else when (i.action) { Intent.ACTION_SEND -> listOfNotNull(u); Intent.ACTION_SEND_MULTIPLE -> i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty() ; else -> emptyList() }.filter { it.scheme == "content" }.take(60)
         when {
+            fotos.isNotEmpty() -> trabajo.execute { val l = JSONArray(); for (x in fotos) runCatching { l.put(archivos.traer(x)) }; mandarSeguro("imagenes", JSONObject().put("l", l).put("fuera", true)) }
             u != null -> { if (u.scheme == "content") archivos.recordarSi(u); traer(u, pide, i.action != null && i.getStringExtra("interno") == null) }
             i.action == Intent.ACTION_SEND && i.getStringExtra(Intent.EXTRA_TEXT) != null -> { val (id, f) = archivos.nuevo(); f.writeText(i.getStringExtra(Intent.EXTRA_TEXT)!!); mandar("abrir", JSONObject().put("id", id).put("nombre", (i.getStringExtra(Intent.EXTRA_SUBJECT)?.let { archivos.limpio(it).take(60) } ?: "Texto compartido") + ".txt").put("ext", "txt").put("nuevo", true)) }
-            i.action == Intent.ACTION_SEND || i.action == Intent.ACTION_VIEW || i.action == Intent.ACTION_EDIT -> mandar("inicio")
+            i.action == Intent.ACTION_SEND || i.action == Intent.ACTION_SEND_MULTIPLE || i.action == Intent.ACTION_VIEW || i.action == Intent.ACTION_EDIT -> mandar("inicio")
             i.getStringExtra("buscar") != null -> { val q = i.getStringExtra("buscar")!!; trabajo.execute { val l = runCatching { archivos.buscar(q) }.getOrDefault(emptyList()); runOnUiThread { when { l.size == 1 -> traer(l[0], pide, false); l.isEmpty() -> { ServicioBark.actual?.anunciar("No encontré «$q». Elígelo tú."); mandar("escoger", JSONObject().put("orden", pide ?: JSONObject.NULL)) }; else -> varios(l, pide) } } } }
             pide != null -> mandar(if (Mesa.conDocumento) "orden" else "escoger", JSONObject().put("texto", pide).put("orden", pide))
             else -> mandar(i.getStringExtra("ver") ?: "inicio", JSONObject().put("tema", i.getStringExtra("tema") ?: "").put("formato", i.getStringExtra("formato") ?: "docx").put("clase", i.getStringExtra("clase") ?: ""))

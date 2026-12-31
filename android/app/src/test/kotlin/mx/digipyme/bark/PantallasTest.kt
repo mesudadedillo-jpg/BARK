@@ -17,7 +17,7 @@ class PantallasTest {
 
     @Test fun conOtrasPalabras() {
         for ((q, t) in listOf("quitar fondo a una foto" to "Fotos", "transcribir" to "Audio a texto", "grabar clase" to "Audio a texto", "sensibilidad" to "Qué tan fácil me despierto", "respaldo" to "Guardar copia", "cambiar voz" to "Elegir voz", "gemini" to "IA externa", "clima" to "Tu ciudad", "xiaomi" to "Que no me cierren", "duplicados" to "Archivos repetidos", "virus" to "Revisar mis apps",
-            "escaner" to "Escanear", "powerpoint" to "Documentos", "spotify" to "Reproductor preferido", "tareas" to "Pendientes", "alarma" to "Recordatorios", "calendario" to "Conectores", "se apaga" to "Que no me cierren", "notion" to "Conectores", "acelerar" to "Limpiar", "mp3" to "Audio de un video", "pitido" to "Tono al escuchar", "brilo" to "Brillo", "musca" to "Música"))
+            "escaner" to "Imagen a PDF", "crear word" to "Crear documento", "foto de libreta" to "Imagen a PDF", "powerpoint" to "Documentos", "spotify" to "Reproductor preferido", "tareas" to "Pendientes", "alarma" to "Recordatorios", "calendario" to "Conectores", "se apaga" to "Que no me cierren", "notion" to "Conectores", "acelerar" to "Limpiar", "mp3" to "Audio de un video", "pitido" to "Tono al escuchar", "brilo" to "Brillo", "musca" to "Música"))
             if (Indice.buscar(q).take(5).none { it.titulo == t }) fallas += "«$q» no lleva a $t: ${Indice.buscar(q).take(5).map { it.titulo }}"; listo()
     }
 

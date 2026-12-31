@@ -147,6 +147,6 @@ class Archivero(private val ctx: Context) {
             "text/plain" to "txt", "text/csv" to "csv", "text/comma-separated-values" to "csv", "text/tab-separated-values" to "tsv", "text/markdown" to "md", "text/html" to "html", "application/json" to "json", "application/xml" to "xml", "text/xml" to "xml")
         val CONOCIDAS = MIMES.values.toSet() + setOf("dot", "xltx", "xlt", "pptm", "pot", "potx", "pps", "ott", "ots", "otp", "markdown", "htm", "log", "ini", "yml", "yaml", "java", "kt", "py", "js", "css", "sql", "c", "cpp", "php")
         /** Lo que se enseña en el selector de archivos. */
-        val ELEGIBLES = (MIMES.keys + listOf("text/*", "application/octet-stream")).toTypedArray()
+        val ELEGIBLES = (MIMES.keys + listOf("text/*", "image/jpeg", "image/png", "image/webp", "application/octet-stream")).toTypedArray()
     }
 }

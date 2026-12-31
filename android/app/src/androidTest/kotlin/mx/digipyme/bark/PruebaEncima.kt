@@ -66,7 +66,7 @@ class PruebaEncima : ConBark() {
         if (Encima.casa == null) { Log.i("BarkPrueba", shell("dumpsys voiceinteraction").take(3000)); ins.runOnMainSync { Encima.abrir(ctx) } }
         recorrer("80"); cerrar()
         // Al abrir otra cosa se quita solo.
-        ins.runOnMainSync { Encima.abrir(ctx) }; esperar(10_000, "salir otra vez") { Encima.casa != null }; SystemClock.sleep(1500); Log.i("BarkPrueba", "página: " + pedir("abre la página del SAT")); esperar(6000, "quitarse al abrir") { Encima.casa == null }; SystemClock.sleep(1500); foto("81_navegador")
+        ins.runOnMainSync { Encima.abrir(ctx) }; esperar(10_000, "salir otra vez") { Encima.casa != null }; SystemClock.sleep(1500); /* al abrirla se quita y borra lo que dijiste, así que solo se espera la respuesta */ ServicioBark.actual!!.atender("abre la página del SAT", null); esperar(20_000, "abrir la página") { "navegador" in Centro.respuesta }; Log.i("BarkPrueba", "página: ${Centro.respuesta}"); esperar(6000, "quitarse al abrir") { Encima.casa == null }; SystemClock.sleep(1500); foto("81_navegador")
     }
 
     @Test fun b_chico() {

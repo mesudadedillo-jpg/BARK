@@ -51,8 +51,9 @@ object Indice {
 
     /** Lo que se ve al abrir Bark, en este orden. */
     val PRINCIPAL = listOf(
-        h("Documentos", "Abrir, editar y crear Word, PDF, Excel y PowerPoint", R.drawable.i_documento, "archivo word pdf excel powerpoint presentacion hoja texto editar imprimir firmar", DocumentosActivity::class.java),
-        h("Escanear", "Foto de una hoja a PDF derecho", R.drawable.i_escanear, "escaner camara hoja pdf papel digitalizar", DocumentosActivity::class.java, "ver" to "escanear"),
+        h("Documentos", "Ver, editar y crear Word, PDF, Excel y PowerPoint", R.drawable.i_documento, "archivo word pdf excel powerpoint presentacion hoja texto editar imprimir firmar", DocumentosActivity::class.java),
+        h("Crear documento", "En blanco, con plantilla o sobre un tema", R.drawable.i_editar, "nuevo hacer generar tarea ensayo presentacion word excel plantilla blanco", DocumentosActivity::class.java, "ver" to "crear"),
+        h("Imagen a PDF", "Recorta, aplana y mejora tus fotos de hojas", R.drawable.i_escanear, "escaner escanear camara hoja papel digitalizar libreta apuntes fotos imagenes convertir juntar recortar filtros blanco mejorar", DocumentosActivity::class.java, "ver" to "imagenpdf"),
         h("Música", "Tus canciones, listas y artistas", R.drawable.i_musica, "canciones rolas reproductor listas playlist mp3 tocar", MusicaActivity::class.java),
         h("Notas y pendientes", "Lo que me pediste apuntar", R.drawable.i_nota, "nota pendiente tarea lista apuntar recuerdos compras", NotasActivity::class.java, "ver" to "notas"),
         h("Tu día", "Calendario, plan y lo que sigue", R.drawable.i_calendario, "calendario agenda plan planes organizar horario mes semana citas eventos", DiaActivity::class.java),
@@ -73,8 +74,7 @@ object Indice {
     /** Partes de una herramienta que vale la pena encontrar directo. */
     private val DENTRO = listOf(
         h("Abrir un documento", "Word, PDF, Excel, PowerPoint o texto", R.drawable.i_documento, "archivo abrir", DocumentosActivity::class.java, "ver" to "escoger"),
-        h("Crear un documento", "Sobre el tema que digas", R.drawable.i_documento, "nuevo hacer generar tarea ensayo presentacion", DocumentosActivity::class.java, "ver" to "crear"),
-        h("Fotos a PDF", "Junta fotos de tu galería en un PDF", R.drawable.i_documento, "imagenes convertir", DocumentosActivity::class.java, "ver" to "fotos"),
+        h("Escanear con la cámara", "Toma la foto y sale derecha", R.drawable.i_escanear, "escaner escanear hoja papel digitalizar", DocumentosActivity::class.java, "ver" to "escanear"),
         h("Unir PDF", "Varios archivos en uno", R.drawable.i_documento, "juntar combinar", DocumentosActivity::class.java, "ver" to "unir"),
         h("Portadas", "Tus modelos de portada", R.drawable.i_documento, "caratula escuela", DocumentosActivity::class.java, "ver" to "portadas"),
         h("Listas de música", "Tus listas de canciones", R.drawable.i_musica, "playlist lista", MusicaActivity::class.java, "ver" to "listas"),
@@ -100,7 +100,7 @@ object Indice {
     /** Lo que sale en la barra «Herramientas»: todo, por temas. Una prueba revisa que no falte ninguna. */
     val POR_TEMA: List<Pair<String, List<Opcion>>> by lazy {
         val m = (HERRAMIENTAS + AJUSTES.filter { it.a.con.toMap()["cual"] == null }).associateBy { it.titulo }; fun l(t: String, vararg o: String) = t to o.map { m.getValue(it) }
-        listOf(l("Documentos", "Documentos", "Abrir un documento", "Crear un documento", "Escanear", "Fotos a PDF", "Unir PDF", "Portadas"),
+        listOf(l("Documentos", "Documentos", "Crear documento", "Imagen a PDF", "Abrir un documento", "Escanear con la cámara", "Unir PDF", "Portadas"),
             l("Música, video y fotos", "Música", "Listas de música", "Reproductor preferido", "Audio a texto", "Subtítulos", "Audio de un video", "Fotos"),
             l("Tu día", "Tu día", "Alarmas", "Notas y pendientes", "Pendientes", "Recordatorios", "Recuerdos y números", "Conectores", "Mis órdenes"),
             l("Tu teléfono", "Limpiar", "Buscar basura", "Archivos repetidos", "Archivos pesados", "Papelera", "Revisar mis apps", "Apps que no uso", "Avisos de limpieza"),
@@ -190,7 +190,7 @@ object Indice {
 
     /** La pantalla de la que habla cada guía, para abrirla desde los pasos. */
     private val DE_GUIA = mapOf("Poner música" to "Música", "Alarmas y recordatorios" to "Recordatorios", "Notas y pendientes" to "Notas y pendientes", "Enseñarme cosas" to "Mis órdenes", "Enseñarme páginas y nombres" to "Mis órdenes", "Organizar tu día" to "Tu día", "Alarmas con tu sonido" to "Alarmas", "IA externa" to "IA externa", "Tu calendario" to "Conectores", "Tus contactos" to "Conectores", "Conectar servicios" to "Conectores",
-        "Abrir y editar documentos" to "Documentos", "Corregir la ortografía" to "Documentos", "Imágenes en un documento" to "Documentos", "Páginas de un PDF" to "Documentos", "Editar un PDF" to "Documentos", "Unir, dividir y proteger un PDF" to "Documentos", "Presentaciones" to "Documentos", "Escanear hojas" to "Escanear", "Portadas" to "Portadas", "Leer en voz alta" to "Documentos", "Modo estudio" to "Documentos", "Regresar un documento a como estaba" to "Documentos", "Crear documentos" to "Crear un documento",
+        "Abrir y editar documentos" to "Documentos", "Corregir la ortografía" to "Documentos", "Imágenes en un documento" to "Documentos", "Páginas de un PDF" to "Documentos", "Editar un PDF" to "Documentos", "Unir, dividir y proteger un PDF" to "Documentos", "Presentaciones" to "Documentos", "Imagen a PDF" to "Imagen a PDF", "Portadas" to "Portadas", "Leer en voz alta" to "Documentos", "Modo estudio" to "Documentos", "Regresar un documento a como estaba" to "Documentos", "Crear documentos" to "Crear documento",
         "Limpiar el teléfono" to "Limpiar", "Hacer que el teléfono vaya más rápido" to "Limpiar", "Archivos repetidos" to "Archivos repetidos", "Revisar tus apps" to "Revisar mis apps", "Pasar audio a texto" to "Audio a texto", "Grabar una clase o una junta" to "Audio a texto", "Subtítulos para tus videos" to "Subtítulos", "Quitar el fondo y aligerar fotos" to "Fotos",
         "Música del teléfono" to "Música", "Elegir tu reproductor" to "Reproductor preferido", "Audio de un video" to "Audio de un video", "Encontrar cualquier opción" to "Todo")
     fun herramienta(guia: String): Opcion? = if (guia in setOf("Bark encima de otras apps", "Leer un código QR", "Copiar o leer lo que ves", "Abrir páginas")) AJUSTES.first { it.titulo == "Asistente en pantalla" } else DE_GUIA[guia]?.let { t -> HERRAMIENTAS.firstOrNull { it.titulo == t } } ?: when (guia) { "Clima, dólar y noticias" -> AJUSTES.first { it.titulo == "Datos en vivo" }; "Que siempre esté atento" -> AJUSTES.first { it.titulo == "Que no me cierren" }; "Volumen, brillo y silencio", "Abrir y cerrar apps" -> AJUSTES.first { it.titulo == "Permisos opcionales" }; else -> null }
