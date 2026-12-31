@@ -247,7 +247,7 @@ class LimpiarActivity : Activity() {
             Lista.PAPELERA -> thread { val x = runCatching { almacen.papelera() }.getOrDefault(emptyList()).sortedByDescending { it.fecha }; runOnUiThread { if (mia == vuelta) llenar(x, l.nota) } }
             Lista.FACILES -> conCarpetas({ aviso.text = it }) { t, r ->
                 val f = ArrayList<Any>(); val porRuta = t.associateBy { it.ruta }; var n = 0L
-                if (r == null) { val x = Criba.lista(l, t); f.addAll(x) } else for ((c, x) in r.basura) { val y = almacen.comoCosas(x, porRuta, n); n -= x.size; f.add("${c.titulo} · ${peso(x.sumOf { it.tamano })}"); f.addAll(y); if (c.marcado) y.forEach { elegidas[it.id] = it } }
+                if (r == null) { val x = Criba.lista(l, t); f.addAll(x) } else for ((c, x) in r.basura) { val y = almacen.comoCosas(x, porRuta, n); n -= x.size; f.add("${c.titulo} · ${if (c == Rastreo.Clase.VACIOS) "%,d".format(x.size) else peso(x.sumOf { it.tamano })}"); f.addAll(y); if (c.marcado) y.forEach { elegidas[it.id] = it } }
                 llenar(f, if (r == null) "Capturas de hace más de dos meses, instaladores y descargas a medias." else "Revisé ${"%,d".format(r.archivos.size)} archivos y encontré ${peso(r.bytes)}. ${l.nota}")
             }
             Lista.REPETIDOS -> conCarpetas({ aviso.text = it }) { idx, r -> thread {
