@@ -36,7 +36,7 @@ sitio() { adb shell am force-stop $P; adb shell "mkdir -p /data/data/$P/shared_p
 foto() { adb exec-out screencap -p > "fotos/$1.jpg"; }
 ve() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr -d '\r' > /tmp/v.xml; }
 hay() { ve; grep -q "$1" /tmp/v.xml; }
-espera() { for _ in $(seq "$2"); do hay "$1" && return 0; sleep 1; done; return 1; }
+espera() { local f=$(($(date +%s) + $2)); while [ "$(date +%s)" -lt $f ]; do hay "$1" && return 0; sleep 0.5; done; return 1; }
 toca() { python3 - "$1" <<'P'
 import re,subprocess,sys
 t=open('/tmp/v.xml',encoding='utf-8').read()
@@ -46,6 +46,8 @@ for n in re.findall(r'<node [^>]*>',t):
 sys.exit(1)
 P
 }
+# A veces el emulador entra por red de datos: Bark pregunta antes de gastarlos.
+actualiza() { ve; toca Actualizar; for _ in 1 2 3; do sleep 1; ve; if grep -q "Bajar con datos" /tmp/v.xml; then foto 9_con_datos; toca "Bajar con datos"; di "preguntó por los datos"; return; fi; grep -q 'text="Actualizar"' /tmp/v.xml || return; done; }
 abre() { adb shell am start -n $P/$P.ui.AjustesActivity --es ir version >/dev/null; }
 
 di "empieza en $(codigo)"
@@ -53,14 +55,14 @@ sitio nada; abre; espera "Es la más nueva" 25 || falla "sin versión publicada 
 sitio bueno; abre; espera "Dar permiso" 40 || falla "no pidió permiso"; sleep 1; foto 2_permiso
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 
-sitio danado; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la dañada"; toca Actualizar; espera "dañado" 90 || falla "no dijo que llegó dañada"; foto 3_danada; [ "$(codigo)" = 11 ] || falla "instaló la dañada"
-sitio otro; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la de otra firma"; toca Actualizar; sleep 2
-for _ in $(seq 60); do ve; grep -q "no aceptó\|no pudo instalarla\|No se instaló\|bloqueó" /tmp/v.xml && break; toca "Update|Actualizar app" >/dev/null; sleep 1; done; foto 4_otra_firma; grep -q "no aceptó\|no pudo instalarla\|bloqueó" /tmp/v.xml || falla "no explicó la de otra firma"; [ "$(codigo)" = 11 ] || falla "instaló la de otra firma"
+sitio danado; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la dañada"; actualiza; espera "dañado" 60 || falla "no dijo que llegó dañada"; foto 3_danada; [ "$(codigo)" = 11 ] || falla "instaló la dañada"
+sitio otro; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la de otra firma"; actualiza; sleep 2
+for _ in $(seq 20); do ve; grep -q "no aceptó\|no pudo instalarla\|No se instaló\|bloqueó" /tmp/v.xml && break; toca "Update|Actualizar app" >/dev/null; sleep 1; done; foto 4_otra_firma; grep -q "no aceptó\|no pudo instalarla\|bloqueó" /tmp/v.xml || falla "no explicó la de otra firma"; [ "$(codigo)" = 11 ] || falla "instaló la de otra firma"
 
 # Android pide confirmar si la app intentó instalarse otra vez hace menos de 30 segundos; pasado ese rato debe entrar sola.
 sleep 35
-sitio bueno; : > /tmp/sirve.log; abre; espera 'Bajo .* de ' 60 || falla "no calculó cuánto baja"; espera 'text="Actualizar"' 5; foto 5_hay_nueva; ventana=no; T=$(date +%s); toca Actualizar
-for _ in $(seq 40); do foto 6_bajando; [ "$(codigo)" = 12 ] && break; ve; [ "$(codigo)" = 12 ] && break; toca "Update|Actualizar app" >/dev/null && ventana=si; sleep 1; done
+sitio bueno; : > /tmp/sirve.log; abre; espera 'Bajo .* de ' 60 || falla "no calculó cuánto baja"; espera 'text="Actualizar"' 5; foto 5_hay_nueva; ventana=no; T=$(date +%s); actualiza
+for _ in $(seq 20); do foto 6_bajando; [ "$(codigo)" = 12 ] && break; ve; [ "$(codigo)" = 12 ] && break; toca "Update|Actualizar app" >/dev/null && ventana=si; sleep 1; done
 [ "$(codigo)" = 12 ] && di "actualizada a $(codigo) en $(($(date +%s) - T)) s, ventana de Android: $ventana" && { [ $ventana = no ] || falla "Android pidió confirmar"; } || falla "sigue en $(codigo)"
 di "bajó $(awk '/\.apk/{s+=$3}END{printf "%.1f", s/1e6}' /tmp/sirve.log) MB de $(awk "BEGIN{printf \"%.1f\", $(stat -c %s "$2")/1e6}") MB"
 pref | grep -q '"nombre">Prueba<' && di "los ajustes siguen" || falla "se perdieron los ajustes"

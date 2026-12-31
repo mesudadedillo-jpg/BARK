@@ -173,7 +173,7 @@ class AjustesActivity : Activity() {
         thread { val r = runCatching { Actualizador.buscar(x) }; runOnUiThread { if (!isDestroyed) { if (pedido) r.fold({ if (it == null) aviso("Ya tienes la versión más nueva.") }) { aviso(it.message ?: "No pude buscar.") }; if (seccion == Seccion.VERSION) armar() } } } }
     private fun actualizar(n: mx.digipyme.bark.version.Nueva) {
         fun ya() { if (!ServicioVersion.empezar(this)) aviso("Android no me dejó empezar. Intenta otra vez.") }
-        if (Actualizador.conDatos(this)) Hud.dialogo(this, "Estás usando datos móviles").setMessage(if (Actualizador.baja >= 0) "Voy a bajar ${megas(Actualizador.baja)}." else "Voy a bajar solo lo que cambió.").setPositiveButton("Bajar con datos") { _, _ -> ya() }.setNegativeButton("Esperar a Wi-Fi", null).show() else ya()
+        if (Actualizador.conDatos(this)) Hud.dialogo(this, "Estás usando datos móviles").setMessage(if (Actualizador.baja >= 0) "Voy a bajar ${megas(Actualizador.baja)}." else "Voy a bajar solo lo que cambió.").setPositiveButton("Bajar con datos") { _, _ -> ya() }.setNegativeButton("Mejor luego", null).show() else ya()
     }
 
     // ------------------------------------------------------------ rapidez
