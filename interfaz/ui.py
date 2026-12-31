@@ -40,10 +40,10 @@ _ES_WINDOWS = sys.platform == "win32"
 # paleta del HUD para que todo Bark se vea como una sola pieza.
 COLORES = {
     "fondo": HUD["fondo"], "panel": HUD["panel"], "panel2": HUD["panel2"],
-    "panel_claro": "#0d2c3d", "borde": HUD["borde"], "texto": HUD["texto"],
+    "panel_claro": "#18233a", "borde": HUD["borde"], "texto": HUD["texto"],
     "suave": HUD["suave"], "acento": HUD["acento"], "acento2": HUD["acento2"],
-    "usuario": "#0a2838", "bark": "#071e2b", "alerta": HUD["ambar"],
-    "boton": "#0a2b3b", "boton_activo": "#0f6f80", "boton_texto": "#dffcff",
+    "usuario": "#101827", "bark": "#0a0f18", "alerta": HUD["ambar"],
+    "boton": "#101827", "boton_activo": "#3a4e70", "boton_texto": "#e8f2fb",
     "titulo": HUD["fondo"], "exito": HUD["verde"],
 }
 
@@ -729,7 +729,7 @@ class VentanaBark:
         self.chat = tk.Text(panel.cuerpo, wrap="word", state="disabled", bg=HUD["panel"], fg=HUD["texto"], height=6,
                             insertbackground=HUD["acento"], relief="flat", bd=0, font=(FUENTE_TEXTO, 10), padx=10, pady=6)
         self.chat.pack(fill="both", expand=True)
-        self.chat.tag_configure("usuario", foreground="#bfe9ff", background=COLORES["usuario"], lmargin1=90, lmargin2=90, rmargin=10, spacing1=8, spacing3=6)
+        self.chat.tag_configure("usuario", foreground="#d6f8ff", background=COLORES["usuario"], lmargin1=90, lmargin2=90, rmargin=10, spacing1=8, spacing3=6)
         self.chat.tag_configure("bark", foreground=HUD["texto"], background=COLORES["bark"], lmargin1=10, lmargin2=10, rmargin=90, spacing1=8, spacing3=6)
         self.chat.tag_configure("sistema", foreground=HUD["tenue"], justify="center", spacing1=4, spacing3=4, font=(FUENTE_TEXTO, 8))
         self.chat.tag_configure("autor_usuario", foreground=HUD["acento"], background=COLORES["usuario"], lmargin1=90, rmargin=10, font=(FUENTE_HUD, 7, "bold"), spacing1=8)
@@ -1485,9 +1485,9 @@ class VentanaBark:
     def _selector(self, padre, variable, opciones, al_cambiar):
         opciones = tuple(opciones) or (variable.get(),)
         selector = tk.OptionMenu(padre, variable, *opciones, command=al_cambiar)
-        selector.config(bg=HUD["panel2"], fg=HUD["texto"], activebackground="#0f4a5a", activeforeground=HUD["acento"], relief="flat", bd=0,
+        selector.config(bg=HUD["panel2"], fg=HUD["texto"], activebackground="#22304a", activeforeground=HUD["acento"], relief="flat", bd=0,
                         highlightthickness=1, highlightbackground=HUD["borde"], font=(FUENTE_TEXTO, 9))
-        selector["menu"].config(bg=HUD["panel2"], fg=HUD["texto"], activebackground="#0f4a5a", activeforeground=HUD["acento"], relief="flat")
+        selector["menu"].config(bg=HUD["panel2"], fg=HUD["texto"], activebackground="#22304a", activeforeground=HUD["acento"], relief="flat")
         return selector
 
     # ============================================================

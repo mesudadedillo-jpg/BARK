@@ -1117,6 +1117,8 @@ def presentar(e):
 class Principal:
     """La ventana de Bark de verdad, con su hilo de Tk, vista por Edge en una pantalla con escala de 150 %."""
 
+    con_zoom, cortadas = Editor.con_zoom, Editor.cortadas
+
     def __init__(self, e, escala=1.5, ancho=1360, alto=860):
         import threading
         from interfaz import principal, ui
@@ -1173,7 +1175,11 @@ def ventana_principal(e):
     c.con_zoom("50-principal")
     lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / Math.min(r.width, r.height), devicePixelRatio]; })()")
     assert lienzo[0] > lienzo[1] * .64, f"el núcleo sale borroso: {lienzo}"
+    nav = e.ctx.browser.new_browser_cdp_session()
+    gasto = lambda: sum(x["cpuTime"] for x in nav.send("SystemInfo.getProcessInfo")["processInfo"])
+    antes, t = gasto(), time.monotonic()
     print("   núcleo en reposo:", c.js(MIDE_NUCLEO), flush=True)
+    print(f"   procesador en reposo, sin tarjeta gráfica: {(gasto() - antes) / (time.monotonic() - t) * 100:.0f} % de un núcleo de {os.cpu_count()}", flush=True)
     c.p.locator(".escribe textarea").fill("hola, ¿cómo vas?")
     c.p.keyboard.press("Enter")
     c.espera("document.querySelectorAll('.h-m.bk').length > 1")

@@ -12,10 +12,10 @@ import tkinter as tk
 
 # Paleta HUD: azul noche con trazos cian de neón y un acento rosa, como un visor.
 HUD = {
-    "fondo": "#030a12", "rejilla": "#06141f", "panel": "#061723", "panel2": "#0a2231",
-    "borde": "#0f4656", "linea": "#18c8dc", "linea_suave": "#0b5868", "texto": "#e4fbff",
-    "suave": "#78a9b8", "tenue": "#3d6b78", "acento": "#2ff3ff", "acento2": "#8a7bff",
-    "rosa": "#ff4f7b", "ambar": "#ffc857", "verde": "#45f0b0",
+    "fondo": "#000000", "rejilla": "#04070c", "panel": "#0a0f18", "panel2": "#101827",
+    "borde": "#22304a", "linea": "#00cfff", "linea_suave": "#3a4e70", "texto": "#e8f2fb",
+    "suave": "#a0b2c7", "tenue": "#7d91a9", "acento": "#00cfff", "acento2": "#b66bff",
+    "rosa": "#ff5468", "ambar": "#ffc24d", "verde": "#3fe0a0",
 }
 
 FUENTE_HUD = "Bahnschrift"     # incluida en Windows 10/11; aspecto técnico tipo DIN
@@ -26,7 +26,7 @@ ESTADOS = {
     "en espera": (HUD["linea"], "EN ESPERA", "Toca el orbe para hablar"),
     "escuchando": (HUD["acento"], "ESCUCHANDO", "Habla con naturalidad"),
     "pensando": (HUD["acento2"], "PROCESANDO", "Razonando…"),
-    "hablando": ("#9ffcff", "RESPONDIENDO", "Toca el orbe o pulsa Esc para interrumpir"),
+    "hablando": ("#d6f8ff", "RESPONDIENDO", "Toca el orbe o pulsa Esc para interrumpir"),
     "suspendido": (HUD["ambar"], "SUSPENDIDO", "Di «Bark despierta» para reanudar"),
 }
 
@@ -289,7 +289,7 @@ class OrbeVivo(tk.Canvas):
         it["barras"] = [self.create_line(0, 0, 0, 0, width=3, capstyle="round") for _ in range(self.BARRAS)]
         it["arcos"] = [self.create_arc(0, 0, 0, 0, style="arc", width=a) for a in (3, 2, 2)]
         it["rosa"] = self.create_arc(0, 0, 0, 0, style="arc", width=3, outline=HUD["rosa"])
-        it["nucleo"] = self.create_oval(0, 0, 0, 0, fill="#04131d", outline="", tags=("nucleo",))
+        it["nucleo"] = self.create_oval(0, 0, 0, 0, fill="#00131c", outline="", tags=("nucleo",))
         it["anillo_int"] = self.create_oval(0, 0, 0, 0, outline="", width=1, tags=("nucleo",))
         it["radios"] = [self.create_line(0, 0, 0, 0, width=2, tags=("nucleo",)) for _ in range(3)]
         it["centro"] = self.create_oval(0, 0, 0, 0, outline="", width=2, tags=("nucleo",))
@@ -349,7 +349,7 @@ class OrbeVivo(tk.Canvas):
         self.itemconfig(it["anillo_int"], outline=mezclar(color, HUD["fondo"], 0.55))
         rc = r * (0.16 + 0.10 * n)
         self.coords(it["centro"], cx - rc, cy - rc, cx + rc, cy + rc)
-        self.itemconfig(it["centro"], outline=color, fill=mezclar(color, "#04131d", 0.7 - 0.5 * n))
+        self.itemconfig(it["centro"], outline=color, fill=mezclar(color, "#00131c", 0.7 - 0.5 * n))
         for k, radio in enumerate(it["radios"]):
             ang = self.fase * 0.8 + k * math.tau / 3
             self.coords(radio, cx + math.cos(ang) * rc, cy + math.sin(ang) * rc,

@@ -30,6 +30,37 @@ revisa("tiene su propio Python", py.is_file())
 r = subprocess.run([str(py.with_name("python.exe")), "-B", "-c", "import main; from interfaz import ui; from escritorio import servidor; print('importa')"], cwd=base, capture_output=True, text=True)
 revisa("carga completo", "importa" in r.stdout, r.stderr[-900:])
 
+# el instalador como lo ve la persona, en su propia ventana de PowerShell
+consola = subprocess.Popen(["conhost.exe", "powershell", "-NoProfile", "-NoExit", "-Command", "Get-Content -Raw -Encoding UTF8 instalar.ps1 | Invoke-Expression"], creationflags=0x10)
+time.sleep(6)
+foto("58-instalador")
+time.sleep(24)
+foto("59-instalador-listo")
+consola.kill()
+
+# la pastilla de «siempre atento», con sus colores
+pildora = subprocess.Popen([str(py), "-B", "-c", """
+import threading, types
+from interfaz.pildora import Pildora
+m = types.SimpleNamespace(salir=threading.Event(), silenciado=threading.Event(), silenciar=lambda si: None, terminar=lambda: None)
+p = Pildora(m)
+for i, e in enumerate(('atento', 'capturando', 'pensando', 'hablando', 'silenciado')):
+    p.raiz.after(1 + i * 3000, lambda e=e: p.mostrar_estado(e))
+p.ejecutar()
+"""], cwd=base)
+time.sleep(4)
+tiras = []
+for _ in range(5):
+    g = ImageGrab.grab()
+    tiras.append(g.crop((g.width - 460, g.height - 150, g.width, g.height - 60)))
+    time.sleep(3)
+revisa("la pastilla sigue viva", pildora.poll() is None)
+pildora.kill()
+junta = tiras[0].resize((920, 900))
+for i, t in enumerate(tiras):
+    junta.paste(t.resize((920, 180)), (0, 180 * i))
+junta.save(salida / "57-pastilla.png")
+
 # clic derecho › Abrir con Bark, con la orden que quedó en el registro
 with w.OpenKey(w.HKEY_CURRENT_USER, r"Software\Classes\*\shell\Bark\command") as k:
     orden = w.QueryValueEx(k, "")[0]

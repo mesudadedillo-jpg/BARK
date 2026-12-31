@@ -186,13 +186,13 @@ Bark pide permiso antes de usar el micrófono o la cámara por primera vez y com
 
 ## 🛰️ Interfaz HUD y modo Live
 
-Bark se instala como app de escritorio: **⚙ Ajustes › Crear acceso directo** pone a Bark (con su icono de orbe) en el Escritorio y en Inicio; desde Inicio puedes anclarlo a la barra de tareas.
+Bark se instala como app de escritorio: **⚙ Ajustes › Crear acceso directo** pone a Bark (con su logo) en el Escritorio y en Inicio; desde Inicio puedes anclarlo a la barra de tareas.
 
 `Iniciar_Bark.bat` abre un visor futurista sin la barra de título de Windows (el encabezado del HUD hace de barra: arrástralo, doble clic para maximizar). Sigue apareciendo en la barra de tareas y en Alt+Tab.
 
 - **Orbe central**: se agranda y achica como una bocina con tu voz mientras escucha y con la voz de Bark mientras habla (Gemini, OpenAI o Piper).
 - **Paneles en vivo**: reloj, clima (Open-Meteo), CPU/RAM/batería con gráfica, y lo que suena en Windows (Spotify, YouTube en el navegador…) con portada, progreso y controles. El botón ▢ de cada panel lo agranda o achica; ⤢ / ⤡ agrandan o restauran la ventana del reproductor.
-- **Modo Live** (botón o F11): solo el orbe, subtítulos y conversación por voz continua. Toca el orbe o pulsa **Esc** para interrumpirlo; con «Interrumpir hablando» activado basta con hablarle encima.
+- **Modo Live** (botón o F11): solo el núcleo, subtítulos y conversación por voz continua. Toca el núcleo o pulsa **Esc** para interrumpirlo; con «Interrumpir hablando» activado basta con hablarle encima.
 - **Gemini Live (voz a voz)**: con «Gemini Live» marcado, al activar la voz hablas directo con Gemini en tiempo real (detecta cuándo terminas, responde con su voz y se deja interrumpir). Cuando pides algo del equipo, Gemini se lo pasa al agente de Bark con sus herramientas y permisos. Lo que escribes en el chat entra a la misma conversación. Si Live no conecta (sin clave, sin cuota), Bark sigue con el modo clásico.
 - **Voces externas**: elige GEMINI, OPENAI (la voz de ChatGPT), LOCAL o AUTO en «Enlace de voz»; la elección se recuerda. La primera frase empieza a sonar mientras se sintetiza el resto.
 - **⚙ Ajustes**: micrófono, Whisper, modelos y voces de cada proveedor, visión, permisos y optimización.

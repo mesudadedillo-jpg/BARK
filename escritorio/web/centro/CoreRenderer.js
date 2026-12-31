@@ -18,7 +18,7 @@
   BC.PALETAS = {
     idle:     { principal: [0, 207, 255],  segundo: [38, 116, 255], hondo: [9, 38, 98],  claro: [214, 248, 255] },
     thinking: { principal: [160, 32, 240], segundo: [98, 72, 255],  hondo: [40, 16, 104], claro: [236, 216, 255] },
-    speaking: { principal: [190, 34, 255], segundo: [128, 48, 255], hondo: [56, 14, 104], claro: [255, 226, 255] },
+    speaking: { principal: [0, 207, 255],  segundo: [38, 116, 255], hondo: [9, 38, 98],  claro: [214, 248, 255] },   // habla en su azul: lo distingue el movimiento
   };
   BC.GEOMETRIA = {
     margen: 0.84,                                   // qué parte del lienzo ocupa el logo; el resto es para el resplandor
