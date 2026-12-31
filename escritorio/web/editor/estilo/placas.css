@@ -96,7 +96,7 @@ h1,#pagina h1{font:600 var(--n-t-titulo)/1.2 var(--n-tecnica);letter-spacing:0}h
 
 /* ---------- el editor: barras oscuras y el papel sin tocar ---------- */
 #cab{background:var(--n-negro)!important;box-shadow:inset 0 -1px var(--n-borde)!important}#pestanas-c{background:var(--n-negro)}#pestanas-c .act{background:var(--n-panel)!important;color:var(--n-texto);box-shadow:inset 0 2px var(--n-reposo)}#pestanas-c button:hover{background:var(--n-alto)}#pie,#cinta{background:var(--n-panel)!important;box-shadow:0 1px 0 var(--n-borde)!important}#estado-pc{background:var(--n-negro)}
-#lado,.ip-lado,.ip-tira,.ip-pie{background:var(--n-panel)}.v-word{background:var(--n-negro)!important}.mini img{border-radius:0}.v-ipdf{background:var(--n-negro)}.v-inicio{background:var(--n-negro)!important}#espera{background:#000000d9}
+#lado,.ip-lado,.ip-tira,.ip-pie{background:var(--n-panel)}.v-word{background:var(--n-negro)!important}.mini{border-radius:6px 0}.mini img,.marco-mini{border-radius:0}.v-ipdf{background:var(--n-negro)}.v-inicio{background:var(--n-negro)!important}#espera{background:#000000d9}
 .orbe{background:url(../bark.svg) center/contain no-repeat;box-shadow:none;width:26px;height:26px}
 @media(forced-colors:active){.b1,.b2,.chip,.tarjeta,.c-pieza,.k,.c-caja{border:1px solid!important}}
 .dif del+ins{margin-left:3px}
