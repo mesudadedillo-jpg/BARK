@@ -175,7 +175,7 @@ def repetidos(l: list[Cosa], donde: dict[str, str] | None = None, avance=lambda 
     g = grupos([list(x.values()) for x in por.values() if len(x) > 1], lambda c: _huella(c, chico, seguir), 0, 30)
     g = grupos(g, lambda c: "corto" if c.tamano <= chico else _huella(c, 1 << 62, seguir), 30, 100)
     bajadas = (donde or {}).get("Descargas", "")
-    conserva = lambda c: (bool(_COPIA.search(os.path.splitext(c.nombre)[0])), "whatsapp" in c.ruta.lower() or _en(c, bajadas), c.fecha, c.ruta)
+    conserva = lambda c: (bool(_COPIA.search(os.path.splitext(c.nombre)[0])) or bool(_CAPTURA.search(c.nombre)), "whatsapp" in c.ruta.lower() or _en(c, bajadas), c.fecha, c.ruta)
     return sorted((sorted(x, key=conserva) for x in g), key=lambda x: -x[0].tamano * (len(x) - 1))
 
 

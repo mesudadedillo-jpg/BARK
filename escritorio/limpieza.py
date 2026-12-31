@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import re
 import subprocess
 import threading
 import time
@@ -153,7 +154,7 @@ def poner(s) -> None:
             comandos._cache_inicio = None
             if not dice.startswith(("Reactivé", "Desactivé")):
                 raise Falla(dice)
-        return {"lista": [{"id": x["id"], "nombre": x["nombre"], "origen": x["origen"], "activo": x["activo"]} for x in sorted(comandos.obtener_elementos_inicio(False), key=lambda x: (not x["activo"], x["nombre"].lower()))]}
+        return {"lista": [{"id": x["id"], "nombre": re.sub(r"\s*\{[0-9A-Fa-f-]{30,}\}$", "", x["nombre"]), "origen": x["origen"], "activo": x["activo"]} for x in sorted(comandos.obtener_elementos_inicio(False), key=lambda x: (not x["activo"], x["nombre"].lower()))]}
 
     @hace("l:cierra")
     def cierra(v, d, _):
