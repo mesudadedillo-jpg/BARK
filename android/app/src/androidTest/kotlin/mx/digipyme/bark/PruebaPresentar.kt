@@ -52,7 +52,7 @@ class PruebaPresentar : ConDocumentos() {
         Log.i("BarkPrueba", "PESADO $n copia: " + js("const t=performance.now();const r=await app.guardar({modo:'copia'});ok(r&&r.uri,'no guardó: '+q('#tostada')?.textContent);return Math.round(performance.now()-t)+' ms'", 170_000)); val uri = js("return app.doc.copia")
         val tam = ctx.contentResolver.openAssetFileDescriptor(Uri.parse(uri), "r")!!.use { it.length }; Log.i("BarkPrueba", "PESADO $n la copia pesa $tam")
         try { js("const {pedirA}=await import('$ORIGEN/js/puente.js');const t=performance.now();app.sucio=false;await app.abrir(await pedirA('reciente',{uri:'$uri'}));window.t9=Math.round(performance.now()-t);await esp(800);$revisa;return 1", 170_000); Log.i("BarkPrueba", "PESADO $n reabrir: ${js("return t9")} ms")
-            js("if(q('#lapiz')&&document.body.classList.contains('viendo'))q('#lapiz').click();await esp(900);$cambia;app.toco();const t=performance.now();const r=await app.guardar({modo:'original'});ok(r,'no guardó encima: '+q('#tostada')?.textContent);window.t9=Math.round(performance.now()-t)", 170_000); Log.i("BarkPrueba", "PESADO $n encima: ${js("return t9")} ms")
+            js("if(q('#lapiz')&&document.body.classList.contains('viendo'))q('#lapiz').click();await esp(900);$cambia;app.toco();const t=performance.now();const r=$ENCIMA;ok(r,'no guardó encima: '+q('#tostada')?.textContent);window.t9=Math.round(performance.now()-t)", 170_000); Log.i("BarkPrueba", "PESADO $n encima: ${js("return t9")} ms")
         } finally { runCatching { ctx.contentResolver.delete(Uri.parse(uri), null, null) } }
     }
     @Test fun o_pesados() {
@@ -83,6 +83,7 @@ class PruebaPresentar : ConDocumentos() {
         paso("salir $n") { shell("input keyevent 4"); SystemClock.sleep(1500); js("ok(!app.vista.pres&&q('#pantalla').hidden,'no salió');ok(!app.sucio,'cambió el archivo');ok(document.body.classList.contains('viendo'),'no regresó a ver');return 1"); foto("q6_${corto}_regreso") }
     }
     @Test fun p_presentar() {
+        shell("settings put secure immersive_mode_confirmations confirmed") // el aviso de Android «Viendo en pantalla completa», que sale una sola vez en cada teléfono
         recorrido("base.pptx", "ppt"); recorrido("ocho.pdf", "pdf")
         paso("video en la presentación") { abrir("video.pptx", ver = true); js("app.vista.presentar();await hasta(()=>q('.tocar-v'),'el botón');await esp(600);q('.tocar-v').click();await hasta(()=>q('.escena video')?.currentTime>.4,'que corra',15000);return 1"); foto("q7_video"); js("app.vista.pres.sale();return 1") }
         paso("fiel al original") { abrir("fiel.pptx", ver = true); js("app.vista.presentar(0);return 1"); SystemClock.sleep(4200); val n = js("return app.vista.p.dias.length").toInt(); for (i in 0 until n) { js("app.vista.pres.ir($i);await esp(900);return 1"); foto("s%02d".format(i + 1)) }; js("app.vista.pres.sale();return 1") }

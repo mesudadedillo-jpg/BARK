@@ -65,5 +65,7 @@ abstract class ConDocumentos : ConBark() {
         fun y(k: String) = (p[1] + o.getDouble(k) * d).toInt()
         shell("input $como ${x("x")} ${y("y")} ${x("u")} ${y("v")} $ms"); SystemClock.sleep(1600)
     }
+    /** Guarda encima del original y, si pregunta, dice que sí, como lo haría la persona. */
+    protected val ENCIMA = "await (async()=>{const g=app.guardar({modo:'original'}),b=()=>[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.textContent.trim()==='Sí, cambiarlo');if(!app.doc.reemplaza)(await hasta(b,'que pregunte antes de cambiar el original')).click();return g})()"
     companion object { const val ORIGEN = DocumentosActivity.ORIGEN }
 }
