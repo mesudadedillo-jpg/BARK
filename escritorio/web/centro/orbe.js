@@ -5,7 +5,7 @@ const FRAG = `precision highp float;uniform vec2 r;uniform float t,n;uniform vec
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ru(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){float s=0.,k=.5;for(int i=0;i<4;i++){s+=k*ru(p);p=p*2.03+vec3(1.7,9.2,3.1);k*=.5;}return s;}
-void main(){vec2 u=(gl_FragCoord.xy*2.-r)/min(r.x,r.y);float d=length(u),R=.56+.07*n;
+void main(){float px=2./min(r.x,r.y);vec2 u=(gl_FragCoord.xy*2.-r)/min(r.x,r.y);float d=length(u),R=.56+.07*n;
  float an=atan(u.y,u.x),on=ru(vec3(cos(an)*1.6,sin(an)*1.6,t*.7))-.5;R+=on*(.018+.10*n);
  vec3 c=vec3(0.);float al=0.;
  if(d<R){float z=sqrt(R*R-d*d)/R;vec3 q=vec3(u/R,z);float s=t*.16;mat2 m=mat2(cos(s),-sin(s),sin(s),cos(s));vec3 p=q;p.xz=m*p.xz;
@@ -14,9 +14,9 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-r)/min(r.x,r.y);float d=length(u),R=.56+.
   vec3 co=mix(b*.30,a,ve);co=mix(co,vec3(1.),hi*.75);
   float bo=pow(1.-z,2.2);co+=mix(a,b,.5+.5*sin(an+t*.4))*bo*1.35;co*=.55+.55*z+.5*n;
   co+=vec3(1.)*pow(max(0.,dot(normalize(q),normalize(vec3(-.45,.6,.66)))),26.)*.45;
-  c=co;al=smoothstep(R,R-.012,d);}
- float ha=exp(-max(0.,d-R)*(6.2-2.6*n))*(.42+.5*n)*step(R-.012,d);c+=mix(a,b,.5+.5*sin(an*1.+t*.3))*ha;al=max(al,ha*.9);
- for(int i=0;i<2;i++){float k=float(i),ro=R+.10+.10*k+.05*n+.012*sin(t*1.3+k*2.);float g=(ru(vec3(cos(an-t*(.25-.4*k))*2.,sin(an-t*(.25-.4*k))*2.,k*7.+t*.1)));float li=smoothstep(.006,0.,abs(d-ro))*smoothstep(.42,.8,g)*(.55+n);c+=mix(a,vec3(1.),.35)*li;al=max(al,li);}
+  c=co;al=smoothstep(R,R-px*2.,d);}
+ float ha=exp(-max(0.,d-R)*(6.2-2.6*n))*(.42+.5*n)*smoothstep(R-px*2.,R,d);c+=mix(a,b,.5+.5*sin(an*1.+t*.3))*ha;al=max(al,ha*.9);
+ for(int i=0;i<2;i++){float k=float(i),ro=R+.10+.10*k+.05*n+.012*sin(t*1.3+k*2.);float g=(ru(vec3(cos(an-t*(.25-.4*k))*2.,sin(an-t*(.25-.4*k))*2.,k*7.+t*.1)));float li=smoothstep(px*1.8+.002,0.,abs(d-ro))*smoothstep(.42,.8,g)*(.55+n);c+=mix(a,vec3(1.),.35)*li;al=max(al,li);}
  float ma=smoothstep(1.,.86,d);gl_FragColor=vec4(c*ma,clamp(al,0.,1.)*ma);}`;
 export class Orbe {
   constructor(c) {

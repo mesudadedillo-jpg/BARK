@@ -10,7 +10,7 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 #menu button{position:relative;display:flex;align-items:center;gap:12px;min-height:38px;padding:7px 12px;border-radius:12px;color:var(--suave);text-align:left;font-size:14px;transition:background .15s,color .15s;flex:none}#menu button:hover{background:#ffffff0d;color:var(--texto)}#menu button.act{background:linear-gradient(100deg,#38d6ff2e,#8b7bff24);color:#fff;box-shadow:inset 0 0 0 1px #7aa2ff55}#menu button.act svg{color:var(--acento)}#menu svg{width:19px;height:19px}#menu .sep-m{flex:1 0 12px}
 #menu .pie-menu{padding:10px 12px 2px;font-size:12px;color:var(--suave)}
 #pagina{overflow:auto;padding:26px 30px 40px;outline:0;scrollbar-color:#33466b transparent}
-#pagina>*{max-width:860px}
+#pagina>*{max-width:1020px}
 h1{font:600 30px/1.15 var(--titulo);letter-spacing:-.015em;margin:0 0 6px}h1+p{margin:0 0 24px;color:var(--suave)}h2{font:600 16px var(--titulo);margin:28px 0 12px;color:var(--texto)}
 .c-rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px}
 .c-pieza{position:relative;display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:20px;background:var(--vidrio);box-shadow:inset 0 0 0 1px var(--filo);transition:transform .2s var(--sale),background .2s,box-shadow .2s}

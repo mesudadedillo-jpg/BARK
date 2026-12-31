@@ -19,7 +19,7 @@ function asoma(arriba = true) { if (!arriba && !cab.classList.contains('ve')) { 
 /** Quita o regresa las barras sin cambiar lo que se ve. */
 function barras(si) {
   const v = V(); B.classList.toggle('viendo', si); cab.hidden = lapiz.hidden = !si; $('b-ver').hidden = si || !v; if (!si) { ant.hidden = sig.hidden = true; clearTimeout(reloj); B.classList.remove('quieto'); }
-  if (v?.a instanceof HTMLTextAreaElement) v.a.readOnly = si; if (!si || !v) return; nombre.textContent = app.doc?.nombre || ''; pres.hidden = v.tipo !== 'pptx'; const s = v.soloVer; lapiz.replaceChildren(icono(s ? 'mas' : 'lapiz'), el('span', {}, s ? 'Herramientas' : 'Editar')); lapiz.title = (s ? 'Herramientas' : 'Editar') + ' (Ctrl+E)'; document.activeElement?.blur?.(); getSelection().removeAllRanges(); cuenta(); asoma();
+  if (v?.a instanceof HTMLTextAreaElement) v.a.readOnly = si; if (!si || !v) return; nombre.textContent = app.doc?.nombre || ''; pres.hidden = !v.presentar; const s = v.soloVer; lapiz.replaceChildren(icono(s ? 'mas' : 'lapiz'), el('span', {}, s ? 'Herramientas' : 'Editar')); lapiz.title = (s ? 'Herramientas' : 'Editar') + ' (Ctrl+E)'; document.activeElement?.blur?.(); getSelection().removeAllRanges(); cuenta(); asoma();
 }
 const acomoda = () => { const v = V(); if (v?.tipo === 'pptx' && app.m === 'editar') requestAnimationFrame(() => { if (V() === v) { v.ver(v.i); cuenta(); } }); else v?.ajusta?.(); };
 export async function ver() { const v = V(); if (!v || mira.si) return; app.revisor?.cierra(); v.sueltaImagen?.(true); v.desmontarEdicion?.(); v.elegir && v.tipo === 'pptx' && v.elegir(null); barras(true); if (v.tipo === 'docx' && app.m !== 'hojas') await app.modo('hojas'); acomoda(); }

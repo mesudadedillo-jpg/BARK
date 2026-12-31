@@ -12,17 +12,17 @@ from __future__ import annotations
 import queue
 import tkinter as tk
 
-from nucleo import permisos
+from nucleo import pantalla, permisos
 
 ASPECTO = {
-    "atento": ("#35d07f", "Bark · atento"),
-    "capturando": ("#3aa8ff", "Te escucho…"),
-    "pensando": ("#f2c14e", "Pensando…"),
-    "hablando": ("#b98cff", "Hablando · di «Bark» para interrumpir"),
-    "silenciado": ("#ff5a5a", "Micrófono apagado · clic para escuchar"),
+    "atento": ("#4ff0b7", "Bark · atento"),
+    "capturando": ("#38d6ff", "Te escucho…"),
+    "pensando": ("#ffc46b", "Pensando…"),
+    "hablando": ("#8b7bff", "Hablando · di «Bark» para interrumpir"),
+    "silenciado": ("#ff5c8a", "Micrófono apagado · clic para escuchar"),
     "apagado": ("#777777", "Cerrando…"),
 }
-_FONDO = "#0b1622"
+_FONDO = pantalla.PANEL
 
 
 class Pildora:
@@ -30,7 +30,9 @@ class Pildora:
         self.motor = motor
         self.al_abrir_bark = al_abrir_bark
         self._estados: queue.Queue = queue.Queue()
+        pantalla.nitido()
         self.raiz = tk.Tk()
+        self.k, self._vueltas, self._luces = pantalla.escala(self.raiz), 0, {}
         self.raiz.title("Bark")
         self.raiz.overrideredirect(True)
         self.raiz.attributes("-topmost", True)
@@ -39,10 +41,11 @@ class Pildora:
         except tk.TclError:
             pass
         self.raiz.configure(bg=_FONDO)
-        self.punto = tk.Label(self.raiz, text="●", bg=_FONDO, fg=ASPECTO["atento"][0], font=("Segoe UI", 12))
-        self.punto.pack(side="left", padx=(10, 4), pady=4)
-        self.texto = tk.Label(self.raiz, text=ASPECTO["atento"][1], bg=_FONDO, fg="#d8ecff", font=("Segoe UI", 9))
-        self.texto.pack(side="left", padx=(0, 12), pady=4)
+        self.punto = tk.Label(self.raiz, text="●", bg=_FONDO, fg=ASPECTO["atento"][0], font=("Segoe UI", 12), bd=0)
+        self.punto.pack(side="left", padx=(int(8 * self.k), int(2 * self.k)), pady=int(5 * self.k))
+        self._luz(ASPECTO["atento"][0])
+        self.texto = tk.Label(self.raiz, text=ASPECTO["atento"][1], bg=_FONDO, fg=pantalla.TEXTO, font=("Segoe UI", 9))
+        self.texto.pack(side="left", padx=(0, int(16 * self.k)), pady=int(5 * self.k))
         self.menu = tk.Menu(self.raiz, tearoff=0)
         self.menu.add_command(label="Silenciar / escuchar", command=self.alternar)
         if al_encima:
@@ -59,7 +62,25 @@ class Pildora:
         self._movida = False
         self._origen = (0, 0)
         self._colocar()
+        pantalla.redondear(self.raiz)
         self.raiz.after(80, self._revisar)
+
+    def _luz(self, color: str) -> None:
+        """El punto con su brillo, dibujado en grande y reducido para que salga liso."""
+        try:
+            from PIL import Image, ImageDraw, ImageFilter, ImageTk
+            if color not in self._luces:
+                n, g = max(18, int(26 * self.k)), 4
+                capa = Image.new("RGB", (n * g, n * g), _FONDO)
+                d, c = ImageDraw.Draw(capa), n * g / 2
+                d.ellipse([c - 7 * g * self.k, c - 7 * g * self.k, c + 7 * g * self.k, c + 7 * g * self.k], fill=color)
+                capa = Image.blend(Image.new("RGB", capa.size, _FONDO), capa.filter(ImageFilter.GaussianBlur(4 * g * self.k)), 0.75)
+                d = ImageDraw.Draw(capa)
+                d.ellipse([c - 4.5 * g * self.k, c - 4.5 * g * self.k, c + 4.5 * g * self.k, c + 4.5 * g * self.k], fill=color)
+                self._luces[color] = ImageTk.PhotoImage(capa.resize((n, n), Image.LANCZOS), master=self.raiz)
+            self.punto.config(image=self._luces[color], text="")
+        except Exception:  # noqa: BLE001 - sin Pillow queda el punto de texto
+            self.punto.config(fg=color)
 
     def _colocar(self) -> None:
         self.raiz.update_idletasks()
@@ -89,7 +110,7 @@ class Pildora:
             while True:
                 estado = self._estados.get_nowait()
                 color, texto = ASPECTO.get(estado, ASPECTO["atento"])
-                self.punto.config(fg=color)
+                self._luz(color)
                 self.texto.config(text=texto)
                 if estado == "apagado":
                     self.raiz.destroy()
@@ -100,6 +121,12 @@ class Pildora:
         if self.motor.salir.is_set():
             self.raiz.destroy()
             return
+        self._vueltas += 1
+        if self._vueltas % 8 == 0:  # mientras presentas no se ve nada encima
+            si = pantalla.presentando()
+            if si != getattr(self, "_escondida", False):
+                self._escondida = si
+                self.raiz.withdraw() if si else self.raiz.deiconify()
         self.raiz.after(80, self._revisar)
 
     def _presionar(self, evento) -> None:

@@ -18,7 +18,7 @@ from acciones import comandos
 from config import config
 from interfaz.hud import ESTADOS
 from interfaz.ui import AUTOMATICO_MIC, VentanaBark, permisos
-from nucleo import audio_vivo, gemini_live, medios
+from nucleo import audio_vivo, gemini_live, medios, pantalla
 from nucleo.bd_manager import biblioteca_conversaciones, buscar_recuerdos, estadisticas_biblioteca
 from nucleo.escuchar import modelos_whisper_disponibles, nombre_voz_local, voces_locales_disponibles
 
@@ -574,17 +574,6 @@ def ya_abierto() -> bool:
         return False
 
 
-def nitido() -> None:
-    """Lo poco que Tk todavía dibuja en este hilo (avisos de Windows) sale a la resolución real de la pantalla."""
-    try:
-        import ctypes
-        f = ctypes.windll.user32.SetThreadDpiAwarenessContext
-        f.restype, f.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
-        f(ctypes.c_void_p(-2))
-    except (AttributeError, OSError):
-        pass
-
-
 def crear(mostrar: bool = True) -> VentanaPagina:
     from escritorio import __main__ as escritorio
     s = escritorio.crear()
@@ -616,7 +605,7 @@ def iniciar() -> bool:
         return False
     if ya_abierto():
         return True
-    nitido()
+    pantalla.nitido()  # los avisos de Windows que salgan de este hilo
     b = crear()
     try:
         b.ejecutar()

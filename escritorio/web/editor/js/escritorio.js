@@ -17,6 +17,7 @@ import { ajuste, conIA, quita } from './completar.js';
 import { rico, rangoVivo, objetivo, olvida } from './objetivo.js';
 import { mira, ver as aVer } from './mirar.js';
 import { recibe } from './imagenpdf.js';
+import './presentar.js';
 window.BarkTexto = VCodigo; window.barkCrear = t => nuevoDocumento(app, { tema: t, ia: app.ia });
 const V = () => app.vista, tipo = () => V()?.tipo, falla = e => { if (e?.tipo !== 'cancelado') tostada(mensaje(e), 5000); };
 const as = new Asistente();
@@ -93,7 +94,7 @@ function atajos() { cajon('Atajos', el('dl', {}, ...Object.entries({ 'Ctrl+N, Ct
 document.addEventListener('keydown', e => {
   const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), v = V(), f = { 's': () => v && !v.soloVer && app.guardar(e.shiftKey ? { modo: 'como' } : {}), 'o': () => app.escoger(), 'n': nuevo, 'p': () => v && !v.soloVer && app.imprimir(), 'f': busca, 'h': busca, 'j': () => v && as.alterna(), '=': () => pie.z?.(1), '+': () => pie.z?.(1), '-': () => pie.z?.(-1) }[k];
   if (c && !e.altKey && f) { e.preventDefault(); e.stopPropagation(); return void f(); } if (c && (k === 'z' || k === 'y') && v && !v.r && !e.target.closest?.('input,textarea')) { e.preventDefault(); return void (k === 'y' || e.shiftKey ? v.rehacer?.() : v.deshacer?.()); }
-  if (e.key === 'F7') { e.preventDefault(); if (v?.trozos) app.ortografia(); } else if (e.key === 'F5') { e.preventDefault(); if (v?.tipo === 'pptx') v.presentar(); } else if (e.key === 'F1') { e.preventDefault(); atajos(); } else if (e.key === 'Escape' && $('pantalla').hidden) { if (cajonAbierto()) cerrarCajon(); else if (!flot.hidden) flot.hidden = true; else if (!P.hidden) app.revisor ? app.revisor.cierra() : panel(null); else if (as.abierto && as.zona.contains(document.activeElement)) as.alterna(false); }
+  if (e.key === 'F7') { e.preventDefault(); if (v?.trozos) app.ortografia(); } else if (e.key === 'F5') { e.preventDefault(); v?.presentar?.(); } else if (e.key === 'F1') { e.preventDefault(); atajos(); } else if (e.key === 'Escape' && $('pantalla').hidden) { if (cajonAbierto()) cerrarCajon(); else if (!flot.hidden) flot.hidden = true; else if (!P.hidden) app.revisor ? app.revisor.cierra() : panel(null); else if (as.abierto && as.zona.contains(document.activeElement)) as.alterna(false); }
 }, true);
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea,[contenteditable=true]')) e.preventDefault(); });
 // ------------------------------------------------------------ arrastrar un archivo a la ventana, o pegar una imagen

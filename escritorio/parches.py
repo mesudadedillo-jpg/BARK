@@ -27,6 +27,7 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("'También puedes tocar un archivo en WhatsApp, Drive o tu gestor y elegir Bark en «Abrir con».'", "'Arrastra aquí un archivo, o dale clic derecho en el Explorador y elige Abrir con › Bark.'"),
         ("'Foto a PDF derecho'", "'Con la cámara'"),
         ("g('imagen', 'Fotos a PDF', 'Desde tu galería',", "g('imagen', 'Imagen a PDF', 'Recorta, aplana y mejora',"),
+        ("...(v.tipo === 'pptx' ? [el('button', { clase: 'pres'", "...(v.presentar ? [el('button', { clase: 'pres'"),
         ("v = new VTexto(bytes, this, ext);", "v = new (window.BarkTexto || VTexto)(bytes, this, ext);"),
         ("if (bytes.length > 4e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 4 MB.`)", "if (bytes.length > 25e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 25 MB.`)"),
         # Lo que no es documento (código, imágenes, audio, zip…) lo abre la parte de escritorio.

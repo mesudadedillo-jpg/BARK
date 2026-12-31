@@ -325,7 +325,6 @@ def powerpoint(e):
     igual(e.js("window.barkPc.app.vista.p.dias.length"), n + 1)
     e.p.keyboard.press("F5")
     e.p.wait_for_selector("#pantalla:not([hidden])")
-    e.foto("16-presentando")
     e.p.keyboard.press("Escape")
 
 
@@ -1002,13 +1001,85 @@ def ventana_spotify(e):
         spotify.Control, spotify.buscar, spotify.poner, spotify.instalado = antes
 
 
+TINTA = "(() => { const c = document.querySelector('.pz-tinta'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; })()"
+
+
+@prueba
+def presentar(e):
+    for nombre in ("base.pptx", "ocho.pdf"):
+        ext = nombre.split(".")[1]
+        e.abre(nombre, editar=False)
+        assert e.p.locator("#mira-cab button[aria-label^=Presentar]").count() == 1
+        e.p.keyboard.press("F5")
+        e.p.wait_for_selector(".pz-hoja > *")
+        e.p.wait_for_timeout(900)
+        e.foto(f"70-presentar-{ext}")
+        caja = e.p.locator(".pz-caja").bounding_box()
+        alto, ancho = e.js("innerHeight"), e.js("innerWidth")
+        assert abs(caja["height"] - alto) < 2 or abs(caja["width"] - ancho) < 2, caja
+        visto = e.js("[...document.querySelectorAll('body *')].filter(x => !x.closest('#pantalla') && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && x.getClientRects().length && getComputedStyle(x).pointerEvents !== 'none').map(x => x.id || x.className).slice(0, 5)")
+        encima = e.js("(() => { const r = []; for (const [x, y] of [[5, 5], [innerWidth - 5, 5], [5, innerHeight - 5], [innerWidth - 5, innerHeight - 5], [innerWidth / 2, 20]]) r.push(!!document.elementFromPoint(x, y).closest('#pantalla')); return r; })()")
+        assert all(encima), (visto, encima)
+        donde = "(() => { const h = document.querySelector('.pz-hoja').lastElementChild; return h.textContent + '|' + (h.toDataURL ? h.toDataURL().length : ''); })()"
+        una = e.js(donde)
+        e.p.keyboard.press("ArrowRight")
+        e.p.wait_for_timeout(900)
+        dos = e.js(donde)
+        assert una != dos, "la flecha no avanzó"
+        e.p.keyboard.press("ArrowLeft")
+        e.p.wait_for_timeout(700)
+        igual(e.js(donde), una)
+        e.p.mouse.click(500, 400)
+        e.p.wait_for_timeout(700)
+        igual(e.js(donde), dos)
+        e.p.mouse.click(520, 380, button="right")
+        e.p.wait_for_selector(".pz-menu")
+        e.foto(f"71-menu-{ext}")
+        e.p.locator(".pz-menu button", has_text="Pluma").click()
+        e.p.mouse.move(400, 300); e.p.mouse.down(); e.p.mouse.move(600, 340, steps=12); e.p.mouse.move(520, 480, steps=12); e.p.mouse.up()
+        tinta = e.js(TINTA)
+        assert tinta > 300, tinta
+        igual(e.js(donde), dos)
+        e.p.keyboard.press("m")
+        e.p.mouse.move(400, 420); e.p.mouse.down(); e.p.mouse.move(800, 422, steps=10); e.p.mouse.up()
+        assert e.js(TINTA) > tinta
+        e.p.mouse.click(700, 300, button="right")
+        e.p.wait_for_selector(".pz-col")
+        e.foto(f"72-tinta-{ext}")
+        e.p.mouse.click(60, 60)
+        con = e.js(TINTA)
+        e.p.keyboard.press("PageDown")
+        e.p.wait_for_timeout(500)
+        igual(e.js(TINTA), 0)
+        e.p.keyboard.press("PageUp")
+        e.p.wait_for_timeout(500)
+        igual(e.js(TINTA), con)
+        e.p.keyboard.press("e")
+        e.p.mouse.move(380, 260); e.p.mouse.down(); e.p.mouse.move(640, 500, steps=30); e.p.mouse.up()
+        assert e.js(TINTA) < con, "el borrador no borró"
+        e.p.keyboard.press("l")
+        e.p.mouse.move(700, 300); e.p.mouse.move(820, 360, steps=8)
+        e.p.screenshot(path=str(SALIDA / f"73-puntero-{ext}.png"))
+        e.p.keyboard.press("g")
+        e.p.wait_for_selector(".pz-todas canvas, .pz-todas .dia")
+        e.p.wait_for_timeout(700)
+        e.foto(f"74-todas-{ext}")
+        e.p.keyboard.press("End")
+        e.p.wait_for_timeout(500)
+        e.p.keyboard.press("ArrowRight")
+        assert "Fin" in e.p.locator(".pz-tela").inner_text()
+        e.p.keyboard.press("Escape")
+        e.espera("document.querySelector('#pantalla').hidden && !document.body.classList.contains('presentando')")
+        assert not e.js("window.barkPc.app.sucio") and not e.js("window.barkPc.app.vista.cambiado?.() || false"), "presentar cambió el archivo"
+
+
 class Principal:
     """La ventana de Bark de verdad, con su hilo de Tk, vista por Edge en una pantalla con escala de 150 %."""
 
     def __init__(self, e, escala=1.5, ancho=1360, alto=860):
         import threading
         from interfaz import principal, ui
-        from interfaz.principal import permisos
+        from interfaz.principal import pantalla, permisos
         self.dichas, self.ui, self.antes = [], ui, (ui.procesar_mensaje, ui.hablar)
         ui.procesar_mensaje = self.contesta
         ui.hablar = lambda t, *a, **k: self.dichas.append(t)
@@ -1016,7 +1087,7 @@ class Principal:
         listo = threading.Event()
 
         def corre():
-            principal.nitido()
+            pantalla.nitido()
             self.b = principal.crear(mostrar=False)
             listo.set()
             self.b.ejecutar()

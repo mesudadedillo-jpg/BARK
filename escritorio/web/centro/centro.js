@@ -27,7 +27,7 @@ const PAGINAS = {
   encima, limpieza, dia, medios, bark, ajustes, memoria, conectores,
   async inicio() {
     P.replaceChildren(el('h1', {}, 'Herramientas'), el('p', {}, 'Todo funciona en tu PC, sin internet, salvo buscar canciones y bajar versiones.'));
-    const r = await pide('inicio') || { atento: {}, recientes: [] }; version = r.version; menu();
+    const r = await pide('inicio') || { atento: {}, recientes: [] }; if (quien() !== 'inicio') return; version = r.version; menu();
     if (r.dijo) tostada(r.dijo.texto, 6000);
     P.append(el('div', { clase: 'c-rejilla' },
       pieza('portada', 'Editor de archivos', 'Word, Excel, PDF, imágenes, código, ZIP…', () => abre({ que: 'inicio' })),
@@ -38,14 +38,14 @@ const PAGINAS = {
       pieza('campana', 'Tu día', 'Plan, calendario, alarmas y notas', () => abre({ pagina: 'dia' })),
       pieza('musica', 'Audio, video y fotos', 'Voz a texto, subtítulos y quitar el fondo', () => abre({ pagina: 'medios' })),
       pieza('escoba', 'Limpieza', 'Qué ocupa tu disco y qué frena tu PC', () => abre({ pagina: 'limpieza' })),
-      pieza('voz', 'Bark', 'La ventana principal, para platicar', () => pide('bark')),
+      window.barkEs ? null : pieza('voz', 'Bark', 'La ventana principal, para platicar', () => pide('bark')),
       r.pendiente ? pieza('reloj', 'Versión nueva lista', 'Se instala al reiniciar', () => { location.hash = 'actualizaciones'; }) : null));
     P.append(el('h2', {}, 'Siempre atento'), el('div', { clase: 'c-caja' },
       linea('Escuchar cuando digo «Bark»', r.atento.activo ? 'Encendido. Se apaga con clic derecho en su pastilla.' : 'Apagado', llave(r.atento.activo, async (v, c) => { c.disabled = true; const x = await pide('atento', { encender: v }); c.disabled = false; if (x) { c.checked = x.activo; tostada(x.dice, 5000); } }, 'Siempre atento')),
       linea('Encenderlo al prender la PC', 'Aparece en el Administrador de tareas, en Arranque', llave(r.atento.arranque, async (v, c) => { const x = await pide('atento', { arranque: v }); if (x) { c.checked = x.arranque; tostada(x.dice, 5000); } }, 'Encenderlo al prender la PC')),
       linea('«Abrir con Bark» en el clic derecho', 'Se suma a tus programas de siempre, no los cambia', llave(r.atento.explorador, async (v, c) => { const x = await pide('atento', { explorador: v }); if (x) { c.checked = x.explorador; tostada(x.dice, 6000); } }, 'Abrir con Bark en el clic derecho'))));
     if (r.recientes.length) P.append(el('h2', {}, 'Archivos recientes'), el('div', { clase: 'c-caja' }, ...r.recientes.map(x => el('div', { clase: 'c-linea' }, el('button', { type: 'button', clase: 'nombre', on: { click: () => abre({ reciente: x.uri }) } }, el('b', {}, x.nombre), el('small', {}, x.carpeta))))));
-    const ia = await pide('ia'); if (ia) P.append(el('h2', {}, 'IA para textos'), el('div', { clase: 'c-caja' }, linea(ia.lista ? ia.local ? 'La de tu PC' : ia.nombre : 'Todavía no hay una', ia.lista ? ia.local ? `${ia.modelo}. Nada sale de tu PC.` : 'Antes de mandarle un texto te pregunto.' : 'El editor, el corrector y las sugerencias funcionan sin IA. Para mejorar o resumir textos instala Ollama, o pon tu clave de Gemini en los ajustes de Bark.')));
+    const ia = await pide('ia'); if (ia && quien() === 'inicio') P.append(el('h2', {}, 'IA para textos'), el('div', { clase: 'c-caja' }, linea(ia.lista ? ia.local ? 'La de tu PC' : ia.nombre : 'Todavía no hay una', ia.lista ? ia.local ? `${ia.modelo}. Nada sale de tu PC.` : 'Antes de mandarle un texto te pregunto.' : 'El editor, el corrector y las sugerencias funcionan sin IA. Para mejorar o resumir textos instala Ollama, o pon tu clave de Gemini en los ajustes de Bark.')));
   },
 
   async spotify() {

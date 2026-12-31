@@ -448,6 +448,71 @@ if ES_WINDOWS:
             _u.SetWindowPos(hwnd, W.HWND(-1), d.libre.right - w - int(14 * escala), d.libre.bottom - h - int(12 * escala), w, h, 0x40)
         al_frente(hwnd)
 
+    def presentar(hwnd: int) -> dict | None:
+        """La hoja tapa la pantalla completa: la barra de título queda recortada y la de tareas, abajo. Regresa cómo estaba."""
+        class _MONITOR(ctypes.Structure):
+            _fields_ = [("n", W.DWORD), ("todo", W.RECT), ("libre", W.RECT), ("f", W.DWORD)]
+        with _nitido():
+            _u.MonitorFromWindow.restype = _P
+            grande, q = bool(_u.IsZoomed(hwnd)), W.RECT()
+            if grande:  # maximizada no se deja mover
+                _u.ShowWindow(hwnd, 9)
+                time.sleep(0.25)
+            _u.GetWindowRect(hwnd, ctypes.byref(q))
+            antes = {"grande": grande, "rect": (q.left, q.top, q.right - q.left, q.bottom - q.top)}
+            d = _MONITOR(n=ctypes.sizeof(_MONITOR))
+            _u.GetMonitorInfoW(_P(_u.MonitorFromWindow(W.HWND(hwnd), 2)), ctypes.byref(d))
+            m, bien = d.todo, False
+            for _ in range(4):  # al cambiar de tamaño puede cambiar el grueso de los bordes: se ajusta hasta que cuadra
+                _u.GetWindowRect(hwnd, ctypes.byref(q))
+                h = _contenido(hwnd)
+                if not h:
+                    break
+                c = W.RECT()
+                _u.GetWindowRect(h, ctypes.byref(c))
+                if (c.left, c.top, c.right, c.bottom) == (m.left, m.top, m.right, m.bottom):
+                    bien = True
+                    break
+                x, y = m.left - (c.left - q.left), m.top - (c.top - q.top)
+                w, a = (m.right - m.left) + (q.right - q.left) - (c.right - c.left), (m.bottom - m.top) + (q.bottom - q.top) - (c.bottom - c.top)
+                _u.SetWindowPos(hwnd, W.HWND(-1), x, y, w, a, 0x0460)
+                time.sleep(0.15)
+            if not bien:
+                volver(hwnd, antes)
+                return None
+            _u.GetWindowRect(hwnd, ctypes.byref(q))
+            _g = ctypes.windll.gdi32
+            _g.CreateRectRgn.restype = _P
+            _u.SetWindowRgn.argtypes = [W.HWND, _P, W.BOOL]
+            _u.SetWindowRgn(hwnd, _g.CreateRectRgn(m.left - q.left, m.top - q.top, m.right - q.left, m.bottom - q.top), True)
+        al_frente(hwnd)
+        return antes
+
+    def volver(hwnd: int, antes: dict) -> None:
+        with _nitido():
+            _u.SetWindowRgn.argtypes = [W.HWND, _P, W.BOOL]
+            _u.SetWindowRgn(hwnd, None, True)
+            _u.SetWindowPos(hwnd, W.HWND(-2), *antes["rect"], 0x0460)
+            if antes["grande"]:
+                _u.ShowWindow(hwnd, 3)
+
+    def _contenido(hwnd: int) -> int:
+        """La parte de la ventana de Edge donde se dibuja la página, sin su barra de título."""
+        r: list[tuple[int, int]] = []
+
+        @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+        def ve(h, _):
+            n = ctypes.create_unicode_buffer(60)
+            _u.GetClassNameW(h, n, 60)
+            if n.value == "Chrome_RenderWidgetHostHWND" and _u.IsWindowVisible(h):
+                q = W.RECT()
+                _u.GetWindowRect(h, ctypes.byref(q))
+                r.append(((q.right - q.left) * (q.bottom - q.top), int(h)))
+            return True
+
+        _u.EnumChildWindows(hwnd, ve, 0)
+        return max(r)[1] if r else 0
+
     def esconder(hwnd: int) -> None:
         _u.ShowWindow(hwnd, 0)
 
@@ -468,6 +533,8 @@ else:  # para poder probar lo demás en otros sistemas
     def buscar_ventana(titulo: str, exacto: bool = False) -> int: return 0
     def poner_encima(hwnd: int, junto: int, ancho: int, alto: int) -> None: pass
     def esconder(hwnd: int) -> None: pass
+    def presentar(hwnd: int) -> dict | None: return None
+    def volver(hwnd: int, antes: dict) -> None: pass
     def existe(hwnd: int) -> bool: return False
     def ceder_turno() -> None: pass
     def copiar(texto: str) -> bool: return False

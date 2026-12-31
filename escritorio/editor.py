@@ -99,6 +99,26 @@ def poner(s: Servidor) -> None:
         else:
             s.ventana().avisar("inicio")
 
+    @hace("presenta")
+    def presenta(v, d, _):
+        """Pone la ventana a tapar toda la pantalla y la regresa a como estaba. Mientras, Bark no saca avisos."""
+        from nucleo import mirada, pantalla
+        antes = getattr(v, "presenta", None)
+        if d.get("si") and not antes:
+            hwnd = mirada.buscar_ventana(str(d.get("titulo") or "?")[:60], exacto=True)
+            como = mirada.presentar(hwnd) if hwnd else None
+            if not como:
+                return {"bien": False}
+            v.presenta = (hwnd, como)
+            pantalla.presentando(hwnd)
+            return {"bien": True}
+        if not d.get("si"):
+            pantalla.presentando(0)
+            if antes:
+                v.presenta = None
+                mirada.volver(*antes)
+        return {"bien": bool(d.get("si"))}
+
     @hace("medio")
     def medio(v, d, _):
         return {"url": direccion_media(permitido(v, d.get("uri", "")))}

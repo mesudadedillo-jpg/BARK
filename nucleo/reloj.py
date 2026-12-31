@@ -22,14 +22,14 @@ from datetime import datetime, timedelta
 from xml.sax.saxutils import escape
 
 from config import config
-from nucleo import dia
+from nucleo import dia, pantalla
 
 ES_WINDOWS = sys.platform == "win32"
 _SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SONIDOS = os.path.join(config.CARPETA_BASE, "escritorio", "datos", "sonidos")
 #: Después de tanto, ya no suena: se avisa que se pasó.
 TARDE = 10 * 60
-FONDO, PANEL, LINEA, TEXTO, SUAVE = "#020b14", "#0a2231", "#18c8dc", "#e8f6fb", "#7fa9b8"
+FONDO, PANEL, LINEA, TEXTO, SUAVE = pantalla.FONDO, pantalla.PANEL, pantalla.LINEA, pantalla.TEXTO, pantalla.SUAVE
 
 
 # ------------------------------------------------------------ la cita con Windows
@@ -231,35 +231,38 @@ class Tarjetas:
 
     def poner(self, titulo: str, texto: str, botones, dura: int = 0) -> None:
         tk = self.tk
-        w = tk.Toplevel(self.raiz, bg=LINEA)
+        k = pantalla.escala(self.raiz)
+        w = tk.Toplevel(self.raiz, bg=PANEL)
         w.overrideredirect(True)
         w.attributes("-topmost", True)
-        d = tk.Frame(w, bg=PANEL, padx=16, pady=12)
-        d.pack(padx=(4, 1), pady=1, fill="both", expand=True)
+        d = tk.Frame(w, bg=PANEL, padx=int(20 * k), pady=int(16 * k))
+        d.pack(fill="both", expand=True)
         arriba = tk.Frame(d, bg=PANEL)
         arriba.pack(fill="x")
         tk.Label(arriba, text=titulo, bg=PANEL, fg=LINEA, font=("Segoe UI Semibold", 10)).pack(side="left")
         cierra = tk.Label(arriba, text="✕", bg=PANEL, fg=SUAVE, font=("Segoe UI", 10), cursor="hand2")
         cierra.pack(side="right")
         cierra.bind("<Button-1>", lambda _: self.quitar(w))
-        tk.Label(d, text=texto, bg=PANEL, fg=TEXTO, font=("Segoe UI", 12), wraplength=330, justify="left", anchor="w").pack(fill="x", pady=(4, 10))
+        tk.Label(d, text=texto, bg=PANEL, fg=TEXTO, font=("Segoe UI", 12), wraplength=int(330 * k), justify="left", anchor="w").pack(fill="x", pady=(int(5 * k), int(14 * k)))
         f = tk.Frame(d, bg=PANEL)
         f.pack(fill="x")
         for i, (t, hace) in enumerate(botones):
-            b = tk.Label(f, text=t, bg=LINEA if i == 0 else "#123b4c", fg="#02141a" if i == 0 else TEXTO, font=("Segoe UI Semibold", 10), padx=14, pady=5, cursor="hand2")
-            b.pack(side="left", padx=(0, 8))
+            b = tk.Label(f, text=t, bg=LINEA if i == 0 else pantalla.ALTO, fg="#04101c" if i == 0 else TEXTO, font=("Segoe UI Semibold", 10), padx=int(16 * k), pady=int(7 * k), cursor="hand2")
+            b.pack(side="left", padx=(0, int(8 * k)))
             b.bind("<Button-1>", lambda _, h=hace: (h and h(), self.quitar(w)))
         self.l.append(w)
         self.acomodar()
+        pantalla.redondear(w)
         if dura:
             w.after(dura * 1000, lambda: self.quitar(w))
 
     def acomodar(self) -> None:
-        y = self.raiz.winfo_screenheight() - 60
+        k = pantalla.escala(self.raiz)
+        y, ancho = self.raiz.winfo_screenheight() - int(60 * k), int(380 * k)
         for w in self.l:
             w.update_idletasks()
-            y -= w.winfo_reqheight() + 10
-            w.geometry(f"{max(380, w.winfo_reqwidth())}x{w.winfo_reqheight()}+{self.raiz.winfo_screenwidth() - max(380, w.winfo_reqwidth()) - 14}+{y}")
+            y -= w.winfo_reqheight() + int(10 * k)
+            w.geometry(f"{max(ancho, w.winfo_reqwidth())}x{w.winfo_reqheight()}+{self.raiz.winfo_screenwidth() - max(ancho, w.winfo_reqwidth()) - int(14 * k)}+{y}")
 
     def quitar(self, w) -> None:
         if w in self.l:
@@ -304,14 +307,14 @@ def _pantalla_alarma(tk, raiz, x: dict, fin) -> None:
         c.delete("all")
         u = min(an, al) / 100
         r = u * (30 + 1.2 * abs((time.monotonic() * 0.8) % 2 - 1))
-        c.create_oval(an / 2 - r, al * .4 - r, an / 2 + r, al * .4 + r, outline="#0d4454", width=u * .5)
+        c.create_oval(an / 2 - r, al * .4 - r, an / 2 + r, al * .4 + r, outline="#1b2743", width=u * .5)
         c.create_arc(an / 2 - r, al * .4 - r, an / 2 + r, al * .4 + r, start=-(time.monotonic() * 40) % 360, extent=80, style="arc", outline=LINEA, width=u * .6)
-        c.create_text(an / 2, al * .37, text=dia.hora(n.hour * 60 + n.minute, True).split(" ", 1)[0], fill=TEXTO, font=("Segoe UI Light", int(u * 13)))
-        c.create_text(an / 2, al * .5, text=x["titulo"], fill=LINEA, font=("Segoe UI", int(u * 2.6)))
-        for i, (t, que, fondo, letra) in enumerate((("5 minutos más", "luego", "#123b4c", TEXTO), ("Apagar", "apagar", LINEA, "#02141a"))):
+        c.create_text(an / 2, al * .37, text=dia.hora(n.hour * 60 + n.minute, True).split(" ", 1)[0], fill=TEXTO, font=("Segoe UI Light", -int(u * 17.3)))
+        c.create_text(an / 2, al * .5, text=x["titulo"], fill=LINEA, font=("Segoe UI", -int(u * 3.5)))
+        for i, (t, que, fondo, letra) in enumerate((("5 minutos más", "luego", pantalla.ALTO, TEXTO), ("Apagar", "apagar", LINEA, "#04101c"))):
             x1, y1, x2, y2 = an / 2 + (i - 1) * u * 42 + u * 2, al * .8, an / 2 + i * u * 42 - u * 2, al * .8 + u * 11
             c.create_rectangle(x1, y1, x2, y2, fill=fondo, outline="", tags=que)
-            c.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=t, fill=letra, font=("Segoe UI Semibold", int(u * 2.6)), tags=que)
+            c.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=t, fill=letra, font=("Segoe UI Semibold", -int(u * 3.4)), tags=que)
             c.tag_bind(que, "<Button-1>", lambda _, q=que: acaba(q))
         if time.monotonic() - empezo > 600:
             return acaba("sola")
@@ -332,6 +335,9 @@ def _pantalla_alarma(tk, raiz, x: dict, fin) -> None:
 def mostrar(l: list[dict]) -> None:
     """Enseña todo lo que toca y espera a que la persona lo atienda."""
     import tkinter as tk
+    if not any(x.get("prueba") for x in l) and pantalla.esperar_presentacion():
+        l = [{**x, "tarde": True, "presentaba": True} for x in l]
+    pantalla.nitido()
     raiz = tk.Tk()
     raiz.withdraw()
     quedan = [x for x in l if x["de"] == "alarma" and not x["tarde"]]
@@ -341,7 +347,7 @@ def mostrar(l: list[dict]) -> None:
             continue
         hora = dia.hora(x["cuando"].hour * 60 + x["cuando"].minute, True)
         if x["de"] == "alarma":
-            t.poner("Se te pasó una alarma", f"{x['titulo']}, de las {hora}. La PC estaba apagada o suspendida.", [("Entendido", None)])
+            t.poner("Se te pasó una alarma", f"{x['titulo']}, de las {hora}. {'Estabas presentando.' if x.get('presentaba') else 'La PC estaba apagada o suspendida.'}", [("Entendido", None)])
             continue
         luego = lambda x=x: (dia.poner_aviso(datetime.now() + timedelta(minutes=10), x["texto"]), programar())
         listo = (lambda x=x: (dia.cambiar(dia.PASOS, x["id"], hecho=True), programar())) if x["de"] == "plan" else None
