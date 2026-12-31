@@ -1,7 +1,7 @@
 # Bark para Android
 
 El mismo Bark de la PC, hecho para el teléfono: dices **«Bark, pon una alarma a las siete»** y lo hace, sin internet y sin esperar.
-Es una app nativa en Kotlin, sin librerías de interfaz. No es el programa de Windows empaquetado: comparte la idea (enrutador directo, permiso antes de lo delicado, memoria local, el orbe) y la voz.
+Es una app nativa en Kotlin, sin librerías de interfaz. No es el programa de Windows empaquetado: comparte la idea (enrutador directo, permiso antes de lo delicado, memoria local, el núcleo animado) y la voz.
 
 ## Cómo escucha
 
@@ -324,7 +324,7 @@ android/app/src/main/kotlin/mx/digipyme/bark/
 ├── datos/      notas, pendientes, recuerdos (SQLite)
 ├── encima/     Bark sobre otras apps, códigos QR y páginas
 ├── servicio/   servicio en primer plano, avisos, asistente, permisos opcionales
-└── ui/         orbe, pantalla principal, ajustes
+└── ui/         núcleo animado, pantalla principal, ajustes
 ```
 
 ## Actualizaciones
