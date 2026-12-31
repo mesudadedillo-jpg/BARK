@@ -103,7 +103,7 @@ object OrdenesMusica : Modulo {
             "meter" -> { if (!b.conPermiso) return permiso(); val c = Buscador.mejor(d["cancion"]!!, b.canciones())?.cancion ?: return Respuesta("No tengo ${d["cancion"]} en tu teléfono."); Respuesta(meter(ctx, listOf(c), d["nombre"]!!)) }
             "revolver" -> { val l = if (r != null) Reproductor.cola else b.canciones(); if (l.isEmpty()) return if (!b.conPermiso) permiso() else Respuesta("No estoy tocando nada."); Reproductor.tocar(ctx, l, revuelto = true); Respuesta("Va, en aleatorio.") }
             "repetir0", "repetir1", "repetir2" -> { if (r == null) return Respuesta("Eso solo lo puedo hacer con la música que pongo yo."); Reproductor.repetir = o.accion.last().digitToInt(); ya { }; Respuesta(listOf("Ya no repito.", "La repito hasta que me digas.", "Repito la lista.")[Reproductor.repetir]) }
-            "cual" -> Respuesta(Reproductor.cancion?.takeIf { r != null }?.let { "Es ${it.nombre}." } ?: "Solo sé qué suena cuando la música la pongo yo.")
+            "cual" -> Respuesta(Reproductor.cancion?.takeIf { Reproductor.puesta }?.let { "Es ${it.nombre}." } ?: "Solo sé qué suena cuando la música la pongo yo.")
             "renombrar", "borrar" -> {
                 if (!b.conPermiso) return permiso()
                 val c = d["cancion"]?.let { q -> Buscador.mejor(q, b.canciones())?.cancion ?: return Respuesta("No tengo $q en tu teléfono.") } ?: Reproductor.cancion?.takeIf { r != null && o.accion == "renombrar" }

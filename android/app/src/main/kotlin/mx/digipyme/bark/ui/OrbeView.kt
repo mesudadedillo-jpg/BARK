@@ -21,6 +21,7 @@ import kotlin.random.Random
 /** El núcleo de Bark: el mismo orbe de la PC, que late con tu voz y con la suya. */
 class OrbeView(ctx: Context) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var dibujado = 0L; private var pedido = 0L; private var extra = 0L
     private val o = RectF()
     private val desfase = FloatArray(BARRAS) { Random.nextFloat() * TAU }
     private val ondas = ArrayList<FloatArray>() // edad, radio inicial
@@ -94,7 +95,10 @@ class OrbeView(ctx: Context) : View(ctx) {
         p.style = Paint.Style.STROKE; p.color = col; c.drawCircle(cx, cy, rc, p)
 
         // En reposo se dibuja más lento para cuidar la batería.
-        if (isShown) postInvalidateDelayed(when (e) { Estado.APAGADO, Estado.PAUSADO, Estado.OCUPADO -> 120L; Estado.ESPERA -> if (n < 0.03f) 80L else 33L; else -> 25L })
+        // Y si el teléfono no alcanza a dibujar tan seguido, se espera más para dejarle aire al resto de la app.
+        val ya = android.os.SystemClock.uptimeMillis(); if (pedido > 0) extra = if (ya - dibujado - pedido > 40) minOf(extra + 30, 250) else maxOf(0, extra - 2)
+        dibujado = ya; pedido = extra + when (e) { Estado.APAGADO, Estado.PAUSADO, Estado.OCUPADO -> 120L; Estado.ESPERA -> 33L; else -> 16L }
+        if (isShown) postInvalidateDelayed(pedido) else pedido = 0
     }
 
     private fun radial(c: Canvas, cx: Float, cy: Float, a: Float, r1: Float, r2: Float) = c.drawLine(cx + cos(a) * r1, cy + sin(a) * r1, cx + cos(a) * r2, cy + sin(a) * r2, p)

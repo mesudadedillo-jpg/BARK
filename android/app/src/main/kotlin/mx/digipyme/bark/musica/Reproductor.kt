@@ -92,7 +92,7 @@ class Reproductor : Service() {
     fun siguiente() { if (cola.isEmpty()) return; indice = (indice + 1) % cola.size; poner() }
     fun anterior() { if (cola.isEmpty()) return; if (posicion > 4000) irA(0) else { indice = (indice - 1 + cola.size) % cola.size; poner() } }
     fun irA(ms: Long) { runCatching { mp?.seekTo(ms, MediaPlayer.SEEK_CLOSEST) }; mostrar() }
-    fun cerrar() { runCatching { mp?.release() }; mp = null; sistema<AudioManager>().abandonAudioFocusRequest(foco); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(encargo); actual = null; avisar() }
+    fun cerrar() { runCatching { mp?.release() }; mp = null; sistema<AudioManager>().abandonAudioFocusRequest(foco); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(encargo); actual = null; pedida = 0; avisar() }
     override fun onDestroy() { unregisterReceiver(ruido); mp?.release(); mp = null; sesion.release(); if (actual === this) actual = null; avisar(); super.onDestroy() }
     override fun onTaskRemoved(i: Intent?) { if (!sonando) cerrar() }
 
@@ -120,6 +120,9 @@ class Reproductor : Service() {
         /** 0 no, 1 la misma, 2 toda la lista. */
         @Volatile var repetir = 0
         val cancion get() = cola.getOrNull(indice)
+        @Volatile private var pedida = 0L
+        /** Ya hay música puesta, o se acaba de pedir y todavía va arrancando. */
+        val puesta get() = actual != null || (pedida > 0 && android.os.SystemClock.uptimeMillis() - pedida < 10_000)
         private val oyentes = CopyOnWriteArraySet<() -> Unit>()
         fun oir(f: () -> Unit) { oyentes += f }
         fun dejarDeOir(f: () -> Unit) { oyentes -= f }
@@ -128,7 +131,7 @@ class Reproductor : Service() {
         fun tocar(ctx: Context, l: List<Cancion>, desde: Int = 0, revuelto: Boolean = false) {
             if (l.isEmpty()) return
             cola = if (revuelto) l.shuffled() else l; indice = if (revuelto) 0 else desde.coerceIn(0, l.lastIndex)
-            ctx.startForegroundService(Intent(ctx, Reproductor::class.java))
+            pedida = android.os.SystemClock.uptimeMillis(); ctx.startForegroundService(Intent(ctx, Reproductor::class.java))
         }
         /** Lo borrado o renombrado no debe seguir en la cola con el nombre viejo. */
         fun olvidar(ids: Set<Long>) { val c = cancion; if (c != null && c.id in ids) actual?.let { r -> Handler(Looper.getMainLooper()).post { r.cerrar() } }; cola = cola.filter { it.id !in ids }; indice = cola.indexOfFirst { it.id == c?.id }.coerceAtLeast(0) }
