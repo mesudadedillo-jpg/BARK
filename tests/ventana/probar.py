@@ -476,6 +476,7 @@ def imagen_a_pdf(e):
     c = asa.bounding_box()
     x, y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
     e.p.mouse.move(x, y)
+    print("   asa", x, y, e.js("([x, y]) => { const a = document.elementFromPoint(x, y); return [a?.className, a?.id, a?.outerHTML.slice(0, 120), innerWidth, innerHeight, devicePixelRatio, JSON.stringify(document.querySelectorAll('.ip-asa')[2].getBoundingClientRect())]; }", [x, y]), flush=True)
     e.p.mouse.down()
     e.p.mouse.move(x - 40, y - 60, steps=6)
     e.foto("53-recorte-a-mano")
