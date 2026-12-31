@@ -33,5 +33,7 @@ class PantallasTest {
 
     @Test fun lasGuiasEstanEnUnTema() { assertEquals(Guias.TODAS.size, Guias.POR_TEMA.sumOf { it.second.size }); for (g in Guias.TODAS) Indice.herramienta(g.titulo); assertEquals(Indice.HERRAMIENTAS.size, Indice.HERRAMIENTAS.map { it.titulo }.toSet().size) }
 
+    /** Los atajos de la principal salen sin IA, a cualquier hora. */
+    @Test fun losAtajosSeEntienden() { val r = mx.digipyme.bark.cerebro.Respuestas(java.io.File("src/main/assets/respuestas.txt").readLines().asSequence()); for (h in 0..23) for (t in Indice.atajos(h).second) if (Enrutador.interpretar(t) == null && r.buscar(t) == null) fallas += "«$t» no se entiende"; listo() }
     @Test fun laBarraTraeTodo() { val b = Indice.POR_TEMA.flatMap { it.second }.map { it.titulo }; assertEquals(emptySet<String>(), Indice.HERRAMIENTAS.map { it.titulo }.toSet() - b.toSet()); assertEquals(b.size, b.toSet().size) }
 }

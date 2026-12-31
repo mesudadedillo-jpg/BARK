@@ -91,6 +91,11 @@ object Indice {
 
     val HERRAMIENTAS = PRINCIPAL + DENTRO
 
+    /** Órdenes de un toque para la principal: las de esta hora, y todas. */
+    fun atajos(hora: Int): Pair<List<String>, List<String>> {
+        val h = when (hora) { in 5..11 -> listOf("Organiza mi día", "¿Cómo está el clima?", "Noticias"); in 12..18 -> listOf("¿Qué tengo hoy?", "Pon música", "Noticias"); else -> listOf("Pon una alarma a las 6", "¿Qué tengo mañana?", "Pon no molestar") }
+        return h to (h + listOf("Organiza mi día", "Prende la linterna", "Pon música", "¿Cómo está el clima?", "¿Cuánta batería tengo?", "¿Cuánto espacio tengo?", "Cuéntame un chiste", "¿Qué puedes hacer?")).distinct()
+    }
     /** Lo que sale en la barra «Herramientas»: todo, por temas. Una prueba revisa que no falte ninguna. */
     val POR_TEMA: List<Pair<String, List<Opcion>>> by lazy {
         val m = (HERRAMIENTAS + AJUSTES.filter { it.a.con.toMap()["cual"] == null }).associateBy { it.titulo }; fun l(t: String, vararg o: String) = t to o.map { m.getValue(it) }

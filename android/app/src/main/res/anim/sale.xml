@@ -1,0 +1,3 @@
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/decelerate_cubic" android:duration="170" android:zAdjustment="top">
+    <translate android:fromXDelta="0" android:toXDelta="14%" /><alpha android:fromAlpha="1" android:toAlpha="0" android:duration="130" />
+</set>

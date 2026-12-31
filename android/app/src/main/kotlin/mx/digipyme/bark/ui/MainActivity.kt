@@ -46,6 +46,7 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var marco: android.widget.FrameLayout
     private lateinit var flecha: View
     private lateinit var barra: View
+    private lateinit var ahora: LinearLayout
     private var cajon: View? = null
 
     override fun onCreate(b: Bundle?) {
@@ -106,6 +107,8 @@ class MainActivity : Activity(), Centro.Oyente {
         platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.LINEA_SUAVE, dp(1f)); setPadding(dp(14), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }; cartas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0) }
         c.addView(platica, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(10), dp(16), 0) }); pintadas = null; c.addView(cartas)
 
+        ahora = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }; c.addView(ahora)
+        c.addView(atajos(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         interruptor = Hud.boton(this, "") { if (ajustes.atento) ServicioBark.apagar(this).also { ajustes.atento = false; cambio() } else encender() }
         sonido = Hud.boton(this, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(this, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
         for (b in listOf(interruptor, sonido)) { b.setPadding(dp(8), dp(6), dp(8), dp(6)); b.textSize = 14f }
@@ -149,6 +152,28 @@ class MainActivity : Activity(), Centro.Oyente {
         cajon = null; marco = android.widget.FrameLayout(this).apply { addView(raiz, MATCH_PARENT, MATCH_PARENT) }; setContentView(marco); raiz.isFocusableInTouchMode = true; raiz.requestFocus() // que el teclado no salga solo
         cambio()
     }
+    // ------------------------------------------------------------ lo de este momento
+    /** Órdenes de un toque. Cambian con la hora, y las que más tocas van primero; esa cuenta no sale del teléfono. */
+    private fun atajos(): View {
+        val (deHoy, l) = Indice.atajos(java.time.LocalTime.now().hour)
+        val veces = { t: String -> ajustes.datos.getInt("atajo_$t", 0) }
+        return android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(dp(24)); clipToPadding = false; setPadding(dp(16), 0, dp(16), 0)
+            addView(Hud.fila(context).apply { for (t in l.sortedByDescending { if (it in deHoy) maxOf(veces(it), 3) else veces(it) }) addView(Hud.accion(context, t, Hud.LINEA_SUAVE) { ajustes.datos.edit().putInt("atajo_$t", veces(t) + 1).apply(); contestar(t) }.apply { setTextColor(Hud.TEXTO); minHeight = dp(44); minimumHeight = dp(44) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) }) }) }
+    }
+    /** Lo que sigue hoy. Se busca aparte para que la pantalla salga sin esperar. */
+    private fun loQueSigue() {
+        if (!::ahora.isInitialized) return
+        Thread {
+            val min = java.time.LocalTime.now().let { it.hour * 60 + it.minute }; val hoy = java.time.LocalDate.now()
+            val x = runCatching { mx.digipyme.bark.datos.Memoria(this).use { m -> mx.digipyme.bark.dia.Dia(this, m).de(hoy).firstOrNull { !it.hecho && it.de != mx.digipyme.bark.dia.Dia.De.ALARMA && it.desde >= 0 && maxOf(it.hasta, it.desde + 10) >= min } } }.getOrNull()
+            runOnUiThread { if (isDestroyed) return@runOnUiThread; ahora.removeAllViews(); ahora.visibility = if (x == null) View.GONE else View.VISIBLE; if (x != null) ahora.agregar(Hud.fila(this).apply {
+                addView(Hud.renglon(context, x.texto, if (x.desde <= min) "Ahora, desde las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}" else (x.desde - min).let { f -> "Sigue ${if (f < 60) "en $f min" else "a las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}"}" }, R.drawable.i_calendario, relleno = Hud.PANEL2) { startActivity(Intent(context, mx.digipyme.bark.dia.DiaActivity::class.java)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                if (x.de == mx.digipyme.bark.dia.Dia.De.PLAN) addView(Hud.botonIcono(context, R.drawable.i_palomita, "Ya hice ${x.texto}", Hud.VERDE) { mx.digipyme.bark.datos.Memoria(context).use { m -> m.paso(x.id)?.let { p -> mx.digipyme.bark.dia.Dia(context, m).cambiar(p.copy(hecho = true)) } }; loQueSigue() })
+            }, 10) }
+        }.start()
+    }
+    override fun onResume() { super.onResume(); loQueSigue() }
+
     /** La barra de arriba: baja un cajón con todas las herramientas por temas. Se arma la primera vez y se queda listo. */
     private fun herramientas(abrir: Boolean) {
         val v = cajon ?: run { if (!abrir) return; cajonNuevo().also { cajon = it; marco.addView(it, android.widget.FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = IntArray(2).let { p -> barra.getLocationInWindow(p); val m = IntArray(2); marco.getLocationInWindow(m); p[1] - m[1] + barra.height } }); it.visibility = View.GONE } }
