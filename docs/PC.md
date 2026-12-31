@@ -29,6 +29,7 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 | **Encima de tus programas** | **Ctrl + Alt + B** en cualquier programa: corrige o mejora lo que seleccionaste y lo pone por ti, lee en voz alta, resume, traduce, copia textos, enlaces, teléfonos y códigos, y lee códigos QR diciendo a dónde llevan. No lee contraseñas ni guarda lo que ve. |
 | **Limpieza** | Qué ocupa el disco y qué frena la PC: repetidos, pesados, capturas, instaladores, temporales, cachés y programas que arrancan solos. Tú marcas y confirmas; tus archivos van a la Papelera. |
 | **Tu día** | Dile o escribe lo que quieres hacer y lo acomoda alrededor de tus eventos: «organiza mi día: tarea, gimnasio y súper a las 5». Trae el mes, pendientes, notas y alarmas con cuatro sonidos o tu canción, que suenan aunque Bark esté cerrado. |
+| **Audio, video y fotos** | «Transcribe el último audio»: clases, juntas y notas de voz a texto, sin internet, con sus minutos. «Ponle subtítulos al último video»: los corriges, eliges cómo se ven y sale un MP4 nuevo. «Quítale el fondo a la última foto», bajar el peso y cambiar el formato, una o muchas. El oído en español son 100 MB que se bajan una vez. |
 | **Spotify** | Una ventana chica para pausar, cambiar, buscar y poner canciones en tu Spotify. |
 
 ## Lo de Android que en Windows no aplica
@@ -38,7 +39,7 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 - **Llamadas y contactos del teléfono:** Windows no deja que un programa marque por ti.
 - **Permisos de Android y la burbuja del sistema:** en Windows su lugar lo ocupa la pastilla de Bark.
 
-## Lo que sigue
+## Modelos incluidos
 
-- **1.2:** Tu día, alarmas y notas en ventanas como las del teléfono.
-- **1.3:** audio a texto, subtítulos de lo que suena y tus fotos ordenadas.
+- Separar el fondo de las fotos: U²-Netp (Apache-2.0), en `escritorio/datos/fondo.onnx`.
+- Pasar voz a texto: NVIDIA FastConformer en español (CC BY 4.0). Se baja aparte.

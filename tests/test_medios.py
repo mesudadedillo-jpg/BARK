@@ -4,6 +4,7 @@ import io
 import os
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -107,6 +108,7 @@ class TestOrdenes(unittest.TestCase):
             for i, n in enumerate(("Clase de árboles.ogg", "nota.m4a", "foto.jpg")):
                 with open(r := os.path.join(t, "Descargas", n), "wb") as f:
                     f.write(b"x" * 9)
+                time.sleep(0.05)
                 os.utime(r, (1_760_000_000 + i * 90000,) * 2)
             self.assertIn("«nota»", medios.transcribir_audio("ultimo"))
             self.assertIn("«Clase de árboles»", medios.transcribir_audio("nombre:clase de arboles"))
