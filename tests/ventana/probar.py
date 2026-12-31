@@ -661,7 +661,7 @@ def bark_encima(e):
         campo.fill("copia el texto de la pantalla")
         campo.press("Enter")
         c.p.locator(".e-renglones button", has_text="Hola maestro").wait_for()
-        assert "Necesito un día más" in (mirada._portapapeles() or ""), mirada._portapapeles()
+        assert "Necesito un día más" in (mirada._portapapeles() or ""), repr(mirada._portapapeles())
         campo.fill("presiona el botón guardar")
         campo.press("Enter")
         c.p.get_by_role("button", name="Sí, tócalo").click()

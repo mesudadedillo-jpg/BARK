@@ -10,6 +10,6 @@ window.BARK_REGLAS_EN = [
 /* Español: lo que se confunde más al escribir rápido y depende de lo que hay alrededor. */
 window.BARK_REGLAS_ES = [
   [/(?<=[\p{L}\d] )mas(?!\p{L})/giu, 'más', 'De cantidad lleva tilde. Sin tilde quiere decir «pero».'],
-  [/(?<=(?:^|[^\p{L}])(?:sé|se|sabes?|saben|saber|sabía|dime|dímelo|explica|explicar|explícame|entiendo|entiende|entender|pregunta|preguntó|preguntar|averiguar|ver|digas) )por ?que(?!\p{L})/giu, 'por qué', 'Cuando se pregunta algo son dos palabras y lleva tilde.'],
+  [/(?<=(?:^|[^\p{L}])(?:no sé|no se|no sabe|no saben|sabes|dime|explícame|explicame|no entiendo|preguntó|me pregunto) )porque(?!\p{L})|(?<=(?:^|[^\p{L}])(?:sé|se|sabes?|saben|saber|sabía|dime|explica|explicar|explícame|entiendo|entiende|entender|pregunta|preguntó|pregunto|preguntar|averiguar|ver|digas) )por que(?!\p{L})/giu, 'por qué', 'Cuando se pregunta algo son dos palabras y lleva tilde.'],
   [/(?<=\p{L} |, ?)(?<!¿[^?]*)(?<!(?:sé|se|sabes?|saben|saber|sabía|dime|explica|explicar|explícame|entiendo|entiende|entender|pregunta|preguntó|preguntar|averiguar|ver|digas|raz[oó]n|motivo|causa|opt[eéoó]\p{L}*|esfuerz\p{L}*|preocup\p{L}*|vot\p{L}*) )por que(?= (?:no|ya|me|te|se|le|les|lo|la|nos|es|son|era|estoy|está|estaba|tengo|tiene|tenía|hay|hubo|el|los|las|mi|tu|su|yo|él|ella|quiero|quería|voy|va|fue|fui|necesito|hoy|ayer|en|a|así|siempre|nunca|todo|todos|también)(?!\p{L}))/giu, 'porque', 'Para dar una razón es una sola palabra.'],
 ];

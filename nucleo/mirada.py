@@ -253,6 +253,8 @@ if ES_WINDOWS:
             _suelta(e)
         _suelta(lista, cond)
         if len(mejor) < 60:
+            mejor = max(mejor, _clasico(m), key=len)
+        if len(mejor) < 60:
             cond = _objeto(u, 19)
             lista = _objeto(raiz, 6, 4, cond, tipos=(ctypes.c_int, _P))
             letreros = []
@@ -265,10 +267,8 @@ if ES_WINDOWS:
                     pass
                 _suelta(e)
             _suelta(lista, cond)
-            mejor = max(mejor, "\n".join(x for x in _unicos(letreros) if re.search(r"\w", x)), key=len)
+            mejor = max(mejor, "\n".join(x for x in _unicos(letreros) if re.search(r"\w", x) and x != m.titulo), key=len)
         _suelta(raiz, u)
-        if len(mejor) < 60:
-            mejor = max(mejor, _clasico(m), key=len)
         m.texto = limpio(mejor)
 
     def _sin_acentos(t: str) -> str:
