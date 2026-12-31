@@ -21,6 +21,7 @@ object Modulos {
         mx.digipyme.bark.medios.OrdenesMedios,
         mx.digipyme.bark.ui.OrdenesPantallas,
         mx.digipyme.bark.encima.OrdenesEncima,
+        mx.digipyme.bark.encima.Nombres,
         mx.digipyme.bark.encima.Paginas,
     )
 

@@ -198,7 +198,7 @@ object Hud {
     fun rejilla(ctx: Context, vistas: List<View>, porFila: Int = 2, hueco: Int = 8) = columna(ctx).apply {
         vistas.chunked(porFila).forEachIndexed { i, f -> addView(fila(ctx).apply {
             f.forEachIndexed { k, v -> addView(v, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (k > 0) marginStart = ctx.dp(hueco) }) }
-            repeat(porFila - f.size) { addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ctx.dp(hueco) }) }
+            repeat(porFila - f.size) { addView(View(ctx), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = ctx.dp(hueco) }) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (i > 0) topMargin = ctx.dp(hueco) }) }
     }
 
@@ -217,6 +217,20 @@ object Hud {
 
     /** Título de un grupo de renglones. */
     fun grupo(ctx: Context, t: String) = texto(ctx, t, 14f, LINEA).apply { typeface = FUERTE; setPadding(ctx.dp(2), ctx.dp(18), 0, ctx.dp(2)); accessibilityHeading() }
+
+    /** Algo que se encontró o se pregunta, con sus botones. Se ve igual aquí que encima de otras apps. */
+    fun carta(ctx: Context, x: mx.digipyme.bark.Centro.Tarjeta, seleccionable: Boolean = true) = columna(ctx).apply {
+        background = Bisel(PANEL2, BORDE, ctx.dp(1f), 0); setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
+        addView(fila(ctx).apply {
+            if (x.icono != 0) addView(icono(ctx, x.icono, 22), LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22)).apply { marginEnd = ctx.dp(10) })
+            addView(columna(ctx).apply {
+                addView(texto(ctx, x.titulo, 16f).apply { setTextIsSelectable(seleccionable); maxLines = 12; ellipsize = android.text.TextUtils.TruncateAt.END })
+                if (x.nota.isNotBlank()) addView(texto(ctx, x.nota, 13f, SUAVE).apply { maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END })
+                if (x.ojo.isNotBlank()) addView(texto(ctx, x.ojo, 13f, AMBAR))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        if (x.acciones.isNotEmpty()) agregar(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fila(ctx).apply { for ((t, f) in x.acciones) addView(accion(ctx, t, if (t == x.acciones.first().first) VERDE else LINEA) { f() }.apply { minHeight = ctx.dp(44); minimumHeight = ctx.dp(44) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ctx.dp(8) }) }) }, 8)
+    }
 
     fun campo(ctx: Context, pista: String, valor: String = "") = EditText(ctx).apply {
         setText(valor); hint = pista; setHintTextColor(TENUE); setTextColor(TEXTO); textSize = 16f; background = Bisel(PANEL2, LINEA_SUAVE, ctx.dp(1f)); setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12)); minimumHeight = ctx.dp(48)

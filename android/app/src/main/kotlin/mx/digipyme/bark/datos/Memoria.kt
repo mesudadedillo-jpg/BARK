@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Notas, pendientes, recuerdos, contactos dictados, avisos e historial. SQLite local; no sale del teléfono. */
-class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db", null, 2) {
+class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db", null, 3) {
     data class Fila(val id: Long, val texto: String, val fecha: Long)
     data class Aviso(val id: Long, val tipo: String, val cuando: Long, val texto: String)
 
@@ -19,10 +19,16 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         db.execSQL("CREATE TABLE contactos(nombre TEXT PRIMARY KEY, numero TEXT NOT NULL)")
         db.execSQL("CREATE TABLE avisos(id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, cuando INTEGER NOT NULL, texto TEXT NOT NULL)")
         db.execSQL("CREATE TABLE turnos(id INTEGER PRIMARY KEY AUTOINCREMENT, rol TEXT NOT NULL, texto TEXT NOT NULL, fecha INTEGER NOT NULL)")
-        db.execSQL(ENSENADAS)
+        db.execSQL(ENSENADAS); db.execSQL(SITIOS)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) { if (de < 2) db.execSQL(ENSENADAS) }
+    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) { if (de < 2) db.execSQL(ENSENADAS); if (de < 3) db.execSQL(SITIOS) }
+
+    /** Un nombre que le enseñaste y lo que abre: una página, o «app:» y el nombre de una app. [navegador]: su paquete, o vacío para el de siempre. */
+    data class Sitio(val clave: String, val dicho: String, val url: String, val navegador: String)
+    fun sitios(): List<Sitio> = readableDatabase.rawQuery("SELECT clave, dicho, url, navegador FROM sitios ORDER BY dicho COLLATE NOCASE", null).use { c -> buildList { while (c.moveToNext()) add(Sitio(c.getString(0), c.getString(1), c.getString(2), c.getString(3))) } }
+    fun guardarSitio(s: Sitio) { writableDatabase.insertWithOnConflict("sitios", null, ContentValues().apply { put("clave", s.clave); put("dicho", s.dicho); put("url", s.url); put("navegador", s.navegador) }, SQLiteDatabase.CONFLICT_REPLACE) }
+    fun olvidarSitio(clave: String) { writableDatabase.delete("sitios", "clave=?", arrayOf(clave)) }
 
     /** Lo que le enseñaste: una frase tuya y las órdenes que hace con ella, separadas por salto de línea. */
     data class Ensenada(val id: Long, val frase: String, val pasos: List<String>)
@@ -92,6 +98,7 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         put("version", 1)
         for (t in TABLAS) put(t, JSONArray(filas(t).map { JSONObject().put("texto", it.texto).put("fecha", it.fecha) }))
         put("contactos", JSONObject(contactos()))
+        put("sitios", JSONArray(sitios().map { JSONObject().put("clave", it.clave).put("dicho", it.dicho).put("url", it.url).put("navegador", it.navegador) }))
         put("ensenadas", JSONObject(ensenadas().associate { it.frase to it.pasos.joinToString("\n") }))
     }.toString(2)
 
@@ -107,8 +114,10 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         }
         o.optJSONObject("contactos")?.let { c -> for (k in c.keys()) { guardarContacto(k, c.getString(k)); n++ } }
         o.optJSONObject("ensenadas")?.let { c -> for (k in c.keys()) { ensenar(k, c.getString(k).split('\n')); n++ } }
+        o.optJSONArray("sitios")?.let { a -> for (i in 0 until a.length()) { val s = a.getJSONObject(i); val u = s.getString("url"); if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("app:")) { guardarSitio(Sitio(s.getString("clave"), s.getString("dicho"), u, s.optString("navegador"))); n++ } } }
         return n
     }
 
-    private companion object { val TABLAS = listOf("notas", "pendientes", "recuerdos"); const val ENSENADAS = "CREATE TABLE ensenadas(id INTEGER PRIMARY KEY AUTOINCREMENT, frase TEXT NOT NULL UNIQUE, pasos TEXT NOT NULL)" }
+    private companion object { val TABLAS = listOf("notas", "pendientes", "recuerdos"); const val ENSENADAS = "CREATE TABLE ensenadas(id INTEGER PRIMARY KEY AUTOINCREMENT, frase TEXT NOT NULL UNIQUE, pasos TEXT NOT NULL)"
+        const val SITIOS = "CREATE TABLE sitios(clave TEXT PRIMARY KEY, dicho TEXT NOT NULL, url TEXT NOT NULL, navegador TEXT NOT NULL)" }
 }

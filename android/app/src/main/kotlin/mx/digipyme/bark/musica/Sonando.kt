@@ -88,14 +88,16 @@ class Disco(ctx: Context, private val espectro: Espectro) : View(ctx) {
     }
 
     private var x0 = 0f; private var y0 = 0f; private var eje = 0; private var v: VelocityTracker? = null; private val roce = ViewConfiguration.get(ctx).scaledTouchSlop
-    @android.annotation.SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
+    @android.annotation.SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean = gesto(e, true)
+    /** [propio]: el dedo cayó en el disco. Alrededor también se desliza, pero un toque ahí no pausa. */
+    fun gesto(e: MotionEvent, propio: Boolean): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; eje = 0; v = VelocityTracker.obtain(); parent.requestDisallowInterceptTouchEvent(true) }
             MotionEvent.ACTION_MOVE -> { v?.addMovement(e); val dx = e.rawX - x0; val dy = e.rawY - y0
                 if (eje == 0 && maxOf(abs(dx), abs(dy)) > roce) eje = if (abs(dx) > abs(dy)) 1 else 2
                 if (eje == 1) { translationX = dx * 0.8f; alpha = 1f - (abs(dx) / width).coerceAtMost(0.7f) } else if (eje == 2) alBajar(maxOf(0f, dy), false) }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { v?.computeCurrentVelocity(1000); val vx = v?.xVelocity ?: 0f; val vy = v?.yVelocity ?: 0f; v?.recycle(); v = null; val dx = e.rawX - x0; val dy = e.rawY - y0; val si = e.actionMasked == MotionEvent.ACTION_UP
-                if (eje == 0 && si) alTocar() else if (eje == 2) alBajar(if (si && (dy > context.dp(140) || vy > 1400)) Float.MAX_VALUE else 0f, true)
+                if (eje == 0) { if (si && propio) alTocar() } else if (eje == 2) alBajar(if (si && (dy > context.dp(140) || vy > 1400)) Float.MAX_VALUE else 0f, true)
                 else if (eje == 1) { if (si && (abs(dx) > width * 0.25f || abs(vx) > 1100)) alLado(if (dx < 0) 1 else -1) else animate().translationX(0f).alpha(1f).setDuration(180).setInterpolator(DecelerateInterpolator()) } }
         }
         return true
@@ -105,7 +107,7 @@ class Disco(ctx: Context, private val espectro: Espectro) : View(ctx) {
 }
 
 /** La pantalla grande de lo que suena. Se arma una vez y solo cambia lo que cambió: por eso no parpadea. */
-@android.annotation.SuppressLint("ViewConstructor")
+@android.annotation.SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: (Cancion) -> Unit, private val opciones: (Cancion) -> Unit) : FrameLayout(ctx) {
     private val espectro = Espectro(); private val disco = Disco(ctx, espectro)
     private val titulo = linea("", 22f, Hud.TEXTO).apply { gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1; isSelected = true; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
@@ -126,6 +128,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
 
     init {
         background = fondo; isClickable = true; fitsSystemWindows = true
+        setOnTouchListener { _, e -> disco.gesto(e, false) }
         val c = Hud.columna(ctx).apply { setPadding(dp(20), dp(4), dp(20), dp(18)) }; addView(c, MATCH_PARENT, MATCH_PARENT)
         c.addView(Hud.fila(ctx).apply { addView(Hud.botonIcono(ctx, R.drawable.i_entrar, "Regresar a tus canciones") { cerrar() }.apply { rotation = 90f }); addView(Hud.texto(ctx, "Sonando", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.botonIcono(ctx, R.drawable.i_mas, "Más opciones") { Reproductor.cancion?.let(opciones) }) })
         c.addView(FrameLayout(ctx).apply { addView(disco, MATCH_PARENT, MATCH_PARENT); addView(cola, MATCH_PARENT, MATCH_PARENT) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))

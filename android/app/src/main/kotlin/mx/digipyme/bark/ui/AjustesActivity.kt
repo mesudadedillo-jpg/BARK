@@ -31,6 +31,7 @@ import mx.digipyme.bark.Tiempos
 import mx.digipyme.bark.audio.Escucha
 import mx.digipyme.bark.cerebro.Catalogo
 import mx.digipyme.bark.datos.Memoria
+import mx.digipyme.bark.encima.Nombres
 import mx.digipyme.bark.ia.Claves
 import mx.digipyme.bark.ia.ErrorIA
 import mx.digipyme.bark.ia.IA
@@ -106,7 +107,7 @@ class AjustesActivity : Activity() {
         Seccion.DATOS -> (if (a.datosEnVivo) "Encendidos" + (if (a.ciudad.isBlank()) "" else " · ${a.ciudad}") else "Apagados") to true
         Seccion.IA -> IA(this).let { (if (it.lista) "${it.proveedor.nombre} conectada" else "Sin conectar") to true }
         Seccion.CEREBRO -> (if (!a.usarModelo) "Apagado: solo lo que ya sé" else (Catalogo.porClave(a.modelo)?.takeIf { Catalogo.descargado(this, it) } ?: Catalogo.TODOS.firstOrNull { Catalogo.descargado(this, it) })?.nombre?.substringBefore(" ·") ?: "Sin modelo descargado") to true
-        Seccion.ENSENADO -> Memoria(this).use { it.ensenadas().size }.let { n -> (when (n) { 0 -> "Todavía ninguna"; 1 -> "1 orden tuya"; else -> "$n órdenes tuyas" }) to true }
+        Seccion.ENSENADO -> Memoria(this).use { it.ensenadas().size + it.sitios().size }.let { n -> (when (n) { 0 -> "Todavía nada"; 1 -> "1 cosa"; else -> "$n cosas" }) to true }
         Seccion.MEMORIA -> (if (a.nombre.isBlank()) "Cómo te digo, copia de seguridad e historial" else "Te digo ${a.nombre}") to true
         Seccion.RAPIDEZ -> (Tiempos.ultimas().firstOrNull()?.let { "Última respuesta: %.1f s".format(it.total / 1000f) } ?: "Se mide cuando me pidas algo") to true
         Seccion.LIMITES -> "Y qué hacer en cada caso" to true
@@ -405,7 +406,38 @@ class AjustesActivity : Activity() {
             addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_editar, "Cambiar ${e.frase}", Hud.SUAVE) { editarEnsenada(e) })
             addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_borrar, "Borrar ${e.frase}", Hud.ROSA) { preguntar("¿Olvido lo que hago con «${e.frase}»?") { Memoria(context).use { it.olvidarEnsenada(e.id) }; armar() } })
         }, 10)
-        if (l.isEmpty()) c.agregar(Hud.texto(this, "Todavía no me has enseñado ninguna.", 15f, Hud.SUAVE).apply { gravity = android.view.Gravity.CENTER }, 28)
+        if (l.isEmpty()) c.agregar(Hud.texto(this, "Todavía no me has enseñado ninguna orden.", 15f, Hud.SUAVE).apply { gravity = android.view.Gravity.CENTER }, 16)
+
+        c.agregar(Hud.grupo(this, "Páginas y nombres"), 8)
+        c.agregar(Hud.texto(this, "Cuando me pidas algo que no conozco, como «abre Melaleuca», te pregunto y se queda aquí.", 14f, Hud.SUAVE), 4)
+        c.agregar(Hud.boton(this, "Agregar una página") { editarSitio(null) }, 10)
+        val navegadores = Nombres.navegadores(this)
+        for (x in Memoria(this).use { it.sitios() }) c.agregar(Hud.fila(this).apply {
+            background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f)); setPadding(dp(14), dp(10), dp(4), dp(10))
+            val donde = if (x.url.startsWith(Nombres.APP)) "Abre la app " + x.url.removePrefix(Nombres.APP) else mx.digipyme.bark.encima.Codigos.sitio(x.url) + (navegadores.firstOrNull { it.paquete == x.navegador }?.let { " · ${it.nombre}" } ?: "")
+            addView(Hud.columna(context).apply { addView(Hud.texto(context, x.dicho, 16f, Hud.ACENTO)); agregar(Hud.texto(context, donde, 14f, Hud.SUAVE), 2) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_editar, "Cambiar ${x.dicho}", Hud.SUAVE) { editarSitio(x) })
+            addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_borrar, "Borrar ${x.dicho}", Hud.ROSA) { preguntar("¿Olvido la página de ${x.dicho}?") { Memoria(context).use { it.olvidarSitio(x.clave) }; armar() } })
+        }, 10)
+        if (navegadores.size > 1) {
+            c.agregar(Hud.texto(this, "Con cuál navegador abro lo que me enseñas", 15f), 18)
+            val elegido = if (a.navegadorElegido) a.navegador else null
+            val l2 = listOf("Preguntarme" to null, "El de siempre" to "") + navegadores.map { it.nombre to it.paquete }
+            c.agregar(Hud.rejilla(this, l2.map { (t, v) -> Hud.opcion(this, t, elegido == v) { a.navegadorElegido = v != null; a.navegador = v.orEmpty(); armar() } }, 2), 8)
+        }
+    }
+
+    private fun editarSitio(x: Memoria.Sitio?) {
+        var dicho = x?.dicho.orEmpty(); var url = x?.url.orEmpty()
+        val c = Hud.columna(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0); agregar(Hud.texto(context, "Cómo la vas a pedir", 14f, Hud.SUAVE)); agregar(campo(dicho, "Melaleuca", 0) { dicho = it }, 4)
+            agregar(Hud.texto(context, "Su dirección", 14f, Hud.SUAVE), 12); agregar(campo(url, "ejemplo.com", InputType.TYPE_TEXT_VARIATION_URI) { url = it }, 4)
+        }
+        val d = Hud.dialogo(this, "Página").setView(c).setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).show()
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val u = if (url.startsWith(Nombres.APP)) url else Nombres.direccion(url); val k = Nombres.clave(dicho)
+            when { k.length < 2 -> aviso("Falta el nombre."); u == null -> aviso("Eso no parece una dirección. Escríbela como ejemplo.com."); else -> { Memoria(this).use { m -> x?.let { m.olvidarSitio(it.clave) }; m.guardarSitio(Memoria.Sitio(k, dicho.trim(), u, x?.navegador.orEmpty())) }; d.dismiss(); armar() } }
+        }
     }
 
     private fun editarEnsenada(e: Memoria.Ensenada?) {

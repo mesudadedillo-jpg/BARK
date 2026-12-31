@@ -32,7 +32,7 @@ enum class Seccion(val id: String, val titulo: String, val icono: Int, val grupo
     DATOS("datos", "Datos en vivo", R.drawable.i_mundo, "De dónde saco respuestas", "internet clima dolar noticias sismos ciudad"),
     IA("ia", "IA externa", R.drawable.i_ia, "De dónde saco respuestas", "gemini openai chatgpt groq clave api inteligencia artificial"),
     CEREBRO("cerebro", "Cerebro sin internet", R.drawable.i_chip, "De dónde saco respuestas", "modelo descargar bajar offline memoria platicar"),
-    ENSENADO("ensenado", "Lo que me enseñaste", R.drawable.i_rayo, "Lo tuyo", "ordenes propias rutina atajo truco comando enseñar"),
+    ENSENADO("ensenado", "Lo que me enseñaste", R.drawable.i_rayo, "Lo tuyo", "ordenes propias rutina atajo truco comando enseñar paginas nombres navegador melaleuca direccion"),
     MEMORIA("memoria", "Tu nombre y tu memoria", R.drawable.i_memoria, "Lo tuyo", "respaldo copia de seguridad historial nombre recuerdos"),
     RAPIDEZ("rapidez", "Qué tan rápido soy", R.drawable.i_velocidad, "Sobre Bark", "tiempo tarda lento velocidad respuesta"),
     LIMITES("limites", "Lo que Android no me deja", R.drawable.i_info, "Sobre Bark", "limites no puedo wifi bluetooth problemas ayuda");
@@ -61,7 +61,7 @@ object Indice {
         h("Audio de un video", "Sacar solo el sonido", R.drawable.i_audiovideo, "extraer sacar sonido mp3 m4a convertir video", AudioActivity::class.java),
         h("Conectores", "Calendario, contactos, Notion y otros", R.drawable.i_conector, "calendario contactos notion linear github servicios cuenta google agenda conectar mcp", ConectoresActivity::class.java),
         h("IA externa", "Conectar Gemini u otra, si quieres", R.drawable.i_ia, "gemini openai chatgpt groq clave inteligencia artificial", AjustesActivity::class.java, "ir" to "ia"),
-        h("Mis órdenes", "Frases tuyas que hacen varias cosas", R.drawable.i_rayo, "enseñar ordenes rutina atajo comando modo tarea truco", AjustesActivity::class.java, "ir" to "ensenado"),
+        h("Mis órdenes", "Lo que me enseñaste: frases, páginas y nombres", R.drawable.i_rayo, "paginas nombres enseñar ordenes rutina atajo comando modo tarea truco", AjustesActivity::class.java, "ir" to "ensenado"),
         h("Qué puedo hacer", "Pasos y ejemplos para pedirme cosas", R.drawable.i_guia, "guia ayuda como se usa ejemplos aprender tutorial instrucciones que sabes", GuiaActivity::class.java),
         h("Todo", "Buscar cualquier opción", R.drawable.i_buscar, "buscar opciones menu todo", BuscarActivity::class.java),
     )
@@ -180,7 +180,7 @@ object Indice {
     }
 
     /** La pantalla de la que habla cada guía, para abrirla desde los pasos. */
-    private val DE_GUIA = mapOf("Poner música" to "Música", "Alarmas y recordatorios" to "Recordatorios", "Notas y pendientes" to "Notas y pendientes", "Enseñarme cosas" to "Mis órdenes", "IA externa" to "IA externa", "Tu calendario" to "Conectores", "Tus contactos" to "Conectores", "Conectar servicios" to "Conectores",
+    private val DE_GUIA = mapOf("Poner música" to "Música", "Alarmas y recordatorios" to "Recordatorios", "Notas y pendientes" to "Notas y pendientes", "Enseñarme cosas" to "Mis órdenes", "Enseñarme páginas y nombres" to "Mis órdenes", "IA externa" to "IA externa", "Tu calendario" to "Conectores", "Tus contactos" to "Conectores", "Conectar servicios" to "Conectores",
         "Abrir y editar documentos" to "Documentos", "Corregir la ortografía" to "Documentos", "Imágenes en un documento" to "Documentos", "Páginas de un PDF" to "Documentos", "Editar un PDF" to "Documentos", "Unir, dividir y proteger un PDF" to "Documentos", "Presentaciones" to "Documentos", "Escanear hojas" to "Escanear", "Portadas" to "Portadas", "Leer en voz alta" to "Documentos", "Modo estudio" to "Documentos", "Regresar un documento a como estaba" to "Documentos", "Crear documentos" to "Crear un documento",
         "Limpiar el teléfono" to "Limpiar", "Hacer que el teléfono vaya más rápido" to "Limpiar", "Archivos repetidos" to "Archivos repetidos", "Revisar tus apps" to "Revisar mis apps", "Pasar audio a texto" to "Audio a texto", "Grabar una clase o una junta" to "Audio a texto", "Subtítulos para tus videos" to "Subtítulos", "Quitar el fondo y aligerar fotos" to "Fotos",
         "Música del teléfono" to "Música", "Elegir tu reproductor" to "Reproductor preferido", "Audio de un video" to "Audio de un video", "Encontrar cualquier opción" to "Todo")

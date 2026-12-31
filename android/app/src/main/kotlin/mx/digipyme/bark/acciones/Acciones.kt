@@ -84,11 +84,15 @@ class Acciones(private val ctx: Context) {
     /** ¿Hay una app que se llame así, o cuyo nombre empiece así? «Disney» es «Disney+». */
     fun hayApp(dicho: String) = Texto.plano(dicho).let { q -> lista().any { a -> a.plano == q || q.length >= 3 && (a.plano.startsWith("$q ") || a.plano.replace(" ", "").trimEnd('+') == q.replace(" ", "")) } }
 
-    fun abrirApp(dicho: String): String {
+    fun abrirApp(dicho: String): String = abrirSiHay(dicho) ?: "No encontré esa app."
+    /** Cómo se llama de verdad la app que pediste, o null. */
+    fun elegida(dicho: String): String? = elegirApp(dicho, lista()).first?.nombre
+    /** null = no hay ninguna que se le parezca. */
+    fun abrirSiHay(dicho: String): String? {
         val (una, dudas) = elegirApp(dicho, lista())
         // Con empate se abre la más parecida: corregirlo cuesta menos que contestar una pregunta.
         val app = una ?: lista().firstOrNull { it.nombre == dudas.firstOrNull() }
-        if (app == null) return porFuncion(dicho) ?: "No encontré esa app."
+        if (app == null) return porFuncion(dicho)
         return abrir(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.componente).addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), app.nombre, "Abriendo ${app.nombre}.")
     }
 

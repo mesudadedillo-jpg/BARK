@@ -43,17 +43,21 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
     interface Servicio { fun dormir(); fun pausar(segundos: Long); fun cambiarVoz(si: Boolean) }
 
     /** [seguir]: Bark hizo una pregunta y conviene escuchar la respuesta sin que digan «Bark». */
-    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "", /** Lo que se pone antes de tu siguiente frase, si falta un dato. */ val completar: String = "", /** Lo que se hace si la respuesta es «sí». */ val proponer: Orden? = null)
+    data class Respuesta(val texto: String, val seguir: Boolean = false, val yaDicha: Boolean = false, val voz: String = texto, val fuente: String = "", /** Lo que se pone antes de tu siguiente frase, si falta un dato. */ val completar: String = "", /** Lo que se hace si la respuesta es «sí». */ val proponer: Orden? = null,
+        /** Se contesta con sí o no: salen los dos botones. */ val siNo: Boolean = false, /** Qué hacer con lo siguiente que digas. Si devuelve null, hablaste de otra cosa y se atiende como siempre. */ val luego: ((String) -> Respuesta?)? = null)
 
     private val acciones = Acciones(ctx)
     private val taller = Taller(ctx, ajustes, ia, { s, x -> if (!modelo.disponible || !ajustes.usarModelo) null else modelo.conversar(listOf("system" to s, "user" to x)) { } }) { i, que, listo -> acciones.abrir(i, que, listo) }
-    private val largas = Largas({ Enrutador.interpretar(it) }, { acciones.hayApp(it) }, Modulos::quiza)
+    private val largas = Largas({ Enrutador.interpretar(it) }, { acciones.hayApp(it) || mx.digipyme.bark.encima.Nombres.de(memoria, it) != null }, Modulos::quiza)
     private var porConfirmar: Orden? = null
     private var porCompletar: String? = null
+    /** Una plática de varios pasos, como cuando le enseñas un nombre. */
+    private var sigue: ((String) -> Respuesta?)? = null
+    private fun esApp(t: String) = acciones.esApp(t) || t.length > 2 && mx.digipyme.bark.encima.Nombres.de(memoria, t) != null
 
     /** Si la IA espera tu permiso no está trabajando: tu «sí» no debe cortarle la plática. */
     fun cancelar() { modelo.cancelar(); if (enEspera == null) preguntando?.cancelar() }
-    fun soltarPregunta() { porConfirmar = null; porCompletar = null; cadena.clear(); enEspera = null; Centro.preguntar(null) }
+    fun soltarPregunta() { porConfirmar = null; porCompletar = null; sigue = null; cadena.clear(); enEspera = null; Centro.preguntar(null) }
 
     /** [hablar] recibe el texto del modelo conforme se escribe, para empezar a decirlo antes de que termine. */
     fun atender(dicho: String, hablar: ((String) -> Unit)? = null): Respuesta {
@@ -72,9 +76,9 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         val t = Texto.quitarLlamado(dicho)
         if (t.isBlank()) return false
         if (porConfirmar != null && siONo(t) != null) return true
-        if (porCompletar != null) return false
+        if (porCompletar != null || sigue != null) return false
         if (respuestas.exacta(t) != null) return true
-        return (Enrutador.varias(t, acciones::esApp)?.last() ?: Enrutador.interpretar(t))?.cerrada ?: acciones.esApp(t)
+        return (Enrutador.varias(t, ::esApp)?.last() ?: Enrutador.interpretar(t))?.cerrada ?: esApp(t)
     }
 
     private fun resolver(t: String, hablar: ((String) -> Unit)?): Respuesta {
@@ -88,10 +92,14 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
                 return if (faltan.isEmpty()) r else encadenar(faltan, r.texto)
             }
         }
+        sigue?.let { f ->
+            val faltan = cadena.toList(); soltarPregunta()
+            if (Enrutador.interpretar(t) !is Orden.Callar) f(t)?.let { r -> atar(r); return when { faltan.isEmpty() -> r; sigue != null || porConfirmar != null -> r.also { cadena.addAll(faltan) }; else -> encadenar(faltan, r.texto) } }
+        }
         val completo = porCompletar?.let { porCompletar = null; if (Enrutador.interpretar(t) is Orden.Callar) t else if (Enrutador.interpretar(t) != null && t.split(' ').size > 3) t else it + t } ?: t
         if (completo.isBlank()) return Respuesta("Dime.", seguir = true)
         ensenada(completo)?.let { return encadenar(it) }
-        Enrutador.varias(completo, acciones::esApp)?.let { return encadenar(it) }
+        Enrutador.varias(completo, ::esApp)?.let { return encadenar(it) }
         val leida = Enrutador.interpretar(completo)
         // En una oración larga puede ir la orden en medio de la plática, o ser pura plática que se parece a una orden.
         val larga = completo.trim().split(Regex("\\s+")).size >= 7; val hallada = if (larga && respuestas.exacta(completo) == null) largas.buscar(completo, leida) else null
@@ -115,14 +123,14 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         for ((i, o) in ordenes.withIndex()) {
             val r = proponer(o)
             if (r.texto.isNotBlank()) { if (dicho.isNotEmpty()) dicho.append(' '); dicho.append(r.texto) }
-            if (porConfirmar != null) { cadena.addAll(ordenes.drop(i + 1)); return Respuesta(dicho.toString(), seguir = true) }
+            if (porConfirmar != null || sigue != null) { cadena.addAll(ordenes.drop(i + 1)); return Respuesta(dicho.toString(), seguir = true) }
         }
         return Respuesta(dicho.toString())
     }
 
     /** Lo que ya está escrito o se calcula aquí mismo: saludos, chistes, capitales, unidades, y «Spotify» a secas. */
     private fun hecha(t: String): Respuesta? {
-        if (acciones.esApp(t)) return di(acciones.abrirApp(t))
+        if (esApp(t)) return abrirApp(t)
         respuestas.exacta(t)?.let { return contestar(it) }
         saber.responder(t)?.let { return di(it) }
         return respuestas.buscar(t)?.let { contestar(it) }
@@ -183,7 +191,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
 
     /** Los pasos que entendió, tal como se van a guardar, y el primero que no. */
     private fun pasosDe(t: String): Pair<List<String>, String?> {
-        if (Enrutador.interpretar(t)?.takeIf { it !is Orden.Preguntar && it !is Orden.Saber } != null && Enrutador.varias(t, acciones::esApp) == null) return listOf(t) to null
+        if (Enrutador.interpretar(t)?.takeIf { it !is Orden.Preguntar && it !is Orden.Saber } != null && Enrutador.varias(t, ::esApp) == null) return listOf(t) to null
         val l = t.split(Regex(" (?:y (?:luego|despues|tambien) |luego |despues |tambien |y )")).map { it.trim() }.filter { it.isNotEmpty() }
         return l to l.firstOrNull { Enrutador.interpretar(it).let { o -> o == null || o is Orden.Preguntar || o is Orden.Saber || o is Orden.Ensenar } }
     }
@@ -271,7 +279,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Dormir -> { servicio.dormir(); di("Dejo de escuchar. Tócame cuando me necesites.") }
         is Orden.PausarEscucha -> { servicio.pausar(o.segundos); di("No escucho por ${duracion(o.segundos)}.") }
         is Orden.Preguntar -> proponer(o)
-        is Orden.Propia -> Modulos.de(o).hacer(taller, o).also { if (it.completar.isNotEmpty()) porCompletar = it.completar; it.proponer?.let { p -> porConfirmar = p; Centro.preguntar(it.texto.substringAfterLast(". ")) } }
+        is Orden.Propia -> atar(Modulos.de(o).hacer(taller, o))
         is Orden.Ensenar -> { val (pasos, _) = pasosDe(o.pasos); memoria.ensenar(o.frase, pasos); di("Listo, ya me lo sé. Pruébalo: di «${o.frase}».") }
         is Orden.ComoSeUsa -> Guias.buscar(o.titulo)!!.let { g -> acciones.abrirGuia(g.titulo); di("${g.pasos.first()} Por ejemplo, di: «${g.di.first()}».") }
         is Orden.LeerEnsenadas -> memoria.ensenadas().let { l -> di(if (l.isEmpty()) "Todavía no me enseñas nada. Di «cuando te diga modo tarea, activa no molestar y pon música»." else "Me enseñaste ${l.size}: " + l.joinToString(". ") { "«${it.frase}»: ${it.pasos.joinToString(", y ")}" } + ".") }
@@ -280,10 +288,20 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.PreguntarIA -> conLaExterna(o.pregunta, null)
     }
 
+    /** Si la respuesta preguntó algo, se queda esperando lo que digas. */
+    private fun atar(r: Respuesta): Respuesta {
+        if (r.completar.isNotEmpty()) porCompletar = r.completar
+        r.proponer?.let { porConfirmar = it }; r.luego?.let { sigue = it }
+        if (r.proponer != null || r.siNo) Centro.preguntar(r.texto.substringAfterLast(". "))
+        return r
+    }
+
     /** Lo que es app y página a la vez se abre donde lo prefieras; si no la tienes instalada, su página. */
     private fun abrirApp(que: String): Respuesta {
         val enApp = que.endsWith(" en la app"); val n = que.removeSuffix(" en la app").removeSuffix(" en la aplicacion"); val sitio = if (enApp) null else mx.digipyme.bark.encima.Paginas.de(n)
-        if (sitio == null) return di(acciones.abrirApp(n))
+        // Lo que tú le enseñaste va primero. Lo que nadie conoce se pregunta y se aprende.
+        if (!enApp) mx.digipyme.bark.encima.Nombres.de(memoria, n)?.let { return mx.digipyme.bark.encima.Nombres.abrir(taller, it) }
+        if (sitio == null) return acciones.abrirSiHay(n)?.let { di(it) } ?: if (enApp) di("No encontré esa app.") else atar(mx.digipyme.bark.encima.Nombres.desconocido(taller, Texto.comoSeDijo(n, Centro.dijiste)))
         val pagina = Orden.Propia("paginas", "ir", mapOf("url" to sitio.second, "nombre" to sitio.first))
         return when { !acciones.hayApp(sitio.first) && !acciones.hayApp(n) -> ejecutar(pagina); !mx.digipyme.bark.encima.Paginas.doble(n) || ajustes.sitios == "app" -> di(acciones.abrirApp(n)); ajustes.sitios == "web" -> ejecutar(pagina); else -> mx.digipyme.bark.encima.Paginas.preguntar(n).also { porCompletar = it.completar } }
     }

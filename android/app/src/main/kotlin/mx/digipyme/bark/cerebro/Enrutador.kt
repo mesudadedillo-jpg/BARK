@@ -39,6 +39,7 @@ object Enrutador {
 
     private fun entender(dicho: String, ahora: LocalDateTime): Orden? {
         mx.digipyme.bark.musica.OrdenesMusica.enlace(dicho)?.let { return it }
+        mx.digipyme.bark.encima.Nombres.escrita(dicho)?.let { return it }
         mx.digipyme.bark.encima.Paginas.direccion(dicho)?.let { return it }
         val crudo = Arreglos.limpiar(dicho)
         if (crudo.isEmpty()) return null

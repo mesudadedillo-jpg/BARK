@@ -107,6 +107,24 @@ class PruebaPantallas : ConBark() {
     @Test fun g_herramientas() { for (t in listOf("Música", "Limpiar", "Audio a texto", "Subtítulos", "Fotos", "Audio de un video", "Conectores", "Documentos", "Reproductor preferido", "Avisos de limpieza")) { val o = Indice.HERRAMIENTAS.first { it.titulo == t }; abrir(o.a.intent(ctx), o.a.pantalla, 2200); ver("76_" + t.lowercase().replace(' ', '_').replace("ú", "u").replace("í", "i")) }; acabar() }
 
     /** Un teléfono angosto y con letra grande: nada se sale ni se encima. */
+    /** «Abre Melaleuca» sin saber qué es: pregunta, le pego la dirección, se la aprende y la próxima vez abre sola. */
+    @Test fun g_nombres() {
+        Ajustes(ctx).apply { bienvenida = true; hablar = false; navegadorElegido = false; navegador = "" }; Memoria(ctx).use { m -> m.sitios().forEach { m.olvidarSitio(it.clave) } }; prender()
+        val r = pedir("abre melaleuca"); assertTrue(r, r.startsWith("Eso no me lo sé.")); SystemClock.sleep(500); ver("85_no_lo_se")
+        if (r.contains("navegador")) assertEquals("Va. ¿Me pegas la dirección, o la busco yo?", pedir("abre crome", contesta = true))
+        // La busca de verdad en internet. Si la red falla lo dice, y sigue esperando la dirección.
+        val b = pedir("búscala tú", 25_000, contesta = true); assertTrue(b, b.startsWith("Encontré") || b.startsWith("No encontré") || b.startsWith("No hay internet")); Log.i("BarkPrueba", "encontró: " + Centro.tarjetas.map { it.titulo + " | " + it.nota }); SystemClock.sleep(500); ver("86_encontre")
+        if (Centro.pregunta != null) pedir("no", contesta = true)
+        assertEquals("Listo, ya me lo sé. La abro.", pedir("https://example.com/mx", contesta = true)); assertEquals("https://example.com/mx", Memoria(ctx).use { it.sitios() }.single().url); SystemClock.sleep(3000); foto("87_abierta")
+        prender(); assertEquals("La abro.", pedir("abre mela leuca")); SystemClock.sleep(1500); prender()
+        assertEquals("Listo, ya me lo sé.", pedir("la página de mi escuela es ejemplo.edu.mx")); ver("88_guardada"); assertEquals("Estas son las que me enseñaste.", pedir("qué páginas te he enseñado"))
+        // Hablar de otra cosa a media plática no la descompone, y «cancela» la termina.
+        pedir("abre jojobalandia"); assertTrue(pedir("cuánto es 25 por 4", contesta = true).contains("100")); pedir("abre jojobalandia"); assertEquals("Va, lo dejamos.", pedir("no", contesta = true)); assertEquals(2, Memoria(ctx).use { it.sitios() }.size)
+        val n = Memoria(ctx).use { it.exportar() }; assertTrue(n.contains("ejemplo.edu.mx"))
+        abrir(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "ensenado"), AjustesActivity::class.java); ver("89_ensenado"); SystemClock.sleep(300)
+        prender(); pedir("olvida la página de mi escuela"); assertEquals("Ya no la recuerdo.", pedir("sí", contesta = true)); assertEquals(1, Memoria(ctx).use { it.sitios() }.size); acabar()
+    }
+
     @Test fun h_chicoYLetraGrande() {
         shell("wm size 720x1280"); shell("wm density 320"); shell("settings put system font_scale 1.3"); SystemClock.sleep(3000); Ajustes(ctx).apply { bienvenida = true; hablar = true }
         abrir(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK), MainActivity::class.java, 1500); foto("77_chico_principal"); bajar(); foto("77_chico_principal_b")

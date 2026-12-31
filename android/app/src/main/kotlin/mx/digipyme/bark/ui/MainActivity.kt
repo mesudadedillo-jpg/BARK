@@ -37,6 +37,8 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var respuesta: TextView
     private lateinit var fuente: TextView
     private lateinit var platica: LinearLayout
+    private lateinit var cartas: LinearLayout
+    private var pintadas: List<Centro.Tarjeta>? = null
     private lateinit var rollo: ScrollView
     private lateinit var permiso: LinearLayout
     private lateinit var interruptor: TextView
@@ -101,8 +103,8 @@ class MainActivity : Activity(), Centro.Oyente {
         pista = Hud.texto(this, "", 13f, Hud.TENUE).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), 0) }
         c.agregar(etiqueta, 0); c.agregar(pista, 0)
         dijiste = Hud.texto(this, "", 14f, Hud.SUAVE); fuente = Hud.texto(this, "", 12f, Hud.TENUE); respuesta = Hud.texto(this, "", 17f).apply { setTextIsSelectable(true) }
-        platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.LINEA_SUAVE, dp(1f)); setPadding(dp(14), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }
-        c.addView(platica, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(10), dp(16), 0) })
+        platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.LINEA_SUAVE, dp(1f)); setPadding(dp(14), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }; cartas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0) }
+        c.addView(platica, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(10), dp(16), 0) }); pintadas = null; c.addView(cartas)
 
         interruptor = Hud.boton(this, "") { if (ajustes.atento) ServicioBark.apagar(this).also { ajustes.atento = false; cambio() } else encender() }
         sonido = Hud.boton(this, "") { val si = !ajustes.hablar; ServicioBark.actual?.cambiarVoz(si) ?: run { ajustes.hablar = si }; cambio(); android.widget.Toast.makeText(this, if (si) "Contesto en voz alta." else "Contesto solo por escrito. Te sigo escuchando.", android.widget.Toast.LENGTH_SHORT).show() }
@@ -179,6 +181,7 @@ class MainActivity : Activity(), Centro.Oyente {
         fuente.poner(Centro.fuente.let { if (it.isBlank()) "" else "Fuente: $it" })
         respuesta.poner(Centro.respuesta)
         platica.visibility = if (Centro.dijiste.isBlank() && Centro.respuesta.isBlank()) View.GONE else View.VISIBLE
+        if (Centro.tarjetas !== pintadas) { pintadas = Centro.tarjetas; cartas.removeAllViews(); for (x in Centro.tarjetas) cartas.agregar(Hud.carta(this, x), 8) }
         permiso.visibility = if (Centro.pregunta != null) View.VISIBLE else View.GONE
         // Si pidió o contestó algo nuevo, se regresa arriba para que se vea.
         val nuevo = Centro.dijiste + "\n" + Centro.respuesta; if (nuevo != dicho) { dicho = nuevo; rollo.smoothScrollTo(0, 0) }

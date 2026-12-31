@@ -50,6 +50,9 @@ class Ajustes(ctx: Context) {
     // Asistente encima de otras apps
     /** «app», «web» o vacío si todavía no elige: dónde abrir lo que tiene app y página. */
     var sitios: String get() = datos.getString("sitios", "")!!; set(v) = datos.edit().putString("sitios", v).apply()
+    /** Con cuál navegador abro las páginas que me enseñas. Vacío = el de siempre; [navegadorElegido] dice si ya me lo contestaste. */
+    var navegador: String get() = datos.getString("navegador", "")!!; set(v) = datos.edit().putString("navegador", v).apply()
+    var navegadorElegido get() = b("navegador_elegido", false); set(v) = p("navegador_elegido", v)
     /** Que salga encima de la app que esté abierta al decir «Bark». */
     var asomarse get() = b("asomarse", true); set(v) = p("asomarse", v)
     /** Al abrirlo con el botón, preguntar «¿qué necesitas?» en voz alta. */

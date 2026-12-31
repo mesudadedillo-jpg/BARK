@@ -149,26 +149,13 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
         linea.text = when { Centro.dijiste.isNotBlank() -> "«${Centro.dijiste}»"; e == Estado.ESCUCHANDO -> "Te escucho…"; e == Estado.CARGANDO -> "Un momento…"; else -> SALUDO }
         fun View.si(v: Boolean) { visibility = if (v) View.VISIBLE else View.GONE }
         val dice = r.isNotBlank() && !(Centro.dijiste.isBlank() && r == SALUDO); respuesta.text = r; respuesta.si(dice)
-        if (Centro.tarjetas !== pintadas) { pintadas = Centro.tarjetas; cartas.removeAllViews(); for (x in Centro.tarjetas) cartas.agregar(carta(x), 8); cuerpo.scrollTo(0, 0) }
+        if (Centro.tarjetas !== pintadas) { pintadas = Centro.tarjetas; cartas.removeAllViews(); for (x in Centro.tarjetas) cartas.agregar(Hud.carta(ctx, x, casa.seleccionable), 8); cuerpo.scrollTo(0, 0) }
         cuerpo.si(dice || Centro.tarjetas.isNotEmpty()); siNo.si(hayPregunta)
         if (!casa.completo && Centro.tarjetas.isNotEmpty()) { casa.crecer(); return }
         // Chico se va solo cuando ya contestó y te dio tiempo de leerlo.
         reloj.removeCallbacks(irse); reloj.removeCallbacks(olvidado)
         if (!casa.completo && quieto && !hayPregunta) reloj.postDelayed(irse, if (r.isBlank()) 350L else (if (ajustes.hablar) 2200L else 2500L + 45L * r.length).coerceAtMost(12_000L))
         else if (casa.completo && quieto) reloj.postDelayed(olvidado, OLVIDO)
-    }
-
-    private fun carta(x: Centro.Tarjeta) = Hud.columna(ctx).apply {
-        background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, ctx.dp(1f), 0); setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
-        addView(Hud.fila(ctx).apply {
-            if (x.icono != 0) addView(Hud.icono(ctx, x.icono, 22), LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22)).apply { marginEnd = ctx.dp(10) })
-            addView(Hud.columna(ctx).apply {
-                addView(Hud.texto(ctx, x.titulo, 16f).apply { setTextIsSelectable(casa.seleccionable); maxLines = 12; ellipsize = TextUtils.TruncateAt.END })
-                if (x.nota.isNotBlank()) addView(Hud.texto(ctx, x.nota, 13f, Hud.SUAVE).apply { maxLines = 4; ellipsize = TextUtils.TruncateAt.END })
-                if (x.ojo.isNotBlank()) addView(Hud.texto(ctx, x.ojo, 13f, Hud.AMBAR))
-            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        })
-        if (x.acciones.isNotEmpty()) agregar(HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(Hud.fila(ctx).apply { for ((t, f) in x.acciones) addView(Hud.accion(ctx, t, if (t == x.acciones.first().first) Hud.VERDE else Hud.LINEA) { f() }.apply { minHeight = ctx.dp(44); minimumHeight = ctx.dp(44) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = ctx.dp(8) }) }) }, 8)
     }
 
     companion object { const val SALUDO = "¿Qué necesitas?"; /** Olvidado y sin usar: se cierra solo para no gastar batería. */ private const val OLVIDO = 90_000L }

@@ -35,8 +35,8 @@ object Paginas : Modulo {
 
     private const val ABRE = "(?:abre|abreme|abrir|abras|entra(?:r)?|metete|ve|vete|vamos|llevame|muestrame|carga|busca|buscame|pon|ponme|quiero (?:ver|entrar|abrir|ir))"
     private const val NAV = "(?:mi navegador(?: predeterminado| de siempre)?|el navegador(?: predeterminado)?|navegador|internet|la web|chrome|google chrome|el chrome|firefox|edge|brave|opera)"
-    private val EN_NAV = Regex("$ABRE (?:a |en |al )?(?:la pagina de |el sitio de |la pagina del |el sitio del )?(?:el |la |los |las )?(.+?) (?:en|desde|por|con) $NAV")
-    private val PAGINA = Regex("$ABRE (?:a |en |al )?(?:el |la |los |las |un |una )?(?:pagina(?: web| oficial| de internet)?|sitio(?: web| oficial)?|web|portal(?: web)?)(?: web| oficial)? (?:de |del |de la |de el |de los |que se llama |llamada )?(.+?)(?: (?:en|desde|por) $NAV)?")
+    private val EN_NAV = Regex("$ABRE (?:a |en |al )?(?:la pagina de |el sitio de |la pagina del |el sitio del )?(?:el |la |los |las )?(.+?) (?:en|desde|por|con) ($NAV)")
+    private val PAGINA = Regex("$ABRE (?:a |en |al )?(?:el |la |los |las |un |una )?(?:pagina(?: web| oficial| de internet)?|sitio(?: web| oficial)?|web|portal(?: web)?)(?: web| oficial)? (?:de |del |de la |de el |de los |que se llama |llamada )?(.+?)(?: (?:en|desde|por|con) ($NAV))?")
     /** «facebook punto com», «sep punto gob punto mx». */
     private val DICHA = Regex("(?:$ABRE )?(?:a |en |al )?(?:la pagina |el sitio )?(?:de )?((?:(?:www|triple w|doble u doble u doble u) (?:punto )?)?[a-z0-9ñ]+(?: guion [a-z0-9ñ]+)?(?: punto [a-z0-9ñ]+)* punto (?:com|mx|net|org|edu|gob|io|info|app|dev|tv|co|es|ai|me|shop|store|online)(?: punto (?:mx|com|ar|es|co))?)(?: (?:en|desde) $NAV)?")
     private val ESCRITA = Regex("(?i)(?:^|\\s)((?:https?://)?(?:www\\.)?[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:com|mx|net|org|edu|gob|io|info|app|dev|tv|co|es|ai|me|gg|shop|store|online|so|us|xyz)(?:/[^\\s]*)?)$")
@@ -51,14 +51,18 @@ object Paginas : Modulo {
 
     override fun entender(t: String): Orden? {
         if (t.length > 120) return null
-        DICHA.matchEntire(t)?.groupValues?.get(1)?.let { d -> return Orden.Propia(nombre, "ir", mapOf("url" to "https://" + d.replace("doble u doble u doble u", "www").replace("triple w", "www").replace(Regex("^www (?!punto)"), "www punto ").replace(" guion ", "-").replace(" punto ", "."))) }
+        dicha(t)?.let { return Orden.Propia(nombre, "ir", mapOf("url" to it)) }
         SIEMPRE.matchEntire(t)?.let { m -> return Orden.Propia(nombre, "preferir", mapOf("donde" to if (m.groupValues[1].contains("app")) "app" else "web")) }
-        val q = EN_NAV.matchEntire(t)?.groupValues?.get(1) ?: PAGINA.matchEntire(t)?.groupValues?.get(1)?.takeIf { it !in NO } ?: return null
+        val (q, nav) = EN_NAV.matchEntire(t)?.let { it.groupValues[1] to it.groupValues[2] } ?: PAGINA.matchEntire(t)?.let { it.groupValues[1] to it.groupValues[2] }?.takeIf { it.first !in NO } ?: return null
+        val con = if (nav.contains(MARCA)) mapOf("con" to nav) else emptyMap()
         // «abre YouTube en la app» lo contesta quien abre apps; «busca zapatos en internet» es una búsqueda.
-        de(q)?.let { return Orden.Propia(nombre, "ir", mapOf("url" to it.second, "nombre" to it.first)) }
+        de(q)?.let { return Orden.Propia(nombre, "ir", mapOf("url" to it.second, "nombre" to it.first) + con) }
         if (t.startsWith("busca") && PAGINA.matchEntire(t) == null) return null
-        return Orden.Propia(nombre, "buscar", mapOf("que" to q))
+        return Orden.Propia(nombre, "buscar", mapOf("que" to q) + con)
     }
+    private val MARCA = Regex("chrome|firefox|edge|brave|opera")
+    /** Una dirección dicha con palabras: «melaleuca punto com». */
+    fun dicha(t: String): String? = DICHA.matchEntire(t)?.groupValues?.get(1)?.let { d -> "https://" + d.replace("doble u doble u doble u", "www").replace("triple w", "www").replace(Regex("^www (?!punto)"), "www punto ").replace(" guion ", "-").replace(" punto ", ".") }
     private val NO = setOf("inicio", "notas", "ajustes", "atras", "anterior", "siguiente", "abajo", "arriba")
     private val SIEMPRE = Regex("(?:abre |abreme )?(?:siempre )?(?:(?:las paginas|los sitios) siempre |siempre )(en la app|con la app|en el navegador|con el navegador)|abre siempre (?:las paginas |los sitios |youtube )?(?:en|con) (?:la app|el navegador)")
 
@@ -71,17 +75,20 @@ object Paginas : Modulo {
     override val guias = listOf(
         Guia("Abrir páginas", listOf("paginas de internet", "navegador", "sitios", "abrir una pagina"), listOf("Di «abre la página del SAT» o el nombre del sitio y se abre en el navegador que tengas de siempre.", "Si también tienes la app, como YouTube, la primera vez te pregunto dónde y me lo aprendo.", "Se cambia en Ajustes, en «Asistente en pantalla»."), listOf("abre YouTube en el navegador", "abre la página del SAT", "abre wikipedia punto org")),
     )
-    override val frases = listOf("La abro en tu navegador.", "No me sé su dirección, así que te la busqué.", "¿Lo abro en la app o en el navegador? Me lo aprendo para la próxima.", "Listo, desde ahora las abro en la app.", "Listo, desde ahora las abro en el navegador.")
+    override val frases = listOf("La abro en tu navegador.", "¿Lo abro en la app o en el navegador? Me lo aprendo para la próxima.", "Listo, desde ahora las abro en la app.", "Listo, desde ahora las abro en el navegador.")
 
-    override fun hacer(taller: Taller, o: Orden.Propia): Respuesta = Respuesta(when (o.accion) {
-        "ir" -> taller.abrir(intento(taller.ctx, o["url"]), o["nombre"].ifEmpty { Codigos.sitio(o["url"]) }, "La abro en tu navegador.")
-        "buscar" -> taller.abrir(intento(taller.ctx, "https://www.google.com/search?q=" + Uri.encode(o["que"] + " sitio oficial")), o["que"], "No me sé su dirección, así que te la busqué.")
+    override fun hacer(taller: Taller, o: Orden.Propia): Respuesta {
+        // «Abre X en Brave»: ese navegador, si lo tienes; si no, el de siempre.
+        val con = o["con"].let { c -> if (c.isEmpty()) null else Nombres.navegador(c, Nombres.navegadores(taller.ctx))?.takeIf { it != Nombres.NO_ESTA }.orEmpty() }
+        if (o.accion == "buscar") return mx.digipyme.bark.datos.Memoria(taller.ctx).use { Nombres.de(it, o["que"]) }?.let { Nombres.abrir(taller, it, con.orEmpty()) } ?: Nombres.desconocido(taller, o["que"], con)
+        return Respuesta(when (o.accion) {
+        "ir" -> taller.abrir(intento(taller.ctx, o["url"], con.orEmpty()), o["nombre"].ifEmpty { Codigos.sitio(o["url"]) }, "La abro en tu navegador.")
         "preferir" -> { taller.ajustes.sitios = o["donde"]; if (o["donde"] == "app") "Listo, desde ahora las abro en la app." else "Listo, desde ahora las abro en el navegador." }
         else -> { taller.ajustes.sitios = o["donde"]; de(o["sitio"])!!.let { (n, u) -> if (o["donde"] == "app") mx.digipyme.bark.acciones.Acciones(taller.ctx).abrirApp(n) else taller.abrir(intento(taller.ctx, u), n, "La abro en tu navegador.") } }
-    })
+    }) }
 
     /** Va directo a tu navegador predeterminado: si no, Android manda youtube.com a la app. */
-    fun intento(ctx: Context, url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).apply { navegador(ctx)?.let { setPackage(it) } }
+    fun intento(ctx: Context, url: String, con: String = ""): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).apply { (con.ifEmpty { null }?.takeIf { p -> runCatching { ctx.packageManager.getApplicationInfo(p, 0).enabled }.getOrDefault(false) } ?: navegador(ctx))?.let { setPackage(it) } }
     fun navegador(ctx: Context): String? {
         val pm = ctx.packageManager; val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE)
         val elegido = pm.resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it != "android" && it != "com.android.internal.app" }
