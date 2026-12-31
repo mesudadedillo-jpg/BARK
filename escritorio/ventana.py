@@ -59,6 +59,22 @@ def navegador() -> str | None:
     return None
 
 
+def _cabe(ancho: int, alto: int) -> tuple[int, int, int, int]:
+    """(x, y, ancho, alto) al centro de lo que deja libre la barra de tareas, sin salirse en pantallas chicas."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)  # SPI_GETWORKAREA
+        w, h = r.right - r.left, r.bottom - r.top
+        if w < 300 or h < 300:
+            raise ValueError
+        ancho, alto = min(ancho, w), min(alto, h)
+        return r.left + (w - ancho) // 2, r.top + (h - alto) // 2, ancho, alto
+    except Exception:  # noqa: BLE001
+        return 60, 30, ancho, alto
+
+
 def abrir(url: str, ancho: int = 1320, alto: int = 860) -> bool:
     """True si quedó en su ventana; False si tocó usar el navegador normal."""
     if os.environ.get("BARK_SIN_VENTANA"):
@@ -68,8 +84,9 @@ def abrir(url: str, ancho: int = 1320, alto: int = 860) -> bool:
         webbrowser.open(url)
         return False
     perfil = rutas.datos("navegador")
+    x, y, ancho, alto = _cabe(ancho, alto)
     try:
-        subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={perfil}", f"--window-size={ancho},{alto}", "--no-first-run",
+        subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={perfil}", f"--window-size={ancho},{alto}", f"--window-position={x},{y}", "--no-first-run",
                           "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-background-mode",
                           "--disable-features=Translate,msEdgeSidebarV2,msUndersideButton,msHubApps"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=SIN_VENTANA)

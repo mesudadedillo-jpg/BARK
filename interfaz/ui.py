@@ -690,7 +690,9 @@ class VentanaBark:
             ("Memoria", self._ver_memoria),
         )
         for indice, (texto, accion) in enumerate(acciones):
-            self._chip(rejilla, texto, accion=accion).grid(row=indice // 2, column=indice % 2, sticky="ew", padx=2, pady=2)
+            chip = self._chip(rejilla, texto, accion=accion)
+            chip.config(pady=3)  # son doce: así caben en una pantalla de laptop
+            chip.grid(row=indice // 2, column=indice % 2, sticky="ew", padx=2, pady=1)
         rejilla.grid_columnconfigure(0, weight=1)
         rejilla.grid_columnconfigure(1, weight=1)
 

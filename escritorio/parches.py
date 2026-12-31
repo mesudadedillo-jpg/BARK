@@ -8,8 +8,9 @@ from __future__ import annotations
 
 PARCHES: dict[str, list[tuple[str, str]]] = {
     "index.html": [
+        ('<html lang="es-MX">', '<html lang="es-MX" translate="no">'),  # Edge ofrecía traducir los documentos
         ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="icon" href="bark.svg">'),
-        ("<title>Bark: documentos</title>", "<title>Bark</title>"),
+        ("<title>Bark: documentos</title>", "<title>Bark</title><meta name=\"google\" content=\"notranslate\">"),
         ('<header id="cab">', '<div id="caido" hidden>Bark se cerró. Vuelve a abrir el editor; tu trabajo quedó respaldado.</div>\n<header id="cab">'),
         ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-ver" class="ic" aria-label="Ver sin barras" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),
         ('<nav id="modos" hidden></nav>', '<nav id="modos" hidden></nav>\n<nav id="pestanas-c" role="tablist" hidden></nav>\n<div id="cinta" hidden></div>'),

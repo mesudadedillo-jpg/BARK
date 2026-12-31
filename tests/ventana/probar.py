@@ -154,8 +154,9 @@ def vista_completa_y_lapiz(e):
         igual(e.js("(async () => await window.barkPc.app.vista.texto())()"), antes)
         assert not e.js("window.barkPc.app.sucio"), archivo
         if archivo == "base.pptx":
-            e.p.keyboard.press("ArrowRight")
-            igual(e.js("window.barkPc.app.vista.i"), 1)
+            va = e.js("window.barkPc.app.vista.i")  # la barra espaciadora también pasa de diapositiva
+            e.p.keyboard.press("ArrowLeft")
+            igual(e.js("window.barkPc.app.vista.i"), va - 1)
         e.p.locator("#lapiz").click()
         e.espera("!document.body.classList.contains('viendo') && document.querySelector('#espera').hidden")
         assert e.js(barras), archivo

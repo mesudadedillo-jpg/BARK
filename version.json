@@ -1,0 +1,927 @@
+{
+ "version": "1.0.0",
+ "fecha": "2026-12-31",
+ "novedades": [
+  "Editor de archivos: Word, Excel, PowerPoint, PDF, imágenes, código, ZIP, audio y video.",
+  "Todo se abre en vista completa y el lápiz trae las herramientas.",
+  "Imagen a PDF: varias fotos, recorte automático o a mano, hoja aplanada y ocho filtros.",
+  "Corrector en español e inglés, sugerencias al escribir y ayuda de IA que pide permiso.",
+  "Casi 300 respuestas al instante, con voces ya grabadas.",
+  "Ventana para manejar Spotify.",
+  "Actualizaciones desde Bark y «Abrir con Bark» en el clic derecho."
+ ],
+ "archivos": {
+  "Iniciar_Bark.bat": [
+   "f3330786d49c1ed4308b12f45750fa66b6b8d40a67185b1684dcec72c9c40299",
+   299
+  ],
+  "Instalar_Bark.bat": [
+   "33e4dbd5bc97e2b17fe3493a924d1a4225ae742d1aa21f68643550b2f30800e1",
+   275
+  ],
+  "README.md": [
+   "497b1ba6033885b545a50c3f18ddcfdbc7e95f1cb32d5497a13c32fe39b1ec6c",
+   16340
+  ],
+  "abrir_con_bark.pyw": [
+   "81592fbd65a959a7e60ce3b02f68e622fd2ea97baff79f1f7cef818c3f626a21",
+   578
+  ],
+  "acciones/__init__.py": [
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   0
+  ],
+  "acciones/apps.py": [
+   "687f2f16d6fd8d9994f48de9dd9c3563088b9a53c8c064edd13caad27f0e5f8a",
+   19738
+  ],
+  "acciones/comandos.py": [
+   "e9e0e7f859400072c88afbd05225978def4ebc52e14d1cb6b93f310fc28453a8",
+   72684
+  ],
+  "acciones/sistema.py": [
+   "7d362be750a767957c3fba1de84d92266f5a974a42b65729a5c03ad70316a1f8",
+   17933
+  ],
+  "android/app/src/main/assets/clips.bin": [
+   "19c3188302c8ea57173d9a877b492432691dfb0788d88b2f5141b1d31cc0e395",
+   25983585
+  ],
+  "android/app/src/main/assets/documentos/LICENCIAS.txt": [
+   "fbe74a05852c989a3fa9753b27cb045a93ddf4eb9698bc745e23dc9706075a89",
+   4886
+  ],
+  "android/app/src/main/assets/documentos/estilo.css": [
+   "4f97a39dab56547448cec3a8db4b1b2b75642a62543ca044a33c414dba2438ab",
+   38282
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Caladea-Bold.ttf": [
+   "ae3cb2dcbc925809dd29d2a44e9802211cab66be541bacbfc9c08c74b27c3742",
+   84492
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Caladea-BoldItalic.ttf": [
+   "ccabaa7b7e2fdf253d2b1a5fa699dd8a3df8d835a9eb285ad82631a677eb76c0",
+   83356
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Caladea-Italic.ttf": [
+   "4359a8e24f748b6447b1ff6d7a174febe70961d29f8bb8634b56dacd740a3deb",
+   83780
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Caladea-Regular.ttf": [
+   "f1e899278b7b4491aba5b6a8253c4b04c050cc59b21865be5c37559a775153cd",
+   81600
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Carlito-Bold.ttf": [
+   "bb5d20f79b82599ec72983597437373a80f2d2085fa91fc144fd74e876a594db",
+   682468
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Carlito-BoldItalic.ttf": [
+   "b32928186c119599e03ca6a1ffc680fdcb7fac95772f4b95d989cf6cd3861517",
+   808508
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Carlito-Italic.ttf": [
+   "0b019225e58d702bfedcbd35c21696769f8ee115cb6343f84c2f240312450d1c",
+   615236
+  ],
+  "android/app/src/main/assets/documentos/fuentes/Carlito-Regular.ttf": [
+   "f6418f708baede9789daef5d458c0f53d2a888af9820e8062934e504fedc6595",
+   628032
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationMono-Bold.ttf": [
+   "626655e94dd82f3f42549daf995c921b0915fa8ab1f4b839559e8892ea41d240",
+   308068
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationMono-Regular.ttf": [
+   "395fa5ab8d40c8eba390ced528744ea75a7f69aabf3e68b6f925ca0e39a27370",
+   319624
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSans-Bold.ttf": [
+   "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582",
+   414568
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSans-BoldItalic.ttf": [
+   "c80fa7f2ffa0e01d4d8dcd6a6d1e43eda665222d1b4db597dde1174c456006cf",
+   409108
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSans-Italic.ttf": [
+   "830c5fa600505fb4c1a271b4271c53c44bae43f492b2a240d0e98a3a7a380121",
+   415920
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSans-Regular.ttf": [
+   "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144",
+   410820
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSerif-Bold.ttf": [
+   "9e66c25e20868756bf12eb24a520a4552727c9cd108f577f7ae33e3c0110e39c",
+   370196
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSerif-BoldItalic.ttf": [
+   "379010e87421a883f7bbfa7936d23dfe0257a54ce850819b74556e9f2c615a8a",
+   376892
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSerif-Italic.ttf": [
+   "eaeaf7f2b12544ecde64290c1fa7ec403ff70fd58b313637b265400b20249242",
+   375760
+  ],
+  "android/app/src/main/assets/documentos/fuentes/LiberationSerif-Regular.ttf": [
+   "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
+   393692
+  ],
+  "android/app/src/main/assets/documentos/index.html": [
+   "935e776611d08610a3ebb5cd26eda6b8e7b813d1d8cba35e955e9476922b5d47",
+   3611
+  ],
+  "android/app/src/main/assets/documentos/js/agregar.js": [
+   "bbe807bc2ae0b8727711bac68d1fe2f3f57fea31979f559e6caa0d183716453f",
+   5095
+  ],
+  "android/app/src/main/assets/documentos/js/antiguos.js": [
+   "4ea31ea874495e42212e3453c168a3d9d169fb0e2c0829199d7cb5c47a7c4e83",
+   31195
+  ],
+  "android/app/src/main/assets/documentos/js/app.js": [
+   "9259ceb6f18695497953c335480862121424885946c1bf34ef6a5f77072be480",
+   44711
+  ],
+  "android/app/src/main/assets/documentos/js/bordes.js": [
+   "ba5dbfb7f59876a9836c28bdc90cc4399f37392c568cb648859cb98c5d027f4e",
+   1169
+  ],
+  "android/app/src/main/assets/documentos/js/compat.js": [
+   "e74a98b7bbee90cb9fc60dceb88ef91d0678a01e4512c00579e5fc9c42c5fc11",
+   1026
+  ],
+  "android/app/src/main/assets/documentos/js/contenido.js": [
+   "67e7c5cfe11f198e66c372b103737f981ed29fdb1f8c97650affe621db70e7a7",
+   6304
+  ],
+  "android/app/src/main/assets/documentos/js/crear.js": [
+   "57af657d266997f4f0851a4a7450606240a75e8da1174a6a00dc9c6c2f1a95d3",
+   8825
+  ],
+  "android/app/src/main/assets/documentos/js/dibujo.js": [
+   "c940f9d5dc7f9a8c025cb43cc6c27a48e1ca6c7f927243f347bfa18c3ecf6d27",
+   18971
+  ],
+  "android/app/src/main/assets/documentos/js/docx.js": [
+   "04055e95e444cc3de5b4f774a9d59e9ba9085524d4705c0c9848b8633472a062",
+   69450
+  ],
+  "android/app/src/main/assets/documentos/js/editor.js": [
+   "c13076d5ae9af7223e7f41ed1941a162a4466f4344b6865892b1f6f4a1d8002a",
+   18411
+  ],
+  "android/app/src/main/assets/documentos/js/escaner.js": [
+   "d37999c88283a7cb4f04b3e33ac20ee707903c4bceb76e410653961a65d6c5d5",
+   13877
+  ],
+  "android/app/src/main/assets/documentos/js/estudio.js": [
+   "4a7e84a371910fb09a2b75b5c16110e0a3b5fbd289770eabff0b72ca9163a6db",
+   8077
+  ],
+  "android/app/src/main/assets/documentos/js/formato.js": [
+   "a7251756285860f7b8335230d4258d154cb0fa77a7e243fb4d1ba36d81dd8da6",
+   6080
+  ],
+  "android/app/src/main/assets/documentos/js/formulas.js": [
+   "56a181581b4801a6ccb1bb723879b295c5e76d825fcb9493c5e779786851cea4",
+   28294
+  ],
+  "android/app/src/main/assets/documentos/js/foto.js": [
+   "6b1450bb9a0cb693b39ef008ccecf7f77ec25bf78b234dc9841c5659229e1b3b",
+   4648
+  ],
+  "android/app/src/main/assets/documentos/js/generador.js": [
+   "ec6b0ade42ef9dc3ed815faa29297323f4dda8ba179fdbd93ecfcc7949fa3837",
+   37645
+  ],
+  "android/app/src/main/assets/documentos/js/graficas.js": [
+   "7026f89f9983acdad900d918ea43cf037396fd8d05dc0cd9efa769d17a89130e",
+   6720
+  ],
+  "android/app/src/main/assets/documentos/js/imagenes.js": [
+   "58115ad461a6108536c7e53daf8f09556df9ce62cfa093576952e6cf0af1c528",
+   2032
+  ],
+  "android/app/src/main/assets/documentos/js/imprimir.js": [
+   "b401ed1cf314f097affe1713947dc0fb596e9ad5d98d49d0e0781d691958aa6d",
+   11959
+  ],
+  "android/app/src/main/assets/documentos/js/lector.js": [
+   "adcb505eb7f87f81fc7d123048a979358066f5d33fdbba6a084d9984e8ee2a1f",
+   3530
+  ],
+  "android/app/src/main/assets/documentos/js/objetos.js": [
+   "212e260bfe6c7792225a99b79293f54b612b2492adf44e6f031ca03b63e4aaf5",
+   14720
+  ],
+  "android/app/src/main/assets/documentos/js/ocr.js": [
+   "154479737486f9923f87c665c1d369b44e6df944b104c0ded6d9aaf0fa4c943f",
+   1910
+  ],
+  "android/app/src/main/assets/documentos/js/ordenes.js": [
+   "dae96749897e6f8d7b14a5b7e91dc6823f7dcce48811610013627120899b6270",
+   32634
+  ],
+  "android/app/src/main/assets/documentos/js/ortografia.js": [
+   "a7868627e5e4a4ada31398703dade3d1ddad22058ca6050f475fd9758a29905e",
+   23377
+  ],
+  "android/app/src/main/assets/documentos/js/paginar.js": [
+   "bd954109205e0350df5a3416aecca3d5b5069a90738cbef54cd5c085c8692f71",
+   13435
+  ],
+  "android/app/src/main/assets/documentos/js/pdf.js": [
+   "84e8821b64665808023706f580ecd3a9e52e2b38f9d42cf07e3039ab1a6a220e",
+   40774
+  ],
+  "android/app/src/main/assets/documentos/js/plantillas.js": [
+   "40b3d86417bff2fcdcc5e08a905a8337e6f26a7e3867dcba527d681fe3cef207",
+   20559
+  ],
+  "android/app/src/main/assets/documentos/js/portada.js": [
+   "779370117f0af403e413ebb00edaaebd1e139aa8f5e7de9d009e48aa829726cf",
+   17653
+  ],
+  "android/app/src/main/assets/documentos/js/portadas.js": [
+   "c34c4b37d37a80fb7b7d77bdd765e340063d1f4b50939b1a44d7bd2cf6126cb3",
+   13117
+  ],
+  "android/app/src/main/assets/documentos/js/pptx.js": [
+   "cebff2a826f9e3d587b409baac7bab4acf2892ea601ea348b1511bf2d3f5a9eb",
+   25452
+  ],
+  "android/app/src/main/assets/documentos/js/puente.js": [
+   "266804b3989aa0635c4f45dffac7659760c6854311cbcb4a3d61109f67a30c49",
+   1600
+  ],
+  "android/app/src/main/assets/documentos/js/revisor.js": [
+   "53bf9c0802ac1cac02227e0edca2efb7f26c4fabcd7e57691a19974e2d951e89",
+   14854
+  ],
+  "android/app/src/main/assets/documentos/js/texto.js": [
+   "9988e776106027b0ecdca4d505c80f1b9c2849a061679973445d0e99ef849754",
+   7519
+  ],
+  "android/app/src/main/assets/documentos/js/textoa.js": [
+   "343bfb00e122617b4da2c7abd37c9958f49470c06430f899fd7bbc3e56cf3dba",
+   14167
+  ],
+  "android/app/src/main/assets/documentos/js/toca_pdf.js": [
+   "86c054cb24c0241d4007313626943e47ef9352879480174c1ed6abccfbbca7a6",
+   34813
+  ],
+  "android/app/src/main/assets/documentos/js/ui.js": [
+   "17c0975cc250c4d2d71c7c4174b84406168875f8f887becd7e3d6a0370089a6a",
+   11768
+  ],
+  "android/app/src/main/assets/documentos/js/v_dia.js": [
+   "094f385e989be2346960d87b55f1087fea509b129daad074a775fdde420e5ed0",
+   19436
+  ],
+  "android/app/src/main/assets/documentos/js/v_hoja.js": [
+   "da3506a60629b50378e9a4d1526cd3d818260360497555ecee82ce0d255c8dab",
+   21145
+  ],
+  "android/app/src/main/assets/documentos/js/v_pdf.js": [
+   "cd90c679d3db5ef78d94dfef1047c881c5eb3b19b384daa13c190d6614c882b3",
+   34117
+  ],
+  "android/app/src/main/assets/documentos/js/v_texto.js": [
+   "f3e74d63da0b467345df0b11a8ef44d752dcc0e3761475ceb8dbc25e8015eac6",
+   4641
+  ],
+  "android/app/src/main/assets/documentos/js/v_word.js": [
+   "ca864a0107165e359fd716e3113f3071084a9c857946bcfa774d0b1e573c4b22",
+   14694
+  ],
+  "android/app/src/main/assets/documentos/js/versiones.js": [
+   "f42bb99e537a22641da1c905f67e2ce73f11143f8b02a7f678bc4b925ff2e328",
+   1733
+  ],
+  "android/app/src/main/assets/documentos/js/xlsx.js": [
+   "9ca3d5b0a818a2d75baafe4686bda47e563207acdeb62011a3b83ede8a300dcc",
+   33035
+  ],
+  "android/app/src/main/assets/documentos/js/xml.js": [
+   "a5b7867b4dad3226ed470c8b9c60cc5bf91fe1c60c9bb148db628c53c489069e",
+   13863
+  ],
+  "android/app/src/main/assets/documentos/js/zip.js": [
+   "810385516f9d548e7146680511aa91538c9d320b3237e0f934b83cd16dbb7993",
+   6399
+  ],
+  "android/app/src/main/assets/documentos/js/zoom.js": [
+   "81d48ec5cf5c67a8bba2be32c9c32a8d1479b7cd6fd0c9381efcc68f3438a26f",
+   1917
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/LICENCIA-en.txt": [
+   "2a7e8d8ae9e8facc84818546ae2a8d83aec5e9c80a675ff789acd1c338b53b3d",
+   15731
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/LICENCIA-es.txt": [
+   "6292642265f1e6e105550e1212c5931b9d106480a370868e95620faaa5848495",
+   2596
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/en.aff": [
+   "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b",
+   3086
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/en.dic": [
+   "f0b1a234bd178bdd01875b2a392a9647f888b8fe879f79c52aae62c2759b3647",
+   551762
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/es.aff": [
+   "4dc9ddafc140e0fc27a40fe808ff3d77138e12bf3db5748832f03d780aadecfa",
+   158014
+  ],
+  "android/app/src/main/assets/documentos/lib/dic/es.dic": [
+   "bfb17f2e285505fbe7a2d8c1785906e7ed2cd7f6fd6182afb9d8ac0e7e16d202",
+   714044
+  ],
+  "android/app/src/main/assets/documentos/lib/fflate.js": [
+   "f1207c7b7730d0138d47f46498c8fcfbf55dcfd0a9c76aeafa3c9c1d8b0abc60",
+   34293
+  ],
+  "android/app/src/main/assets/documentos/lib/fontkit.min.js": [
+   "2e8ff09acf511603309720615bcc8cffe10982ecb8a9e0c456c5de0cda195448",
+   386741
+  ],
+  "android/app/src/main/assets/documentos/lib/ocr/spa.traineddata.gz": [
+   "40be52f97b5d4eb7460073dc1f94cd546b27150333c0bf854ed7e7132db6bceb",
+   2100190
+  ],
+  "android/app/src/main/assets/documentos/lib/ocr/tesseract-core-simd-lstm.js": [
+   "e48e2f02ddae3716c8dd24bf41cd290d4efa96892d689cdc4013c2545d63f469",
+   89271
+  ],
+  "android/app/src/main/assets/documentos/lib/ocr/tesseract-core-simd-lstm.wasm": [
+   "34e8d50cac216427d86bf397d610fdd9f49492539bbcdfbfccc4eda20c810bea",
+   2857601
+  ],
+  "android/app/src/main/assets/documentos/lib/ocr/tesseract.min.js": [
+   "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e",
+   62961
+  ],
+  "android/app/src/main/assets/documentos/lib/ocr/worker.min.js": [
+   "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
+   111307
+  ],
+  "android/app/src/main/assets/documentos/lib/pdf-lib.min.js": [
+   "2294a0bb8742d8948ae2d49a60cb6a3600c0b5deae6de198e57fb368d1b79ba9",
+   616746
+  ],
+  "android/app/src/main/assets/documentos/lib/pdf.min.mjs": [
+   "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+   537769
+  ],
+  "android/app/src/main/assets/documentos/lib/pdf.worker.min.mjs": [
+   "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+   1327591
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitDingbats.pfb": [
+   "845c752392b6c914fb989c75a08b7792b88f542d2499042ef2889f8c814a16ed",
+   29513
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitFixed.pfb": [
+   "b6c8fe53f134b8b6d4578cd2d544df4cee9624c4efa8d51a560fb40ea296101b",
+   17597
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitFixedBold.pfb": [
+   "f1b7159702973f54fc86254ea38bcf3712b2a736eb3a0995751e9f4bb45ad603",
+   18055
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitFixedBoldItalic.pfb": [
+   "8a000945843bd31add06aee63bf9fd41b7578b4f3242a4b7cd46349ad9d24d4d",
+   19151
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitFixedItalic.pfb": [
+   "5007faf8320fa1fcc08b8894b356ad976f60b992ba29ee5272578bbdebaf3876",
+   18746
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitSerif.pfb": [
+   "4f57d2b9d884af8f907bf22df6019b52d86cbf6214fdbd02b1ae05472a543f35",
+   19469
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitSerifBold.pfb": [
+   "0bdf4b04e964139818d51eda03d566ba999fc3ba2421b1c6c51f9dc969022e80",
+   19395
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitSerifBoldItalic.pfb": [
+   "a406cac82583bf98175cb62c87ed5e95c45fbb34eece63a10b0a13e793cb2e10",
+   20733
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitSerifItalic.pfb": [
+   "610ae0687198045c4db5d1a6650fd5e92536631706382eb8b72e38df578d0ae9",
+   21227
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/FoxitSymbol.pfb": [
+   "47967d055530e7357088a08403115425643ec2cdfd6201ba8af0fbd7116c1539",
+   16729
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LICENSE_FOXIT": [
+   "b578cdd2345840ada550bd12519533812320d5f1d21cf4c1c7e1b1b0a31c98b7",
+   1553
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LICENSE_LIBERATION": [
+   "d2c4d5b3e115a519cb58eb691aa64538397e2611f9ebe801392cf9667997e7dc",
+   22154
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LiberationSans-Bold.ttf": [
+   "361c61b82d575c5c35fd9157fda8b0194bcfcd0d88ea8521a4fb5dd53d33dddc",
+   137052
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LiberationSans-BoldItalic.ttf": [
+   "a224075ac17495ad0a3af3bc0a419ac0704a8b3fd1095456201fb9b095fc281d",
+   135124
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LiberationSans-Italic.ttf": [
+   "832b4406dbef23628800d3aaad21048534ac84d7e3ad955be83b8172ed8ef512",
+   162036
+  ],
+  "android/app/src/main/assets/documentos/lib/standard_fonts/LiberationSans-Regular.ttf": [
+   "f8ace1f892b2bd9dc1792ba7f097fa7588f84fed48321480e04de5390828221f",
+   139512
+  ],
+  "android/app/src/main/assets/documentos/lib/wasm/jbig2.wasm": [
+   "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+   103671
+  ],
+  "android/app/src/main/assets/documentos/lib/wasm/openjpeg.wasm": [
+   "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+   220817
+  ],
+  "android/app/src/main/assets/documentos/lib/wasm/qcms_bg.wasm": [
+   "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e",
+   96589
+  ],
+  "android/app/src/main/assets/respuestas.txt": [
+   "d8cdf31b86a79d427f652d8aea60a0d2f38eb3849c21796d71a0ec0ce29d4c84",
+   39656
+  ],
+  "android/app/src/main/assets/saber.txt": [
+   "60e2b8e59786d6ad7e6a5596a1822e92f17c703e36bc3945ceb979c2f310e27d",
+   4909
+  ],
+  "conectores/__init__.py": [
+   "d7644eb53391517d2e4338c523cfd22102f40fad04b99c1d3be7bdf2025184dd",
+   2815
+  ],
+  "conectores/_util.py": [
+   "63c81abb399b2bdfd26da3e4506ea8834f409af05956f3789a7168f5c0cad3d9",
+   4164
+  ],
+  "conectores/archivos_extra.py": [
+   "703cbcd9b7728b4139ba9919da802c37bfdd295409ef7bd10fc8ab2c82c1d151",
+   10571
+  ],
+  "conectores/comunicacion.py": [
+   "d8c7904863d2e712411020e71c00adc944ed75e4af8403b2858d31c58a901d77",
+   4924
+  ],
+  "conectores/creador.py": [
+   "6cb4f420304d4aa66a976aef25c91cb44d5baf335adc84691b0a0086f447f532",
+   9752
+  ],
+  "conectores/desarrollo.py": [
+   "3c442de4318f5df5af7d4e1ac1c5c5cc39ecb7ce6fd927bdf1a7ad515efc3717",
+   2271
+  ],
+  "conectores/habilidades.py": [
+   "7ad2417bc391f0aa5a0dbea50d032f42d727c7a97b771c59301cb02dd8916144",
+   6339
+  ],
+  "conectores/info_equipo.py": [
+   "af5133e63c2f097159fb7f9f43d0500e6a65bea86aad3f3e6f518d1350384a26",
+   8861
+  ],
+  "conectores/informacion.py": [
+   "50a65ec3e0b6adf17663a6bde053de8765721839c360866c30d78150c3588eea",
+   13089
+  ],
+  "conectores/integrados.py": [
+   "f4ef526f52d11e6a2e85839067b63a6b965c72fe332447474b994e91dc3e134b",
+   11137
+  ],
+  "conectores/mcp.py": [
+   "0e876eaf483992257eaef7d5b6e192c7b14230e1e810d385aca08fe9aa651ad2",
+   17835
+  ],
+  "conectores/navegacion.py": [
+   "7522fdcfa09ef2eb0c10fe899cd3e07215d8e19f3558260ea61ac3613c06e7e9",
+   4319
+  ],
+  "conectores/productividad.py": [
+   "4c3cb8e2625f82b44a8d6789b81f9aa3ceae26062101ecebc3403d843e3dcd73",
+   11813
+  ],
+  "conectores/red.py": [
+   "d9569fbc036aa40e8398fbe16deb1b6f82b0d99852c803df744176f00780319f",
+   5976
+  ],
+  "conectores/registro.py": [
+   "b6878595a671e2011d4067e6b24f115327bfa7c8472eba7190da027f6a560738",
+   17755
+  ],
+  "conectores/similitud.py": [
+   "1edeedaf5761e21cd4684be45463ae491e9549f2d891c27d884cf7d26a7eb50e",
+   7558
+  ],
+  "conectores/software.py": [
+   "ce27627ef03fcbb5ee955a4e7523405324106a72467d39933fe6446ebbd56f26",
+   7977
+  ],
+  "conectores/teclado.py": [
+   "8bea854ca3927b2c25d0828a37e138556d1af46f12ec238b4d549e75cab5a847",
+   3161
+  ],
+  "conectores/ventanas.py": [
+   "296f9b0135d4d7aa1cd55f877032b343e9df0cf5eaf95a337b2975a119bf996a",
+   7992
+  ],
+  "config/.env.example": [
+   "96e993b7b1e5651dd29f09931a317dde718ba09f2caefb72c2ffc5e9a9d50dc1",
+   2376
+  ],
+  "config/__init__.py": [
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   0
+  ],
+  "config/conectores_mcp.example.json": [
+   "04e8dafa019ba13de41bf5b4f26afcf0ba4bfe5e23c25fb0216dfe284056382b",
+   1084
+  ],
+  "config/config.py": [
+   "43da43d8daa66ace8ce5625641e2f005c396aee03658b0f424e0aa61317ab93a",
+   14908
+  ],
+  "config/hardware.py": [
+   "306ebc0d97fde0cb96dcba45ef64156db5bea9d67162cc9e28321e34768cc3cf",
+   12890
+  ],
+  "config/personalidad.txt": [
+   "8960c6fed250ce53e653a93bc566a62fd041e14be8b2dc18338e9d46e8819262",
+   1964
+  ],
+  "descargar_modelo.py": [
+   "6d9e0a51e3d51b64ef221b98b8cf03a97e268cfc01dc5078496ae92fecd1ba63",
+   6789
+  ],
+  "docs/CONECTORES.md": [
+   "06f69cfe4a601fe09f21fdf15755adc94a34ae8371dc9efadc9ff8faef14b4da",
+   21355
+  ],
+  "docs/ESCUCHA.md": [
+   "4d63b1a2af3cd876cc7ca79cd3635d6e8bc4b09296264b483899fbb72e64ba51",
+   2744
+  ],
+  "docs/GUIA.md": [
+   "1d0c81ddd2fd77ae54d087cbb1c9a8e76e3e5c4db4cf95a3ba3614ac8a64eb80",
+   4669
+  ],
+  "docs/MI_VOZ.md": [
+   "008a0e3112c34e8976152105dbef767a7889404f4aa93c459d91e6d04df70ad2",
+   3209
+  ],
+  "docs/PC.md": [
+   "2b85908f6f09a49cd8815d61a333caef3af0f3b76cca08d219d2cd0ebaba7113",
+   2728
+  ],
+  "docs/SIN_INTERNET.md": [
+   "6089bb3a8963577b8c4e62492e4d457141156a4a722b2c59b8a90a3275a5929e",
+   3862
+  ],
+  "escritorio/__init__.py": [
+   "42d058297d29d8ab0562a793554eb8de26071ef76367addaca5a44ef812d63d6",
+   447
+  ],
+  "escritorio/__main__.py": [
+   "972d1a3d9bd1900e2744cf361b392980ee99357f2544da9d9b6a23089bfb0505",
+   3026
+  ],
+  "escritorio/archivero.py": [
+   "37acce13d877f2bff871cabec138fbab5b75e782266df0ec9cabea13cd8eda54",
+   14204
+  ],
+  "escritorio/centro.py": [
+   "6d7b3dbf8d235e6f66af66bb77fd06ace676d8308e2ce25ab695fa01c2652eca",
+   11546
+  ],
+  "escritorio/datos/clips_pc.bin": [
+   "db05eaa4f3694083281dfcd548ff246a9326675e5a8fcdc2d52518760049899e",
+   2306065
+  ],
+  "escritorio/datos/respuestas_pc.txt": [
+   "5140f8aab340f939155b846d13380521c89b3c40320f4e356abd436a761d093b",
+   2899
+  ],
+  "escritorio/dialogos.py": [
+   "cbceea9fffa99dd8da50813ec8b786db1089bd284a0f7e1df0e1470ae8bb6964",
+   6174
+  ],
+  "escritorio/dictado.py": [
+   "fefe0dc0989cfc595ebbf1df7e597140a31302e2a0e1f21275a68dbcedbfbae4",
+   581
+  ],
+  "escritorio/editor.py": [
+   "9bc45857f5f9fcd41835ce9ec8c9b718412096bde16eb674ebdecda17fbb99fb",
+   9954
+  ],
+  "escritorio/enciclopedia.py": [
+   "7a5bbec1b5b65f6031a6eb5ce4713bf8cc4dc1d33afb6ad49a4b464e8b54c5de",
+   1614
+  ],
+  "escritorio/ia_texto.py": [
+   "d1424eb1a9f93af7f3dc54d69cbdad802ee0135004462c109d60c6c90f599124",
+   10527
+  ],
+  "escritorio/parches.py": [
+   "d750fbfd59fb2e61fa9f82948235bd3a08518dc9756e91da788c76cdc40700d1",
+   7397
+  ],
+  "escritorio/rutas.py": [
+   "8e71d32710440a7cc8d08d259cd71b4d10a8b43199fddfd989d7f6b407bf05ed",
+   1945
+  ],
+  "escritorio/servidor.py": [
+   "d397648b58700d312bcb6cba7dc5194e9d5961a7ac902b061bf0d82badc2ab8c",
+   15003
+  ],
+  "escritorio/ventana.py": [
+   "dfc59a542827df88d6b4195a02073354f0d7f8897c08ef2dbdb6f226b9bef4d9",
+   5826
+  ],
+  "escritorio/web/centro/centro.css": [
+   "f545161d1de850b548a46508af4df3d8b904a62ee504b927a33e3bcdb82c7d0c",
+   7807
+  ],
+  "escritorio/web/centro/centro.js": [
+   "99d597df3b7ca5af411b5615713b04f12d4e64430c0b21ec344f0d684676bb71",
+   20852
+  ],
+  "escritorio/web/centro/index.html": [
+   "95c64a840bd6d8220153592c88c6098209c4b9571aa36446d430507dd506563e",
+   822
+  ],
+  "escritorio/web/editor/bark.svg": [
+   "381c69c94fe0730821025c3801738170ecab773e1feca734424faf9d3f27ffe9",
+   454
+  ],
+  "escritorio/web/editor/escritorio.css": [
+   "f684cf7214eebac53e015fcd5106b69bc5e7ffc19e9c3adacb7cee96165d5b5c",
+   21216
+  ],
+  "escritorio/web/editor/js/asistente.js": [
+   "6830aa7dea4ca0ee0597d4e52d7ce230f46660ffa948477e576d3cc7fb8e420c",
+   13331
+  ],
+  "escritorio/web/editor/js/camara.js": [
+   "5ceacc40cacf25dd5c44774d2385ad532dfb1cc7df37c8b81b72b87cac29f209",
+   1648
+  ],
+  "escritorio/web/editor/js/completar.js": [
+   "fd0ed1bafed31a9090b1e24adaac91990d946199660e9d232f462aadb37c0ca3",
+   12323
+  ],
+  "escritorio/web/editor/js/escritorio.js": [
+   "348a6415137d1cfb5ead7673559a7ddd2710f6646b7c82c09b52a17e314b551d",
+   25017
+  ],
+  "escritorio/web/editor/js/imagenpdf.js": [
+   "f0d599d9379d35606736b0778afaf91c89ec0d3843095048c81a848d6434a67e",
+   23166
+  ],
+  "escritorio/web/editor/js/ingles.js": [
+   "30da448e4afeab7b13a869b31c8054b8907c3623c9815025d3fbdac6fde37bdc",
+   3896
+  ],
+  "escritorio/web/editor/js/mirar.js": [
+   "f77456377566bf8f0d3ab439d04b3577a54d0f7b8fd80f1ebeedb97402899e50",
+   7499
+  ],
+  "escritorio/web/editor/js/objetivo.js": [
+   "6c5402fab8c37c3727fc311700e8b01096e0995f45b8a60670656ae327e07ee3",
+   5913
+  ],
+  "escritorio/web/editor/js/otros.js": [
+   "8449cdd07c2c37d72c09eb49d38e36c948704574494c98121658a259ad702f1f",
+   22924
+  ],
+  "escritorio/web/editor/js/puente.js": [
+   "c69f930657c047d2ed91699c046c5aed39f2bac9bf8f334cdb761c8d51d9cc3a",
+   4459
+  ],
+  "escritorio/web/editor/js/taller.js": [
+   "4e06f5f0856241c0af603bbcb59cee9db22f617c764f640e5decc9a67b382a42",
+   3627
+  ],
+  "escritorio/web/editor/js/v_codigo.js": [
+   "ac5996884d02bbfa91e76a4fd2ca2b8337a30ffff55159c26a233020000bbaa4",
+   16512
+  ],
+  "escritorio/web/editor/js/vision.js": [
+   "27d43f08a55e8eba251cc1e3f3219401543936edc702f38f08aba419811226ea",
+   19574
+  ],
+  "iniciar_bark.pyw": [
+   "90a33c1f986646f127b1dcfda073ca37bd7baa0bfc59d8cb7d0877fd3fd901de",
+   1796
+  ],
+  "instalar.ps1": [
+   "767d68ca47215ee4a51c0309ee88c6861e332ef81c7abbcb29224171ad00a85c",
+   11352
+  ],
+  "interfaz/__init__.py": [
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   0
+  ],
+  "interfaz/hud.py": [
+   "fa257c7b3a75b30b1885444a5d1828ddad7aeb1af52385ac6cfaded16db04cba",
+   19918
+  ],
+  "interfaz/pildora.py": [
+   "27c9f419bac248b5244e3ad622e7e643e73defde790b4b7882dc34e100d7f19b",
+   5019
+  ],
+  "interfaz/recursos/bark.ico": [
+   "14aaf965cdea3ffcc8e9e7f8253ecaf20f78f52188577fda6a2e6dfbed3a5b78",
+   121224
+  ],
+  "interfaz/recursos/bark.png": [
+   "70d01f4f9f17cb2702d7a9af14b0c39b35966d53bd64e210e11d9f7f1796afc9",
+   70214
+  ],
+  "interfaz/recursos/bark_64.png": [
+   "0e94217268e87b6c8dc6159875485a0172b86bf75f9f3d4b5b824420413a08e9",
+   10445
+  ],
+  "interfaz/ui.py": [
+   "1f22b691435412db1de68b551504143850ec04fa59c96fbc4b8a390790f25a0f",
+   122659
+  ],
+  "main.py": [
+   "73eda7565066a0a027ee44021e6ec69dd99e3d72d4c558c486aa5b0228d04919",
+   3727
+  ],
+  "nucleo/__init__.py": [
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   0
+  ],
+  "nucleo/activacion.py": [
+   "439463dee5986a32ce55898209950cb41dc8fb23dba2448efdbd8fa77d7da4a9",
+   5620
+  ],
+  "nucleo/actualizador.py": [
+   "6aa982a6b212cd93b8c4a2b871d388c6f9333fa706df97ee71770ec40a8d2ff3",
+   8472
+  ],
+  "nucleo/aplicar.py": [
+   "f092d01c011ab5ceb7d4ea9783ed76e0b7b786aec1b53c5c5c7b05ca9521cd3f",
+   6417
+  ],
+  "nucleo/atento.py": [
+   "535dc65c558c0542b96411bd3b11205c14de885ac11cd75e8a8bd5cb69ed46bd",
+   20429
+  ],
+  "nucleo/audio_vivo.py": [
+   "8f24b48e4e09ba80bf06c3cbe78852d7e784e3765263ae008cf7bfa7edf45a22",
+   2238
+  ],
+  "nucleo/bd_manager.py": [
+   "fe73bbbd720c6cdcc83a40bf0efc108a5f723eda1267e89ef0d6eaab1c8a5932",
+   8208
+  ],
+  "nucleo/cerebro.py": [
+   "9f4abc9e77f47cc898211e2fdb273f027627d3faec31aab1d60162ad485e2669",
+   68246
+  ],
+  "nucleo/clips.py": [
+   "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",
+   8298
+  ],
+  "nucleo/descargas.py": [
+   "badd33ba4713c7372cde19152e15584f5265d2c709478bd588217601ac6d935c",
+   7075
+  ],
+  "nucleo/dicho.py": [
+   "5774cc41a3731823a4442869646a8f2f8cce3842b247b1a1397d29eb5bbf11a2",
+   8201
+  ],
+  "nucleo/enlaces.py": [
+   "947d1671f5761208dd7989187ada4759bfc6c207802fc52c036a6fead3d06f2f",
+   3647
+  ],
+  "nucleo/escritorio.py": [
+   "12ac7ff092c500d05e7107ee1fbb9137ccf420c7dac7f2be35b0558909eb6d49",
+   3094
+  ],
+  "nucleo/escuchar.py": [
+   "12e373e8aeda898bfee263ac2e5f781866407b3a9cc7e50d4679dd8e5fbd85d8",
+   51624
+  ],
+  "nucleo/gemini_live.py": [
+   "173c90ed56f5269842f0f221d980862093199a68d5394f9332321ca5e556fcfe",
+   19557
+  ],
+  "nucleo/historial.py": [
+   "7329dc00618b1557b30b463dc31dba88fda7cdb32276829bfdb4979f50c10989",
+   1982
+  ],
+  "nucleo/inicio_windows.py": [
+   "348026182a32cc64e39b111d35a60e2d49983cbee30cd4f3fd51f6f58abc6b8b",
+   1743
+  ],
+  "nucleo/instalador.py": [
+   "c4b47be9036d7e139baac02177dc450628027390050f27c63de7072aea5a1c5d",
+   2343
+  ],
+  "nucleo/medios.py": [
+   "8226be697767719bcf3f48c0678f90cc132e41924112f3ef9d77b3eb03d88f68",
+   14766
+  ],
+  "nucleo/numeros.py": [
+   "711e528d00d29bc7d34613b8cf33d7fe4ed63624a3d72207001bf5437f3ae251",
+   6454
+  ],
+  "nucleo/ollama_local.py": [
+   "ae0430525239feef792da92a43ac99603e9154e61c37328abeff6ff8eddc61dd",
+   8933
+  ],
+  "nucleo/permisos.py": [
+   "70febc889530c3e1a7d08f49c4fff88988f7d9ab008e3c2c3f03091f7a4dc06c",
+   5301
+  ],
+  "nucleo/proveedores.py": [
+   "84f77544ebe2deea1b278c88b778fdee4b2bede81a61d5a7742fdd4bee48eb53",
+   7030
+  ],
+  "nucleo/recursos_escucha/LICENCIAS.md": [
+   "16acd1e2a4e545cf9dcbe2ad373abc6b3fff1fdccab5a25ce2b62109d56e7629",
+   862
+  ],
+  "nucleo/recursos_escucha/bark_activacion.npz": [
+   "d7ff4e6a85c9809f94777ea47c726e1a619003668ad1f5394473f22534f6adf0",
+   863373
+  ],
+  "nucleo/recursos_escucha/embedding_model.onnx": [
+   "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f",
+   1326578
+  ],
+  "nucleo/recursos_escucha/melspectrogram.onnx": [
+   "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+   1087958
+  ],
+  "nucleo/recursos_escucha/silero_vad.onnx": [
+   "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+   643854
+  ],
+  "nucleo/respuestas.py": [
+   "4d73116381b49af7f7fae903263bb5f1fdb2bcb5b87fac99b0799fbff6f4f560",
+   6719
+  ],
+  "nucleo/saber.py": [
+   "cb9702d04b3825879ee7fc3624e290040a4a2ef279ad88709d6600e98c664330",
+   13849
+  ],
+  "nucleo/servicio.py": [
+   "060ffe7ed86196b226a98d83eb33da7c9b612dcb45247ea36d997dab98e1e702",
+   4659
+  ],
+  "nucleo/sin_consola.py": [
+   "8c433ee0ed7aa8ec0fc958b35c148d5b52b817a74a5f1136d3be364e66df205e",
+   842
+  ],
+  "nucleo/spotify.py": [
+   "d813de100706d986bfae4e3c501d112a9b1007ce78f74c0c11ebd49232907255",
+   13070
+  ],
+  "nucleo/telemetria.py": [
+   "99e73bb7e1dfb065d90a7f99d3695b36d3c6ea6fe8c36afcc0721084e65b9001",
+   3197
+  ],
+  "nucleo/transcriptor.py": [
+   "f89170e793fcc7b357eae9b1f0b0f510742c8838c12ea04612d297681d1cffc0",
+   8236
+  ],
+  "nucleo/vision.py": [
+   "1aa49134921ceb59e1e300994e124c68e07bd31a413a105d5c61efef771c64ff",
+   5773
+  ],
+  "nucleo/voz_clonada.py": [
+   "403126208f74b5f9d508e51bf271cb027fa42534d6be70e1bcf1ba458d3f9afb",
+   3154
+  ],
+  "nucleo/voz_local.py": [
+   "ca491fdd353b04fc83b1ec7600451c40602fba251a551a4824da96a85e237259",
+   17705
+  ],
+  "nucleo/voz_supertonic.py": [
+   "7a50e8a61705c66aa4b38cf3830c70ad4f7ec2587acf277b727b36d921735535",
+   7316
+  ],
+  "requirements.txt": [
+   "a3d8170f8f1e1f83569d58e56fe0a8d15337e8896d62316021d7362c9610759c",
+   186
+  ]
+ }
+}
