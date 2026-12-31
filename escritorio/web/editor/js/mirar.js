@@ -14,7 +14,8 @@ const zoom = n => { mira.zoom?.(n); cuenta(); };
 async function vuelve() { if (!await app.puedeSalir()) return; app.sucio = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); await app.inicio(); }
 function pasa(n) { const v = V(); if (v?.tipo !== 'pptx') return; v.irParte(Math.max(0, Math.min(v.partes() - 1, v.i + n))); cuenta(); }
 function cuenta() { const v = V(), d = v?.tipo === 'pptx'; guarda.hidden = !app.sucio; donde.textContent = d ? `${v.i + 1} de ${v.partes()}` : app.est && !/%/.test(app.est) ? app.est : ''; ant.hidden = sig.hidden = !d || !mira.si; if (d) { ant.disabled = !v.i; sig.disabled = v.i >= v.partes() - 1; } }
-function asoma() { cab.classList.add('ve'); B.classList.remove('quieto'); clearTimeout(reloj); reloj = setTimeout(() => { if (cab.matches(':hover,:focus-within')) return asoma(); cab.classList.remove('ve'); B.classList.add('quieto'); }, 2600); }
+/** Al mover el mouse por en medio solo se despierta el lápiz: la barra sale al acercarse arriba y no tapa lo que lees. */
+function asoma(arriba = true) { if (!arriba && !cab.classList.contains('ve')) { B.classList.remove('quieto'); clearTimeout(reloj); reloj = setTimeout(() => B.classList.add('quieto'), 2600); return; } cab.classList.add('ve'); B.classList.remove('quieto'); clearTimeout(reloj); reloj = setTimeout(() => { if (cab.matches(':hover,:focus-within')) return asoma(); cab.classList.remove('ve'); B.classList.add('quieto'); }, 2600); }
 /** Quita o regresa las barras sin cambiar lo que se ve. */
 function barras(si) {
   const v = V(); B.classList.toggle('viendo', si); cab.hidden = lapiz.hidden = !si; $('b-ver').hidden = si || !v; if (!si) { ant.hidden = sig.hidden = true; clearTimeout(reloj); B.classList.remove('quieto'); }
@@ -39,5 +40,5 @@ document.addEventListener('keydown', e => {
   if (V()?.tipo === 'pptx' && !c) { const n = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]; if (n) { e.preventDefault(); e.stopImmediatePropagation(); pasa(n); } } else if (!c && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )/.test(e.key) && !V()?.soloVer && V()?.tipo !== 'xlsx') { const z = app.m === 'hojas' || V()?.tipo === 'pdf' ? Z : V()?.a; if (z instanceof Element) { e.preventDefault(); const h = z.clientHeight * .9; if (e.key === 'Home' || e.key === 'End') z.scrollTop = e.key === 'Home' ? 0 : z.scrollHeight; else z.scrollBy(0, { ArrowUp: -70, ArrowDown: 70, PageUp: -h, PageDown: h, ' ': h }[e.key]); } }
 }, true);
 let rueda = 0; Z.addEventListener('wheel', e => { if (!mira.si || e.ctrlKey || V()?.tipo !== 'pptx') return; if (performance.now() - rueda > 380 && Math.abs(e.deltaY) > 12) { rueda = performance.now(); pasa(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
-for (const n of ['pointermove', 'keydown']) addEventListener(n, () => { if (mira.si) asoma(); }, { passive: true });
+for (const n of ['pointermove', 'keydown']) addEventListener(n, e => { if (mira.si) asoma(!(e.clientY > 90) || e.pointerType === 'touch'); }, { passive: true });
 Z.addEventListener('scroll', () => { if (mira.si) setTimeout(cuenta, 120); }, true); void pedirA;

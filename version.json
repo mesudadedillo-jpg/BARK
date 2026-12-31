@@ -668,8 +668,8 @@
    454
   ],
   "escritorio/web/editor/escritorio.css": [
-   "f684cf7214eebac53e015fcd5106b69bc5e7ffc19e9c3adacb7cee96165d5b5c",
-   21216
+   "37a74c537019354872be4044fcbfa647020454920989d8ee0d94905f5374987a",
+   21331
   ],
   "escritorio/web/editor/js/asistente.js": [
    "6830aa7dea4ca0ee0597d4e52d7ce230f46660ffa948477e576d3cc7fb8e420c",
@@ -696,8 +696,8 @@
    3896
   ],
   "escritorio/web/editor/js/mirar.js": [
-   "f77456377566bf8f0d3ab439d04b3577a54d0f7b8fd80f1ebeedb97402899e50",
-   7499
+   "e1c1e961feeaac65735dac9275544ef7843fb6ec79762e40268db35be4be6227",
+   7849
   ],
   "escritorio/web/editor/js/objetivo.js": [
    "6c5402fab8c37c3727fc311700e8b01096e0995f45b8a60670656ae327e07ee3",
@@ -728,8 +728,8 @@
    1796
   ],
   "instalar.ps1": [
-   "767d68ca47215ee4a51c0309ee88c6861e332ef81c7abbcb29224171ad00a85c",
-   11352
+   "09208f62745daf56f8e2558a6eff0bd7f8e74de17ba72265369fd9e122613cca",
+   11443
   ],
   "interfaz/__init__.py": [
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

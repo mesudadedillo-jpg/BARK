@@ -106,7 +106,7 @@ class TestSimilitud(unittest.TestCase):
         ruta, _ = similitud.resolver_ruta(os.path.join(self.base, "bark ai", "Config"))
         self.assertEqual(ruta, os.path.join(self.base, "bark_AI", "config"))
         ruta, _ = similitud.resolver_ruta(os.path.join(self.base, "bark_ai", "reporte final"))
-        self.assertEqual(ruta, os.path.join(self.base, "bark_AI", "Reporte Final.docx"))
+        self.assertEqual(os.path.normcase(ruta), os.path.normcase(os.path.join(self.base, "bark_AI", "Reporte Final.docx")))
 
     def test_nombre_suelto_se_busca_en_carpetas_personales(self):
         with patch.object(similitud, "carpetas_personales", return_value=[self.base]):

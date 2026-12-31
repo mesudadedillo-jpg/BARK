@@ -88,3 +88,4 @@ body.presentando>*:not(#pantalla):not(#tostada){visibility:hidden}
 .ip-lupa{position:absolute;top:10px;width:150px;height:150px;border-radius:50%;border:2px solid var(--acento);box-shadow:0 6px 26px #000c;z-index:3;pointer-events:none}.ip-mandos{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:9px}.ip-mandos button{min-height:36px}
 @media(max-width:1000px){.v-ipdf{grid-template-columns:104px minmax(0,1fr) 270px}.ip-fil{grid-template-columns:repeat(3,1fr)}}
 .viendo #tostada{bottom:98px}#vista.v-ipdf~#tostada{right:336px;bottom:66px}
+.viendo .destello{display:none!important}.viendo .v-codigo textarea,.viendo .cod-pinta{padding-top:58px!important}

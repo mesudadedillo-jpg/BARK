@@ -163,8 +163,11 @@ def vista_completa_y_lapiz(e):
         e.p.keyboard.press("Control+e")
         e.espera("document.body.classList.contains('viendo') && document.querySelector('#espera').hidden")
         assert not e.js(barras), archivo
+    e.p.wait_for_timeout(3000)
     e.p.mouse.move(600, 300)
     e.p.mouse.move(620, 310)
+    assert not e.js("document.querySelector('#mira-cab').classList.contains('ve')"), "la barra tapa lo que se lee"
+    e.p.mouse.move(620, 20)
     e.p.locator("#mira-cab button").first.click()
     e.espera("document.querySelector('.tarjetas')")
     e.js("window.barkPc.app.abrirNuevo(new Uint8Array(), 'txt', 'nueva')")
