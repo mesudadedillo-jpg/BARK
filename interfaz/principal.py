@@ -607,6 +607,8 @@ def iniciar() -> bool:
         return True
     pantalla.nitido()  # los avisos de Windows que salgan de este hilo
     b = crear()
+    from nucleo.escritorio import refrescar_icono
+    threading.Thread(target=refrescar_icono, daemon=True).start()
     try:
         b.ejecutar()
     finally:

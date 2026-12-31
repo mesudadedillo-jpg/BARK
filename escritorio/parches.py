@@ -9,7 +9,7 @@ from __future__ import annotations
 PARCHES: dict[str, list[tuple[str, str]]] = {
     "index.html": [
         ('<html lang="es-MX">', '<html lang="es-MX" translate="no">'),  # Edge ofrecía traducir los documentos
-        ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="stylesheet" href="tema.css"><link rel="stylesheet" href="estilo/variables.css"><link rel="stylesheet" href="estilo/piezas.css"><link rel="stylesheet" href="estilo/placas.css"><meta name="theme-color" content="#000000"><link rel="icon" href="bark.svg">'),
+        ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="stylesheet" href="tema.css"><link rel="stylesheet" href="estilo/variables.css"><link rel="stylesheet" href="estilo/piezas.css"><link rel="stylesheet" href="estilo/placas.css"><meta name="theme-color" content="#000000"><link rel="icon" href="bark.svg?v=2">'),
         ("<title>Bark: documentos</title>", "<title>Bark</title><meta name=\"google\" content=\"notranslate\">"),
         ('<header id="cab">', '<div id="caido" hidden>Bark se cerró. Vuelve a abrir el editor; tu trabajo quedó respaldado.</div>\n<header id="cab">'),
         ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-ver" class="ic" aria-label="Ver sin barras" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),

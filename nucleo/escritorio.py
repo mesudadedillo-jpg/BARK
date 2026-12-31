@@ -2,7 +2,7 @@
 
 Sin esto, Windows agrupa a Bark con Python y muestra el icono de Python en la
 barra de tareas. Con un AppUserModelID propio (en el proceso y en el acceso
-directo) Bark aparece con su orbe, se puede anclar a la barra de tareas y abrir
+directo) Bark aparece con su logo, se puede anclar a la barra de tareas y abrir
 desde Inicio o el Escritorio como cualquier otra app.
 """
 
@@ -29,6 +29,23 @@ def registrar_identidad() -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID_APP)
     except Exception:
         pass
+
+
+def refrescar_icono() -> bool:
+    """Windows guarda copia de los íconos: cuando el de Bark cambia se le avisa una vez para que los accesos no sigan con el viejo."""
+    import zlib
+    from nucleo import permisos
+    try:
+        with open(RUTA_ICONO, "rb") as f:
+            este = zlib.crc32(f.read())
+        if sys.platform != "win32" or permisos.preferencia("icono") == este:
+            return False
+        import ctypes
+        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+        permisos.guardar_preferencia("icono", este)
+        return True
+    except (OSError, AttributeError):
+        return False
 
 
 def _pythonw() -> str:

@@ -2,7 +2,7 @@
 pildora.py
 Indicador flotante de «siempre atento»: una pastilla pequeña que siempre dice qué hace Bark.
 
-El logo cambia de color: cian = esperando su nombre o escuchándote · morado = pensando o hablando
+El logo cambia de color: cian = esperando su nombre o escuchándote · morado = pensando · magenta = hablando
 Gris = micrófono apagado de verdad.
 Clic: silenciar o volver a escuchar. Arrastrar: moverla. Clic derecho: menú.
 """
@@ -15,12 +15,12 @@ import tkinter as tk
 from nucleo import pantalla, permisos
 
 ASPECTO = {
-    "atento": ("#1f5f78", "Bark · atento"),
-    "capturando": ("#00cfff", "Te escucho…"),
-    "pensando": ("#7a2fc0", "Pensando…"),
-    "hablando": ("#a020f0", "Hablando · di «Bark» para interrumpir"),
-    "silenciado": ("#3a4654", "Micrófono apagado · clic para escuchar"),
-    "apagado": ("#3a4654", "Cerrando…"),
+    "atento": (pantalla.METAL, "Bark · atento"),
+    "capturando": (pantalla.LINEA, "Te escucho…"),
+    "pensando": (pantalla.PENSANDO, "Pensando…"),
+    "hablando": (pantalla.HABLANDO, "Hablando · di «Bark» para interrumpir"),
+    "silenciado": (pantalla.BORDE, "Micrófono apagado · clic para escuchar"),
+    "apagado": (pantalla.BORDE, "Cerrando…"),
 }
 _FONDO = pantalla.PANEL
 
@@ -41,12 +41,13 @@ class Pildora:
         except tk.TclError:
             pass
         self.raiz.configure(bg=_FONDO)
+        self._corta = pantalla.hacer_placa(self.raiz, int(9 * self.k))
         self.punto = tk.Label(self.raiz, text="●", bg=_FONDO, fg="#00cfff", font=("Segoe UI", 12), bd=0)
-        self.punto.pack(side="left", padx=(int(8 * self.k), int(2 * self.k)), pady=int(5 * self.k))
+        self.punto.pack(side="left", padx=(int(12 * self.k), int(4 * self.k)), pady=int(6 * self.k))
         self._luz("atento")
-        self.texto = tk.Label(self.raiz, text=ASPECTO["atento"][1], bg=_FONDO, fg=pantalla.TEXTO, font=("Segoe UI", 9))
-        self.texto.pack(side="left", padx=(0, int(16 * self.k)), pady=int(5 * self.k))
-        self.menu = tk.Menu(self.raiz, tearoff=0)
+        self.texto = tk.Label(self.raiz, text=ASPECTO["atento"][1], bg=_FONDO, fg=pantalla.TEXTO, font=(pantalla.TECNICA, 10))
+        self.texto.pack(side="left", padx=(0, int(18 * self.k)), pady=int(6 * self.k))
+        self.menu = tk.Menu(self.raiz, tearoff=0, bg=pantalla.ALTO, fg=pantalla.TEXTO, activebackground=pantalla.CONTROL, activeforeground=pantalla.TEXTO, bd=0, relief="flat", font=("Segoe UI", 10))
         self.menu.add_command(label="Silenciar / escuchar", command=self.alternar)
         if al_encima:
             self.menu.add_command(label="Bark aquí encima    Ctrl+Alt+B", command=al_encima)
@@ -62,7 +63,6 @@ class Pildora:
         self._movida = False
         self._origen = (0, 0)
         self._colocar()
-        pantalla.redondear(self.raiz, ASPECTO["atento"][0])
         self.raiz.after(80, self._revisar)
 
     def _luz(self, estado: str) -> None:
@@ -74,7 +74,7 @@ class Pildora:
             self.punto.config(image=self._luces[estado], text="")
         except Exception:  # noqa: BLE001 - sin Pillow queda el punto de texto
             self.punto.config(fg=ASPECTO.get(estado, ASPECTO["atento"])[0])
-        pantalla.redondear(self.raiz, ASPECTO.get(estado, ASPECTO["atento"])[0])
+        self._corta(ASPECTO.get(estado, ASPECTO["atento"])[0])
 
     def _colocar(self) -> None:
         self.raiz.update_idletasks()

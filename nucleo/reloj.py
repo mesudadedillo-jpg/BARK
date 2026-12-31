@@ -231,36 +231,41 @@ class Tarjetas:
         self.tk, self.raiz, self.vacia, self.l = tk, raiz, al_vaciar, []
 
     def poner(self, titulo: str, texto: str, botones, dura: int = 0) -> None:
+        from tkinter import font
         tk = self.tk
         k = pantalla.escala(self.raiz)
-        w = tk.Toplevel(self.raiz, bg=PANEL)
+        fondo = pantalla.ALTO
+        w = tk.Toplevel(self.raiz, bg=fondo)
         w.overrideredirect(True)
         w.attributes("-topmost", True)
-        tk.Frame(w, bg=LINEA, height=max(2, int(2 * k)), width=int(74 * k)).pack(anchor="w", padx=int(20 * k))
-        d = tk.Frame(w, bg=PANEL, padx=int(20 * k), pady=int(14 * k))
-        d.pack(fill="both", expand=True)
-        arriba = tk.Frame(d, bg=PANEL)
+        pantalla.hacer_placa(w, int(13 * k), fondo)
+        d = tk.Frame(w, bg=fondo)
+        d.pack(fill="both", expand=True, padx=int(20 * k), pady=int(16 * k))
+        arriba = tk.Frame(d, bg=fondo)
         arriba.pack(fill="x")
         try:
             from PIL import ImageTk
-            w.logo = ImageTk.PhotoImage(pantalla.logo(int(22 * k)), master=w)
-            tk.Label(arriba, image=w.logo, bg=PANEL, bd=0).pack(side="left", padx=(0, int(9 * k)))
+            w.logo = ImageTk.PhotoImage(pantalla.logo(int(24 * k), fondo=fondo), master=w)
+            tk.Label(arriba, image=w.logo, bg=fondo, bd=0).pack(side="left", padx=(0, int(9 * k)))
         except Exception:  # noqa: BLE001 - sin Pillow sale sin logo
             pass
-        tk.Label(arriba, text=titulo, bg=PANEL, fg=LINEA, font=("Segoe UI Semibold", 10)).pack(side="left")
-        cierra = tk.Label(arriba, text="✕", bg=PANEL, fg=SUAVE, font=("Segoe UI", 10), cursor="hand2")
+        tk.Label(arriba, text=titulo, bg=fondo, fg=LINEA, font=(pantalla.TECNICA, 11)).pack(side="left")
+        cierra = tk.Label(arriba, text="✕", bg=fondo, fg=SUAVE, font=("Segoe UI", 10), cursor="hand2")
         cierra.pack(side="right")
         cierra.bind("<Button-1>", lambda _: self.quitar(w))
-        tk.Label(d, text=texto, bg=PANEL, fg=TEXTO, font=("Segoe UI", 12), wraplength=int(330 * k), justify="left", anchor="w").pack(fill="x", pady=(int(5 * k), int(14 * k)))
-        f = tk.Frame(d, bg=PANEL)
+        tk.Label(d, text=texto, bg=fondo, fg=TEXTO, font=("Segoe UI", 12), wraplength=int(330 * k), justify="left", anchor="w").pack(fill="x", pady=(int(8 * k), int(14 * k)))
+        f = tk.Frame(d, bg=fondo)
         f.pack(fill="x")
+        letra = font.Font(root=w, family="Segoe UI Semibold", size=10)
         for i, (t, hace) in enumerate(botones):
-            b = tk.Label(f, text=t, bg=LINEA if i == 0 else pantalla.ALTO, fg=pantalla.TINTA if i == 0 else TEXTO, font=("Segoe UI Semibold", 10), padx=int(16 * k), pady=int(7 * k), cursor="hand2")
+            an, al = letra.measure(t) + int(36 * k), int(36 * k)
+            b = tk.Canvas(f, width=an, height=al, bg=fondo, highlightthickness=0, bd=0, cursor="hand2")
+            pantalla.placa(b, 0, 0, an - 1, al - 1, int(9 * k), LINEA if i == 0 else pantalla.CONTROL, LINEA if i == 0 else pantalla.FUERTE, LINEA, k)
+            b.create_text(an / 2, al / 2, text=t, fill=pantalla.TINTA if i == 0 else TEXTO, font=letra)
             b.pack(side="left", padx=(0, int(8 * k)))
             b.bind("<Button-1>", lambda _, h=hace: (h and h(), self.quitar(w)))
         self.l.append(w)
         self.acomodar()
-        pantalla.redondear(w)
         if dura:
             w.after(dura * 1000, lambda: self.quitar(w))
 
@@ -318,16 +323,16 @@ def _pantalla_alarma(tk, raiz, x: dict, fin) -> None:
         r = u * (30 + .8 * abs((t * 0.8) % 2 - 1))
         for i in range(100):  # las marcas y los arcos del logo, girando alrededor de la hora
             g, l = math.radians(i * 3.6 + t * 1.5), u * (1.5 if i % 10 == 0 else .7)
-            c.create_line(x0 + math.cos(g) * r * .93, y0 + math.sin(g) * r * .93, x0 + math.cos(g) * (r * .93 - l), y0 + math.sin(g) * (r * .93 - l), fill=LINEA if i % 10 == 0 else "#1d4560", width=max(1, u * .16))
-        c.create_oval(x0 - r, y0 - r, x0 + r, y0 + r, outline="#12344a", width=max(1, u * .3))
+            c.create_line(x0 + math.cos(g) * r * .93, y0 + math.sin(g) * r * .93, x0 + math.cos(g) * (r * .93 - l), y0 + math.sin(g) * (r * .93 - l), fill=LINEA if i % 10 == 0 else pantalla.FUERTE, width=max(1, u * .16))
+        c.create_oval(x0 - r, y0 - r, x0 + r, y0 + r, outline=pantalla.BORDE, width=max(1, u * .3))
         for i in range(5):
             c.create_arc(x0 - r, y0 - r, x0 + r, y0 + r, start=(i * 72 - t * 14) % 360, extent=26, style="arc", outline=LINEA, width=u * .75)
-            c.create_arc(x0 - r * 1.05, y0 - r * 1.05, x0 + r * 1.05, y0 + r * 1.05, start=(i * 72 + 30 + t * 9) % 360, extent=11, style="arc", outline="#0a7fa3", width=max(1, u * .3))
-        c.create_text(an / 2, al * .37, text=dia.hora(n.hour * 60 + n.minute, True).split(" ", 1)[0], fill=TEXTO, font=("Segoe UI Light", -int(u * 17.3)))
-        c.create_text(an / 2, al * .5, text=x["titulo"], fill=LINEA, font=("Segoe UI", -int(u * 3.5)))
-        for i, (t, que, fondo, letra) in enumerate((("5 minutos más", "luego", pantalla.ALTO, TEXTO), ("Apagar", "apagar", LINEA, pantalla.TINTA))):
+            c.create_arc(x0 - r * 1.05, y0 - r * 1.05, x0 + r * 1.05, y0 + r * 1.05, start=(i * 72 + 30 + t * 9) % 360, extent=11, style="arc", outline="#2674FF", width=max(1, u * .3))
+        c.create_text(an / 2, al * .37, text=dia.hora(n.hour * 60 + n.minute, True).split(" ", 1)[0], fill=TEXTO, font=(pantalla.TECNICA, -int(u * 18)))
+        c.create_text(an / 2, al * .5, text=x["titulo"], fill=LINEA, font=(pantalla.TECNICA, -int(u * 3.6)))
+        for i, (t, que, fondo, letra) in enumerate((("5 minutos más", "luego", pantalla.CONTROL, TEXTO), ("Apagar", "apagar", LINEA, pantalla.TINTA))):
             x1, y1, x2, y2 = an / 2 + (i - 1) * u * 42 + u * 2, al * .8, an / 2 + i * u * 42 - u * 2, al * .8 + u * 11
-            c.create_polygon(*pantalla.corte(x1, y1, x2, y2, u * 2.2), fill=fondo, outline=LINEA if i == 0 else fondo, width=max(1, u * .18), tags=que)
+            pantalla.placa(c, x1, y1, x2, y2, u * 2.2, fondo, pantalla.FUERTE if i == 0 else LINEA, LINEA, max(1, u * .16), que)
             c.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=t, fill=letra, font=("Segoe UI Semibold", -int(u * 3.4)), tags=que)
             c.tag_bind(que, "<Button-1>", lambda _, q=que: acaba(q))
         if time.monotonic() - empezo > 600:
