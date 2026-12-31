@@ -30,3 +30,12 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: capturas, path: salida, if-no-files-found: ignore }
+      - name: Capturas en chico, para revisarlas desde el registro
+        if: always()
+        shell: python
+        run: |
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob("salida/*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((1100, 1100)); b = io.BytesIO(); i.save(b, "JPEG", quality=52)
+              print("IMG", os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())

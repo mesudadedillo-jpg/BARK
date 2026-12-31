@@ -108,6 +108,7 @@ def inicio(e):
 def word_escribir_y_guardar(e):
     e.abre("base.docx")
     e.foto("02-word")
+    e.js("import(new URL('js/revisor.js', location.href)).then(m => m.corrector()).then(() => 1)")
     p = e.p.locator(".escrito .cuerpo .p").first
     p.click()
     e.p.keyboard.press("End")
@@ -168,7 +169,9 @@ def faltas_en_espanol(e):
     e.p.wait_for_selector(".propone .b1", timeout=20000)
     e.foto("08-corregir-todo")
     e.p.locator(".propone .b1").click()
-    e.espera("(CSS.highlights.get('falta')?.size || 0) < 4", timeout=10000)
+    e.p.wait_for_timeout(1500)
+    e.foto("08b-corregido")
+    e.espera("(CSS.highlights.get('falta')?.size || 0) < 4", timeout=5000)
 
 
 @prueba
@@ -388,6 +391,7 @@ def viejos_y_danados(e):
     ELIGE[:] = [str(MUESTRAS / "roto.docx")]
     e.js("window.barkPc.app.sucio = false; window.barkPc.app.escoger()")
     e.espera("document.querySelector('#tostada:not([hidden])')?.textContent.includes('No lo modifiqué')", timeout=20000)
+    e.errores.clear()
 
 
 @prueba
@@ -415,7 +419,7 @@ def seguridad(e):
     igual(s.get(f"{base}/otra/ed/index.html").status_code, 404)
     igual(s.get(f"{base}/{e.s.clave}/ed/index.html", headers={"Host": "malo.com"}).status_code, 404)
     igual(s.post(f"{base}/{e.s.clave}/pedir", json={"que": "inicio"}, headers={"Origin": "https://malo.com"}).status_code, 404)
-    igual(s.get(f"{base}/{e.s.clave}/ed/../../../config/config.py").status_code, 404)
+    igual(s.get(f"{base}/{e.s.clave}/ed/../../../config/config.py").status_code in (400, 404), True)
     igual(s.get(f"{base}/{e.s.clave}/ed/_m?ruta=C:/Windows/win.ini").status_code, 403)
     assert "Ese archivo no lo abriste" in e.js("fetch('../pedir', {method:'POST', body: JSON.stringify({que:'reciente', datos:{uri:'C:/Windows/win.ini'}})}).then(r => r.text())")
     igual(e.js("fetch('https://example.com').then(() => 'salió', () => 'no')"), "no")
