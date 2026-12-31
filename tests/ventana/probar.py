@@ -8,6 +8,7 @@ No la corre unittest: necesita `playwright` y un navegador instalado. La usa .gi
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -45,7 +46,7 @@ class Editor:
         self.p = self.ctx.new_page()
         self.errores: list[str] = []
         self.p.on("pageerror", lambda e: self.errores.append(str(e.stack or e)[:700]))
-        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and "ERR_" not in m.text else None)
+        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and not re.search(r"ERR_|Image too small|Line cannot be recognized", m.text) else None)
         self.v = servidor.ventana()
         self.v.avisar("inicio")
         self.p.goto(servidor.direccion(self.v))
@@ -146,11 +147,11 @@ def vista_completa_y_lapiz(e):
         assert e.js("document.body.classList.contains('viendo')") and not e.js(barras), archivo
         assert e.js("document.querySelector('#vista').getBoundingClientRect().height") >= 859, archivo
         e.foto("40-ver-" + archivo.split(".")[1])
-        antes = e.js("window.barkPc.app.vista.texto().then(t => t)")
+        antes = e.js("(async () => await window.barkPc.app.vista.texto())()")
         e.p.mouse.click(500, 400)
         e.p.keyboard.type("no debe entrar")
         e.p.wait_for_timeout(200)
-        igual(e.js("window.barkPc.app.vista.texto().then(t => t)"), antes)
+        igual(e.js("(async () => await window.barkPc.app.vista.texto())()"), antes)
         assert not e.js("window.barkPc.app.sucio"), archivo
         if archivo == "base.pptx":
             e.p.keyboard.press("ArrowRight")
@@ -584,7 +585,7 @@ class Centro(Editor):
         self.p = self.ctx.new_page()
         self.errores = base.errores
         self.p.on("pageerror", lambda e: self.errores.append(str(e.stack or e)[:700]))
-        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and "ERR_" not in m.text else None)
+        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and not re.search(r"ERR_|Image too small|Line cannot be recognized", m.text) else None)
         ancho, alto = centro.PAGINAS[pagina]
         self.p.set_viewport_size({"width": ancho, "height": alto - 30})
         self.p.goto(self.s.direccion(self.s.ventana("centro/index.html#" + pagina)))

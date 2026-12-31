@@ -38,6 +38,11 @@ def huella(ruta: Path) -> str:
     return h.hexdigest()
 
 
+def _sin_cr(ruta: Path) -> str:
+    """La huella sin los finales de renglón de Windows, que git agrega solo."""
+    return hashlib.sha256(ruta.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def pendiente(base: Path = BASE) -> dict | None:
     """La versión que ya se bajó completa y espera a instalarse."""
     try:
@@ -62,6 +67,11 @@ def aplicar(base: Path = BASE) -> tuple[bool, str]:
         limpiar(base)
         return False, f"Descarté una actualización incompleta: {error}."
     shutil.rmtree(antes, ignore_errors=True)
+    try:  # lo que la persona cambió a mano se guarda aparte y no se borra con la siguiente versión
+        instalada = json.loads((base / "version.json").read_text(encoding="utf-8")).get("archivos") or {}
+    except (OSError, ValueError, AttributeError):
+        instalada = {}
+    suyos = carpeta.parent / "tus_cambios" / time.strftime("%Y-%m-%d %H.%M.%S")
     hechos: list[str] = []
     try:
         for ruta in [*cambios, *quitar]:
@@ -69,6 +79,9 @@ def aplicar(base: Path = BASE) -> tuple[bool, str]:
             if destino.is_file():
                 (antes / ruta).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(destino, antes / ruta)
+                if ruta != "version.json" and (instalada.get(ruta) or [""])[0] not in (huella(destino), _sin_cr(destino)):
+                    (suyos / ruta).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(destino, suyos / ruta)
             hechos.append(ruta)
             if ruta in cambios:
                 destino.parent.mkdir(parents=True, exist_ok=True)

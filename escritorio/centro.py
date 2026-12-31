@@ -38,7 +38,8 @@ def _atento() -> dict:
             activo = _pid_sigue_activo(int(f.read().strip()))
     except Exception:
         activo = False
-    return {"activo": activo, "arranque": inicio_windows.activado()}
+    from nucleo import enlaces
+    return {"activo": activo, "arranque": inicio_windows.activado(), "explorador": enlaces.activado()}
 
 
 def _python() -> str:
@@ -97,6 +98,9 @@ def poner(s) -> None:
     @hace("c:atento")
     def atento(v, d, _):
         from nucleo import inicio_windows, servicio
+        if "explorador" in d:
+            from nucleo import enlaces
+            return {"dice": enlaces.activar() if d["explorador"] else enlaces.quitar(), **_atento()}
         if "arranque" in d:
             return {"dice": inicio_windows.activar(bool(d["arranque"])), **_atento()}
         if d.get("encender"):

@@ -682,6 +682,8 @@ class VentanaBark:
         rejilla = tk.Frame(panel.cuerpo, bg=HUD["panel"])
         rejilla.pack(fill="both", expand=True, padx=6, pady=(2, 8))
         acciones = (
+            ("Editor de archivos", lambda: self._abrir_ventana("abrir_editor")), ("Imagen a PDF", lambda: self._abrir_ventana("imagenes_a_pdf")),
+            ("Spotify", lambda: self._abrir_ventana("ventana_spotify")), ("Herramientas", lambda: self._abrir_ventana("centro_de_herramientas")),
             ("¿Qué puedes hacer?", None), ("Resume mi día", None), ("Diagnostica el equipo", None),
             ("¿Qué clima hará mañana?", None), ("Conectores", self._abrir_conectores),
             ("Optimización", self._abrir_centro_optimizacion), ("Biblioteca", self._abrir_biblioteca),
@@ -691,6 +693,16 @@ class VentanaBark:
             self._chip(rejilla, texto, accion=accion).grid(row=indice // 2, column=indice % 2, sticky="ew", padx=2, pady=2)
         rejilla.grid_columnconfigure(0, weight=1)
         rejilla.grid_columnconfigure(1, weight=1)
+
+    def _abrir_ventana(self, cual: str):
+        """Las ventanas nuevas (editor, Spotify, herramientas) corren aparte: abrirlas no detiene a Bark."""
+        def abre():
+            try:
+                from conectores import ventanas
+                getattr(ventanas, cual)()
+            except Exception as error:  # noqa: BLE001
+                print(f"[VENTANA] {cual}: {error}")
+        threading.Thread(target=abre, name="bark-ventana", daemon=True).start()
 
     # ---------------------------------------------------------- centro
     def _construir_centro(self, padre):

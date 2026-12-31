@@ -3,7 +3,7 @@ name: Bark PC
 on:
   push:
     branches: [bark-pc]
-    paths: ["escritorio/**", "nucleo/**", "interfaz/**", "acciones/**", "config/**", "tests/**", "*.py", "*.ps1", "*.json", ".github/workflows/pc.yml"]
+    paths: ["escritorio/**", "nucleo/**", "interfaz/**", "acciones/**", "config/**", "tests/**", "*.py", "*.pyw", "*.ps1", "*.json", ".github/workflows/pc.yml"]
 
 permissions:
   contents: read
@@ -27,6 +27,22 @@ jobs:
         continue-on-error: true
       - name: Las ventanas, con Edge
         run: python tests/ventana/probar.py salida
+      - name: Instalarlo como en una PC nueva y abrirlo
+        if: always()
+        shell: pwsh
+        env: { BARK_SIN_PREGUNTAS: "1" }
+        run: |
+          git config user.email ci@localhost; git config user.name ci
+          python herramientas/publicar_pc.py 0.9.9 "Prueba del instalador"
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/bajada" | Out-Null
+          git -c core.autocrlf=false archive --format=zip -o "$env:RUNNER_TEMP/b.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP/b.zip" "$env:RUNNER_TEMP/bajada"
+          Copy-Item version.json "$env:RUNNER_TEMP/bajada/version.json"
+          $env:BARK_ORIGEN = "$env:RUNNER_TEMP\bajada"; $env:BARK_DESTINO = "$env:LOCALAPPDATA\Bark"
+          powershell -NoProfile -Command "Get-Content -Raw -Encoding UTF8 instalar.ps1 | Invoke-Expression"
+          powershell -NoProfile -Command "Get-Content -Raw -Encoding UTF8 instalar.ps1 | Invoke-Expression"
+          Get-ChildItem ([Environment]::GetFolderPath('Desktop')), ([Environment]::GetFolderPath('Programs')) -Filter *.lnk | ForEach-Object { "ACCESO $($_.Name)" }
+          python tests/ventana/instalado.py "$env:LOCALAPPDATA\Bark" salida
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: capturas, path: salida, if-no-files-found: ignore }

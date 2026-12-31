@@ -122,8 +122,8 @@ def _faltan(n: dict, base: Path) -> dict[str, str]:
 def bajar(avance=lambda hechos, total: None, base: Path = BASE) -> dict:
     """Baja lo que cambió, revisa cada archivo y lo deja pendiente. No cambia nada todavía."""
     with _cerrojo:
-        if (base / ".git").exists():
-            return _con_git(base)
+        if (base / ".git").exists() and (r := _con_git(base)):
+            return r
         n = ultima()
         a = actual(base)
         if numero(n["version"]) <= numero(a.get("version", "0")):
@@ -164,6 +164,14 @@ def bajar(avance=lambda hechos, total: None, base: Path = BASE) -> dict:
         except Problema:
             aplicar.limpiar(base)
             raise
+        # version.json va al final de la lista: es lo que dice qué versión quedó puesta
+        crudo = _bajar(CRUDO.format(repo=REPO, ref=ref, ruta="version.json"), 4_000_000)
+        if not crudo or json.loads(crudo).get("version") != n["version"]:
+            aplicar.limpiar(base)
+            raise Problema("La versión cambió mientras la bajaba. Intenta otra vez.")
+        (carpeta / "nuevo").mkdir(parents=True, exist_ok=True)
+        (carpeta / "nuevo" / "version.json").write_bytes(crudo)
+        faltan["version.json"] = aplicar.huella(carpeta / "nuevo" / "version.json")
         viejos = [r for r in (a.get("archivos") or {}) if r not in n["archivos"] and aplicar.permitida(r)]
         temporal = carpeta / "pendiente.tmp"
         temporal.write_text(json.dumps({"version": n["version"], "archivos": faltan, "quitados": viejos}, ensure_ascii=False), encoding="utf-8")
@@ -171,17 +179,16 @@ def bajar(avance=lambda hechos, total: None, base: Path = BASE) -> dict:
         return {"version": n["version"], "ya": False}
 
 
-def _con_git(base: Path) -> dict:
-    """Si la persona tiene el repositorio clonado se actualiza con git, sin pisar sus cambios."""
+def _con_git(base: Path) -> dict | None:
+    """Si la carpeta es un clon limpio se actualiza con git. Si no se puede sin mezclar cambios, None: se baja como en cualquier PC."""
     def git(*a: str) -> subprocess.CompletedProcess:
         return subprocess.run(["git", "-C", str(base), *a], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    antes = actual(base).get("version", "0")
     try:
-        if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-            raise Problema("Tu carpeta de Bark tiene cambios sin guardar en git. Guárdalos primero y vuelve a intentar.")
-        r = git("pull", "--ff-only")
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise Problema("Tu carpeta de Bark usa git, pero no pude correrlo.") from error
-    if r.returncode:
-        raise Problema("Git no pudo traer la versión nueva sin mezclar cambios. No cambié nada.")
-    return {"version": actual(base).get("version", "?"), "ya": "Already up to date" in r.stdout, "git": True}
+        if git("status", "--porcelain", "--untracked-files=no").stdout.strip() or git("pull", "--ff-only").returncode:
+            return None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    ahora = actual(base).get("version", "0")
+    return {"version": ahora, "ya": ahora == antes, "git": True} if numero(ahora) >= numero(ultima()["version"]) else None
