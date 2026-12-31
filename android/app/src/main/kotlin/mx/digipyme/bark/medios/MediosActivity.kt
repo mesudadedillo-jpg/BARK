@@ -32,7 +32,7 @@ class MediosActivity : PantallaMedios() {
         val c = Hud.columna(this).apply { setPadding(dp(16), dp(12), dp(16), dp(32)) }
         enCurso = Hud.columna(this); c.addView(enCurso)
         if (ver != "video") c.addView(Hud.panel(this, "Pasar audio a texto").apply {
-            agregar(Hud.texto(context, "Clases, juntas y notas de voz, en español y sin internet.", 14f, Hud.SUAVE)); agregar(rejilla(listOf(Hud.boton(context, "Elegir audio") { elegirAudio() }, Hud.boton(context, "Grabar", Hud.ROSA) { grabar() })), 12)
+            agregar(Hud.texto(context, "Clases, juntas y notas de voz, en español y sin internet.", 14f, Hud.SUAVE)); agregar(rejilla(listOf(Hud.boton(context, "Elegir audio") { elegirAudio() }, Hud.boton(context, "Grabar") { grabar() })), 12)
             agregar(Hud.texto(context, "Desde WhatsApp: mantén oprimida la nota de voz, toca compartir y elige Bark.", 13f, Hud.TENUE), 10)
         })
         if (ver != "audio") c.addView(Hud.panel(this, "Subtítulos para un video").apply { agregar(Hud.texto(context, "Los escribo, los corriges y te hago el video con ellos puestos.", 14f, Hud.SUAVE)); agregar(Hud.boton(context, "Elegir video") { elegirVideo() }, 12) })

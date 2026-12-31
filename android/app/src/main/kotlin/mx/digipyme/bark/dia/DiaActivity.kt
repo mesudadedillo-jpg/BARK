@@ -230,7 +230,7 @@ class DiaActivity : Activity() {
         c.agregar(que, 16)
 
         c.agregar(Hud.grupo(this, "Sonido"), 4)
-        fun sonido(s: String, t: String, nota: String) = c.agregar(Hud.fila(this).apply { val si = x.sonido == s; background = Hud.Bisel(if (si) Hud.mezclar(Hud.VERDE, Hud.FONDO, 0.86f) else Hud.PANEL, if (si) Hud.VERDE else Hud.BORDE, dp(1f)); setPadding(dp(4), dp(2), dp(4), dp(2)); minimumHeight = dp(56)
+        fun sonido(s: String, t: String, nota: String) = c.agregar(Hud.fila(this).apply { val si = x.sonido == s; background = Hud.Bisel(if (si) Hud.mezclar(Hud.LINEA, Hud.PANEL, 0.84f) else Hud.PANEL, if (si) Hud.LINEA else Hud.BORDE, dp(1f), if (si) Hud.LINEA else mx.digipyme.bark.ui.Estilo.METAL); setPadding(dp(4), dp(2), dp(4), dp(2)); minimumHeight = dp(56)
             val suena = cualOye == "s$s"; addView(Hud.botonIcono(context, if (suena) R.drawable.i_pausa else R.drawable.i_tocar, if (suena) "Parar" else "Oír $t", Hud.LINEA) { if (suena) callar() else oir(s); armar() })
             addView(Hud.columna(context).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(48); isClickable = true; isFocusable = true; contentDescription = t + if (si) ", elegido" else ""; setOnClickListener { ed = ed?.copy(sonido = s, dicho = if (s.isEmpty()) "" else t); oir(s); armar() }; addView(Hud.texto(context, t, 16f)); if (nota.isNotEmpty()) addView(Hud.texto(context, nota, 12f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }, 8)
         if (x.sonido.isNotEmpty() && !x.sonido.startsWith("bark:")) sonido(x.sonido, x.dicho.ifBlank { "Tu sonido" }, "El que elegiste")

@@ -375,7 +375,7 @@ class AjustesActivity : Activity() {
     // ------------------------------------------------------------ escucha
     private fun escucha(c: LinearLayout) {
         c.addView(Hud.panel(this, "Cuándo te escucho").apply {
-            agregar(interruptor("Siempre atento", "Oigo cuando digas «Bark». Apagado, solo te escucho al tocar el orbe.", a.atento) { si -> a.atento = si; if (!si) ServicioBark.apagar(context) else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ServicioBark.encender(context) else startActivity(Intent(context, MainActivity::class.java).putExtra("encender", true)) }, 4)
+            agregar(interruptor("Siempre atento", "Oigo cuando digas «Bark». Apagado, solo te escucho al tocar el núcleo.", a.atento) { si -> a.atento = si; if (!si) ServicioBark.apagar(context) else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ServicioBark.encender(context) else startActivity(Intent(context, MainActivity::class.java).putExtra("encender", true)) }, 4)
             agregar(interruptor("Solo con la pantalla encendida", "Ahorra mucha batería.", a.soloPantalla) { a.soloPantalla = it })
             agregar(interruptor("Solo mientras se carga", "Como una bocina en tu buró.", a.soloCargando) { a.soloCargando = it })
             agregar(interruptor("Pausar con 15 % de batería", "", a.pausaBateriaBaja) { a.pausaBateriaBaja = it })

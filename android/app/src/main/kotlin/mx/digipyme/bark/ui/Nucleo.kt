@@ -197,7 +197,11 @@ class Nucleo private constructor(private val r: Float, private val detalle: Deta
         /** El núcleo para un cuadro de [lado] pixeles. Se prepara aparte y se guarda, así volver a una pantalla no cuesta nada. Avisa con [ya]. */
         fun de(ctx: Context, lado: Int, ya: () -> Unit): Nucleo = synchronized(hechos) {
             val l = min(lado, 1100); val d = if (l < 110) Detalle.ICONO else if (l < 260) Detalle.MEDIO else Detalle.COMPLETO; hechos.getOrPut(l) { Nucleo(l / 2f * if (d == Detalle.ICONO) 0.95f else MARGEN, d, ctx) }
-        }.also { n -> if (!n.listo) cola.execute { if (!n.listo) runCatching { n.preparar() }.onFailure { android.util.Log.e("Bark", "núcleo", it) }; ya() } }
+        }.also { it.hacer(ya) }
+        fun hecho(lado: Int) = synchronized(hechos) { hechos[min(lado, 1100)]?.listo == true }
+        /** La versión sencilla, del mismo tamaño: está lista enseguida y se enseña mientras se dibuja la completa. */
+        fun previo(ctx: Context, lado: Int, ya: () -> Unit): Nucleo? = if (lado < 110) null else min(lado, 1100).let { l -> Nucleo(l / 2f * MARGEN, Detalle.ICONO, ctx).also { it.hacer(ya) } }
+        private fun Nucleo.hacer(ya: () -> Unit) { if (!listo) cola.execute { val t = android.os.SystemClock.uptimeMillis(); if (!listo) runCatching { preparar() }.onFailure { android.util.Log.e("Bark", "núcleo", it) }; android.util.Log.i("Bark", "núcleo $detalle listo en ${android.os.SystemClock.uptimeMillis() - t} ms"); ya() } }
         @Synchronized private fun formas(ctx: Context) = formas ?: Formas(ctx).also { formas = it }
         /** Quieto, para encabezados y avisos. */
         fun foto(ctx: Context, lado: Int): Bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888).also { b -> val n = Nucleo(lado / 2f * 0.95f, Detalle.ICONO, ctx); n.preparar(); n.dibujar(Canvas(b), lado / 2f, lado / 2f, Latido()) }

@@ -252,6 +252,7 @@ object Hud {
 
     fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = object : AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
         override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), LINEA, Estilo.CORTE_VENTANA), ctx.dp(16))) }
+        override fun show(): AlertDialog = super.show().apply { for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(LINEA) }
     }.apply { if (titulo.isNotEmpty()) setTitle(titulo) }
 
     private fun View.accessibilityHeading() { isAccessibilityHeading = true }

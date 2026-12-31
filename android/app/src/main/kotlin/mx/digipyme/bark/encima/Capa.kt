@@ -85,7 +85,7 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
     private val cartas = Hud.columna(ctx)
     private val cuerpo = Rollo(ctx) { (ctx.resources.displayMetrics.heightPixels * if (casa.completo) 0.42f else 0.2f).toInt() }.apply { addView(Hud.columna(ctx).apply { addView(respuesta); addView(cartas) }); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ctx.dp(16)) }
     private val siNo = Hud.fila(ctx).apply {
-        addView(Hud.boton(ctx, "Sí", Hud.VERDE) { pedir("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = ctx.dp(12) }); addView(Hud.boton(ctx, "No", Hud.ROSA) { pedir("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(Hud.boton(ctx, "Sí", Hud.VERDE) { pedir("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = ctx.dp(12) }); addView(Hud.boton(ctx, "No") { pedir("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
     private val fichas = Hud.fila(ctx)
     private val tira = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fichas) }

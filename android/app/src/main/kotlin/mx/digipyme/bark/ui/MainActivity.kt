@@ -129,7 +129,7 @@ class MainActivity : Activity(), Centro.Oyente {
         permiso = Hud.fila(this).apply {
             gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0); visibility = View.GONE
             addView(Hud.boton(context, "Sí", Hud.VERDE) { contestar("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
-            addView(Hud.boton(context, "No", Hud.ROSA) { contestar("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(Hud.boton(context, "No") { contestar("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
         raiz.addView(permiso)
         val sugeridas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }; raiz.addView(sugeridas)
