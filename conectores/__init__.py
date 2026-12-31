@@ -19,7 +19,7 @@ from conectores.registro import REGISTRO, Herramienta, Resultado
 __all__ = ["REGISTRO", "Herramienta", "Resultado", "cargar"]
 
 _MODULOS = (
-    "integrados", "ventanas", "encima", "limpieza", "dia", "archivos_extra", "info_equipo", "red", "software", "productividad",
+    "integrados", "ventanas", "encima", "limpieza", "dia", "medios", "archivos_extra", "info_equipo", "red", "software", "productividad",
     "comunicacion", "informacion", "navegacion", "desarrollo", "teclado", "mcp", "creador", "habilidades",
 )
 

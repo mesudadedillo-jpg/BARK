@@ -38,16 +38,30 @@ def pedir_a_otro(orden: dict) -> bool:
         return False
 
 
+def pedir_al_abierto(que: str, datos: dict) -> dict | None:
+    """Le pregunta algo al Bark de escritorio que ya está abierto. None si no hay."""
+    try:
+        d = json.loads(_estado().read_text(encoding="utf-8"))
+        with requests.Session() as s:
+            s.trust_env = False
+            r = s.post(f"http://127.0.0.1:{int(d['puerto'])}/{d['clave']}/ctl", json={"que": "pedir", "datos": {"que": que, "datos": datos}}, timeout=15).json()
+        return None if "error" in r else r
+    except (OSError, ValueError, KeyError, TypeError, requests.RequestException):
+        return None
+
+
 def crear():
-    from escritorio import centro, dia, editor, encima, limpieza
+    from escritorio import centro, dia, editor, encima, limpieza, medios
     from escritorio.servidor import Servidor
     s = Servidor()
     editor.poner(s)
     centro.poner(s)
     limpieza.poner(s)
     dia.poner(s)
+    medios.poner(s)
     s.encima = encima.Encima(s)
     s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
+    s.manejadores["ctl:pedir"] = lambda v, d, parte: s.manejadores[d["que"]](v, d.get("datos") or {}, parte) if d.get("que") in ("m:inicio", "m:para", "m:cancela") else {}
     return s
 
 
@@ -58,6 +72,8 @@ def abrir(s, d: dict) -> None:
         from escritorio.centro import abrir_pagina
         v = abrir_pagina(s, str(d["pagina"]))
         if v and d.get("datos"):
+            for r in d["datos"].get("rutas") or []:
+                v.permitir(r)
             v.avisar("datos", **d["datos"])
     elif d.get("archivo"):
         s.abrir_archivo(str(d["archivo"]), str(d.get("orden") or ""))

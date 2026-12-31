@@ -1,11 +1,11 @@
 {
- "version": "1.2.0",
+ "version": "1.3.0",
  "fecha": "2026-12-31",
  "novedades": [
-  "Tu día: escribe o di lo que quieres hacer y Bark lo acomoda alrededor de tus eventos, con el mes y tus pendientes.",
-  "Alarmas que suenan aunque Bark esté cerrado, con cuatro sonidos o tu canción, y «cinco minutos más».",
-  "Recordatorios en una esquina de la pantalla, a la hora que pidas.",
-  "Notas que se guardan solas."
+  "Audio a texto en español, sin internet: clases, juntas y notas de voz, con sus minutos y para guardar en Word.",
+  "Subtítulos para tus videos: los corriges, eliges cómo se ven y te hago el video con ellos puestos.",
+  "Fotos: quita o cambia el fondo, baja el peso y cambia el formato, una o muchas a la vez.",
+  "Graba tu voz o una clase y la paso a texto al terminar."
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -461,8 +461,8 @@
    4909
   ],
   "conectores/__init__.py": [
-   "129c467ac5bf204d5168b4b2a8839345a828b5bdf9fd08c792c322472c14f529",
-   2844
+   "232983e161bb9605122f2a88dbad72cecbfa0beb5da94d5be0ff57709d7e8378",
+   2854
   ],
   "conectores/_util.py": [
    "63c81abb399b2bdfd26da3e4506ea8834f409af05956f3789a7168f5c0cad3d9",
@@ -515,6 +515,10 @@
   "conectores/mcp.py": [
    "0e876eaf483992257eaef7d5b6e192c7b14230e1e810d385aca08fe9aa651ad2",
    17835
+  ],
+  "conectores/medios.py": [
+   "7af368498c1e506bf5cc4651695b3a50e431b5e3cd31642139f387629d14e94b",
+   14579
   ],
   "conectores/navegacion.py": [
    "7522fdcfa09ef2eb0c10fe899cd3e07215d8e19f3558260ea61ac3613c06e7e9",
@@ -605,20 +609,24 @@
    447
   ],
   "escritorio/__main__.py": [
-   "c8814b7d16b2f74df362ea27d5c64f9622f433723dd68a2d9e6df8bfa5ecc19c",
-   3803
+   "4496c7fc34eba7b23080050cb257650d535744044f8bd9173110810b8fd23fb0",
+   4681
   ],
   "escritorio/archivero.py": [
    "37acce13d877f2bff871cabec138fbab5b75e782266df0ec9cabea13cd8eda54",
    14204
   ],
   "escritorio/centro.py": [
-   "08d39000ea7812137acc40666062bed4ffaab0a732ffb6a88de0f2ce3502e924",
-   11797
+   "f3635be0c49d55aec50f893b78fa96539ee54d9641426a3d4820a7a26ef0d770",
+   11873
   ],
   "escritorio/datos/clips_pc.bin": [
    "db05eaa4f3694083281dfcd548ff246a9326675e5a8fcdc2d52518760049899e",
    2306065
+  ],
+  "escritorio/datos/fondo.onnx": [
+   "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+   4574861
   ],
   "escritorio/datos/respuestas_pc.txt": [
    "5140f8aab340f939155b846d13380521c89b3c40320f4e356abd436a761d093b",
@@ -672,6 +680,10 @@
    "c0e673ec0fa9678b308b7543cc40d35ba5a5d8dd203239753d6b4df8dc0ba004",
    7672
   ],
+  "escritorio/medios.py": [
+   "4156e52e5ac1f6c6ac17e7471f59754718a2c8dc978ee3268847575c74075cdf",
+   26880
+  ],
   "escritorio/parches.py": [
    "011082029f1ece13513ba195470d0fef2e2fe55972bf731adce8c4b4e217a19e",
    7436
@@ -689,12 +701,12 @@
    5826
   ],
   "escritorio/web/centro/centro.css": [
-   "c8dec5b29e05b6aa7159af880279523d81d323ffd6b2f8ff3b5099197aef40d9",
-   17614
+   "7f88174eb3f3cf118d9b9a7da7322837ba0391dc5bd60988bdbadc23f717b163",
+   21501
   ],
   "escritorio/web/centro/centro.js": [
-   "797ff911482e70b77b15ff17fd1b2da249250c458a5bec5c250e693f047647e3",
-   23448
+   "f8632bb230ff24ce55ce9184303a183198c67ffbe990228011cac8361503071c",
+   24019
   ],
   "escritorio/web/centro/dia.js": [
    "a51c24efec444d792cb18ace5feaed23f685bd56815d23f142dcc50266f9bf84",
@@ -711,6 +723,10 @@
   "escritorio/web/centro/limpieza.js": [
    "7ab98fe95a1b3cde8a6936dc3b6cf991cee4dd1cf07bef0b4061a59f3641e918",
    11951
+  ],
+  "escritorio/web/centro/medios.js": [
+   "becf740bdace9752992d3f6a614fb9a734b03c75ff462bec808a3907d90c8aa4",
+   29502
   ],
   "escritorio/web/editor/bark.svg": [
    "381c69c94fe0730821025c3801738170ecab773e1feca734424faf9d3f27ffe9",
@@ -845,8 +861,12 @@
    8208
   ],
   "nucleo/cerebro.py": [
-   "80fe478256ddea5a8de4881d915da2995560f2829904289a3d3a43ab197b8c1d",
-   68336
+   "add2676f5a44c315c64f966e2bf40c6f16c5e8d68d29b69e68d53a40a50c8a80",
+   68352
+  ],
+  "nucleo/cinta.py": [
+   "0b452a90e70093b08c4212db9a16d5160f17458a14bdf78a529e14450125eb45",
+   17694
   ],
   "nucleo/clips.py": [
    "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",
@@ -876,9 +896,17 @@
    "12e373e8aeda898bfee263ac2e5f781866407b3a9cc7e50d4679dd8e5fbd85d8",
    51624
   ],
+  "nucleo/fotos.py": [
+   "b455307822bdca200486cca61499480c0cb88d0107ee019ea7868c729c06a6d5",
+   9649
+  ],
   "nucleo/gemini_live.py": [
    "173c90ed56f5269842f0f221d980862093199a68d5394f9332321ca5e556fcfe",
    19557
+  ],
+  "nucleo/habla.py": [
+   "0b730c7eb0b877c28d8edfb53be1ddaed3f881ef30fd9503317eda07678e039c",
+   11239
   ],
   "nucleo/historial.py": [
    "7329dc00618b1557b30b463dc31dba88fda7cdb32276829bfdb4979f50c10989",

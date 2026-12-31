@@ -28,6 +28,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 from escritorio import centro, dialogos, ia_texto  # noqa: E402
 from escritorio.__main__ import crear  # noqa: E402
+from escritorio.servidor import direccion_media  # noqa: E402
 from nucleo import actualizador, spotify  # noqa: E402
 
 MUESTRAS = CASA / "muestras"
@@ -798,6 +799,130 @@ def tu_dia(e):
     c.p.get_by_role("button", name="Borrar", exact=True).click()
     c.p.get_by_role("button", name="Borrarla").click()
     c.espera("!document.querySelector('.d-notas button')")
+
+
+def _asset(nombre, como):
+    f = CASA / como
+    if not f.exists():
+        shutil.copy(RAIZ / "android/app/src/androidTest/assets" / nombre, f)
+    return f
+
+
+def _errores(bien, oido):
+    """Palabras mal de cada cien."""
+    import unicodedata
+    plano = lambda t: re.sub(r"[^a-z0-9 ]+", " ", "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))).split()
+    a, b = plano(bien), plano(oido)
+    d = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        q = [i]
+        for j, y in enumerate(b, 1):
+            q.append(min(d[j] + 1, q[j - 1] + 1, d[j - 1] + (x != y)))
+        d = q
+    return d[-1] * 100 / len(a)
+
+
+def _con_oido(c):
+    """Baja el oído la primera vez, con el botón que vería la persona."""
+    from nucleo import transcriptor
+    c.espera("document.querySelectorAll('.m-tar').length === 3")
+    if not transcriptor.disponible():
+        c.foto("80-medios-sin-oido")
+        c.p.get_by_role("button", name="Bajarlo").click()
+        c.espera("!document.querySelector('.d-prop')", timeout=240000)
+        assert transcriptor.disponible()
+
+
+@prueba
+def audio_a_texto(e):
+    """Una clase en .ogg (que Windows solo no abre) se pasa a texto, se corrige y se guarda en Word."""
+    ELIGE[:] = [str(_asset("m_clase.ogg", "Clase de árboles.ogg"))]
+    c = Centro(e, "medios")
+    _con_oido(c)
+    c.p.get_by_role("button", name="Elegir audio").click()
+    c.espera("document.querySelectorAll('.m-fila').length > 0", timeout=90000)
+    c.foto("81-oyendo")
+    t = time.monotonic()
+    c.espera("document.querySelector('.m-par')?.contentEditable === 'plaintext-only'", timeout=240000)
+    texto = c.js("[...document.querySelectorAll('.m-par')].map(x => x.innerText).join(' ')")
+    mal = _errores((RAIZ / "tests/muestras/clase.txt").read_text(encoding="utf-8"), texto)
+    print(f"CLASE {mal:.1f} % mal en {time.monotonic() - t:.0f} s: {texto[:300]}", flush=True)
+    assert mal < 8, f"{mal:.1f} % mal"
+    n = c.js("document.querySelectorAll('.m-par').length")
+    assert 2 <= n <= 12, n
+    p = c.p.locator(".m-par").first
+    p.fill("Buenos días a todos.")
+    p.press("Enter")
+    c.p.wait_for_timeout(500)
+    c.foto("82-transcripcion")
+    from escritorio.medios import Proyecto
+    igual(Proyecto.todos()[0].parrafos()[0]["t"], "Buenos días a todos.")
+    c.p.get_by_role("button", name="Guardar").click()
+    c.p.get_by_role("button", name="Word", exact=True).click()
+    c.espera("/Guardado en/.test(document.querySelector('#tostada').textContent)")
+    import docx
+    igual(docx.Document(next((CASA / "Documentos").rglob("Clase de árboles.docx"))).paragraphs[1].text, "Buenos días a todos.")
+    ELIGE[:] = [str(_asset("v_mudo.mp4", "Mudo.mp4"))]
+    c.p.get_by_role("button", name="Regresar").click()
+    c.p.get_by_role("button", name="Elegir audio").click()
+    c.p.get_by_text("Ese video no tiene sonido.").first.wait_for(timeout=30000)
+
+
+@prueba
+def subtitulos_de_un_video(e):
+    """Un video de teléfono, grabado de lado: se oye, se corrige una línea y sale un MP4 igual con las letras puestas."""
+    from escritorio.medios import Proyecto
+    ELIGE[:] = [str(_asset("m_video.mp4", "Junta del cliente.mp4"))]
+    c = Centro(e, "medios")
+    _con_oido(c)
+    c.p.get_by_role("button", name="Elegir video").click()
+    c.espera("document.querySelectorAll('.m-letrero').length >= 4 && document.querySelector('.m-video.parado')", timeout=240000)
+    c.p.wait_for_timeout(700)
+    c.foto("83-subtitulos")
+    x = c.p.locator(".m-letrero input").nth(1)
+    x.fill("Esta línea la corregí yo")
+    x.press("Tab")
+    c.p.wait_for_timeout(500)
+    igual(next(p for p in Proyecto.todos() if p.d["sub"]).d["letreros"][1]["t"], "Esta línea la corregí yo")
+    for estilo in ("Palabra por palabra", "Con fondo"):
+        c.p.locator(".m-estilo button", has_text=estilo).click()
+        c.espera("n => document.querySelector('.m-estilo .act').textContent === n", arg=estilo)
+        c.p.wait_for_timeout(500)
+        t = time.monotonic()
+        c.p.get_by_role("button", name=re.compile("Hacer el video|Hacerlo otra vez")).click()
+        c.espera("/^Listo: /.test(document.querySelector('#tostada').textContent)", timeout=120000)
+        p = next(p for p in Proyecto.todos() if p.d["sub"])
+        hecho = p.d["hecho_video"]
+        r = c.js("""async ([a, b, l]) => {
+          const cuadro = async (u, ms) => { const v = document.createElement('video'); v.muted = true; v.src = u; await new Promise((s, n) => { v.onloadeddata = s; v.onerror = () => n(new Error('no abre ' + u)); }); await new Promise(s => { v.onseeked = s; v.currentTime = ms / 1000; }); const c = new OffscreenCanvas(270, 480), x = c.getContext('2d'); x.drawImage(v, 0, 0, 270, 480); return { d: x.getImageData(0, 0, 270, 480).data, w: v.videoWidth, h: v.videoHeight, t: v.duration, s: v.webkitAudioDecodedByteCount }; };
+          const z = l[Math.floor(l.length / 2)], ms = (z.a + z.z) / 2, o = await cuadro(a, ms), n = await cuadro(b, ms), dif = (y0, y1) => { let s = 0, k = 0; for (let i = y0 * 270 * 4; i < y1 * 270 * 4; i += 12) { s += Math.abs(o.d[i] - n.d[i]); k++; } return s / k; };
+          return { arriba: dif(10, 240), abajo: dif(340, 440), o: [o.w, o.h, o.t], n: [n.w, n.h, n.t] }; }""", [direccion_media(p.d["ruta"]), direccion_media(hecho), p.d["letreros"]])
+        print(f"VIDEO {estilo}: {r} en {time.monotonic() - t:.1f} s, {os.path.getsize(p.d['ruta'])} → {os.path.getsize(hecho)} bytes", flush=True)
+        igual(r["o"][:2], r["n"][:2])
+        assert abs(r["o"][2] - r["n"][2]) < 0.25 and r["arriba"] < 9 and r["abajo"] > r["arriba"] + 5, r
+    c.p.get_by_role("button", name="Cerrar").click() if c.js("!document.querySelector('#cajon').hidden") else None
+    c.js("""async u => { const v = document.querySelector('.m-video video'); document.querySelector('.m-video canvas').remove(); v.src = u; await new Promise(s => v.onloadeddata = s); v.currentTime = 6; await new Promise(s => v.onseeked = s); }""", direccion_media(hecho))
+    c.foto("84-video-hecho")
+
+
+@prueba
+def fotos_sin_fondo(e):
+    ELIGE[:] = [str(_asset("m_persona.jpg", "Persona.jpg")), str(_asset("m_gato.jpg", "Gato.jpg"))]
+    c = Centro(e, "medios")
+    c.p.get_by_role("button", name="Elegir fotos").click()
+    c.espera("document.querySelectorAll('.m-fotos img').length === 2")
+    c.p.get_by_role("button", name="Hacerlo en las 2").click()
+    c.espera("document.querySelectorAll('.m-fotos figure .e-fila').length === 2", timeout=60000)
+    c.foto("85-sin-fondo")
+    from PIL import Image
+    f = next((CASA / "Documentos").rglob("Persona sin fondo.png"))
+    igual(Image.open(f).getpixel((500, 60))[3], 0)
+    c.p.get_by_role("button", name="Bajar el peso").click()
+    c.p.get_by_role("button", name="Menos de 100 KB").click()
+    c.p.get_by_role("button", name="Hacerlo en las 2").click()
+    c.espera("[...document.querySelectorAll('.m-fotos small')].every(x => /De .* a /.test(x.textContent)) && !document.querySelector('.m-fotos img[src*=\"sin%20fondo\"]')", timeout=60000)
+    c.foto("86-peso")
+    assert all(x.stat().st_size <= 100_000 for x in (CASA / "Documentos").rglob("* ligera.jpg"))
 
 
 @prueba
