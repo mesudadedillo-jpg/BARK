@@ -24,6 +24,7 @@
     aro:     { crece: 0.034, sube: 0.110, baja: 0.280 },
     borde:   { crece: 0.050, sube: 0.150, baja: 0.340 },
   };
+  BC.TRANSICION_VOZ = 0.14;  // al hablar, el azul entra casi con la primera sílaba, también en respuestas cortas
   BC.TRANSICION = 0.42;      // segundos: a los 0.42 lleva dos tercios del cambio de color; a los 1.3 ya terminó
 
   const hacia = (x, meta, dt, tau) => meta + (x - meta) * Math.exp(-dt / tau);
@@ -50,11 +51,11 @@
 
     /** @param voz {nivel, grave, medio, agudo} de 0 a 1 · @returns el cuadro para CoreRenderer.dibujar() */
     avanzar(dt, voz) {
-      dt = Math.min(0.1, Math.max(0, dt)); this.t += dt;
-      const v = this.v, e = this.estado, m = BC.MOVIMIENTO[e], T = BC.TRANSICION, hablando = e === 'speaking';
+      const real = Math.min(1, Math.max(0, dt)); dt = Math.min(0.1, real); this.t += dt;   // el color sí usa el tiempo real: en un equipo lento no se queda morado de más
+      const v = this.v, e = this.estado, m = BC.MOVIMIENTO[e], hablando = e === 'speaking', T = hablando ? BC.TRANSICION_VOZ : BC.TRANSICION;
 
       // Color: los tres pesos siempre suman 1, así que la luz total no baja a la mitad del cambio.
-      let suma = 0; for (const x of BC.ESTADOS) suma += v.paleta[x] = hacia(v.paleta[x], x === e ? 1 : 0, dt, T);
+      let suma = 0; for (const x of BC.ESTADOS) suma += v.paleta[x] = hacia(v.paleta[x], x === e ? 1 : 0, real, T);
       for (const x of BC.ESTADOS) { v.paleta[x] /= suma; if (v.paleta[x] < 0.002) v.paleta[x] = 0; }
 
       // Giro: cambia la velocidad y nunca el ángulo, por eso acelerar o frenar no da tirones.

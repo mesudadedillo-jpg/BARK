@@ -1,11 +1,10 @@
 {
- "version": "1.5.1",
+ "version": "1.5.2",
  "fecha": "2026-12-31",
  "novedades": [
-  "Audio y video se tocan con los botones de Bark, con barra nueva y velocidad",
-  "Barras para arrastrar nuevas en Spotify, subtítulos, Imagen a PDF y fotos",
-  "Clima con los íconos de Bark, y Spotify sobre negro liso",
-  "Lo que borra va en rojo y los avisos de falla se distinguen por su corte rojo"
+  "El núcleo pasa a azul en cuanto Bark empieza a hablar",
+  "Miniaturas de PowerPoint con el corte del logo",
+  "Audio y video con los botones de Bark, barras nuevas y clima con sus íconos"
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -701,8 +700,8 @@
    5847
   ],
   "escritorio/web/centro/CoreAnimation.js": [
-   "07986c8ed0d3e8883d626013a62f69c44ab39b452050290f928816b8cee96c43",
-   7882
+   "1dd6107126baf95a0d866a1158fe15c6ba6a2ac3b10f515dddf290965d411329",
+   8147
   ],
   "escritorio/web/centro/CoreController.js": [
    "0de773b937e5ead0622e13e2c3666c1b09c494be4b17870621553eaf663f1c1f",
@@ -773,8 +772,8 @@
    14118
   ],
   "escritorio/web/editor/estilo/placas.css": [
-   "87f6e2de16b701d9b754dba73cbc95032fec04d26bf5f938a8118499b8953e63",
-   19513
+   "1a95ab2cd489fb2421c8a5c0a7fe8c0fbeb80b0b656572e654fd7492929b4d2a",
+   19551
   ],
   "escritorio/web/editor/estilo/variables.css": [
    "ffe01e586dddc99fdf2af12c90e5cb2de52dc88b679e8e88e6674804a3229fbf",
@@ -813,8 +812,8 @@
    30541
   ],
   "escritorio/web/editor/js/iconos.js": [
-   "ffea947addf352c56ee61d5744fe917758fedace4a5b527f294a6282c8dd3ddb",
-   12385
+   "64fd296c6ef5c68ff6c4369f75adcf2057e4540f0d1605f71cddd30517d7b1b0",
+   12487
   ],
   "escritorio/web/editor/js/imagenpdf.js": [
    "331252a87c2b972cb3f732fad98cec1b825a15d8d0adc19734678ba73441dc47",
