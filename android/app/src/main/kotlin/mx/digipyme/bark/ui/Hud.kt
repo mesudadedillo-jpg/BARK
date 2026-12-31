@@ -230,7 +230,7 @@ object Hud {
                 if (x.ojo.isNotBlank()) addView(texto(ctx, x.ojo, 13f, AMBAR))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
-        if (x.acciones.isNotEmpty()) agregar(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fila(ctx).apply { for ((t, f) in x.acciones) addView(accion(ctx, t, if (t == x.acciones.first().first) VERDE else LINEA) { f() }.apply { minHeight = ctx.dp(44); minimumHeight = ctx.dp(44) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ctx.dp(8) }) }) }, 8)
+        if (x.acciones.isNotEmpty()) agregar(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fila(ctx).apply { for ((t, f) in x.acciones) addView(accion(ctx, t) { f() }.apply { minHeight = ctx.dp(44); minimumHeight = ctx.dp(44) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ctx.dp(8) }) }) }, 8)
     }
 
     fun campo(ctx: Context, pista: String, valor: String = "") = EditText(ctx).deBark().apply { setText(valor); hint = pista }

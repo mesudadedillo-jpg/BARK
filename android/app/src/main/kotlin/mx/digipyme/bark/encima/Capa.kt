@@ -119,11 +119,11 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
     fun fichar(m: Mirada?) {
         fichas.removeAllViews()
         fun f(t: String, icono: Int, color: Int = Hud.LINEA, hacer: () -> Unit) = fichas.addView(Hud.accion(ctx, t, color, hacer).apply {
-            minHeight = ctx.dp(44); minimumHeight = ctx.dp(44); ctx.getDrawable(icono)!!.mutate().let { d -> d.setTint(color); d.setBounds(0, 0, ctx.dp(18), ctx.dp(18)); setCompoundDrawables(d, null, null, null) }; compoundDrawablePadding = ctx.dp(6)
+            minHeight = ctx.dp(44); minimumHeight = ctx.dp(44); ctx.getDrawable(icono)!!.mutate().let { d -> d.setTint(if (color == Hud.VERDE) mx.digipyme.bark.ui.Estilo.TINTA else color); d.setBounds(0, 0, ctx.dp(18), ctx.dp(18)); setCompoundDrawables(d, null, null, null) }; compoundDrawablePadding = ctx.dp(6)
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = ctx.dp(8) })
         if (m != null) {
             if (m.codigos.isNotEmpty()) { contorno.marcas = m.codigos.mapNotNull { it.caja }; f(if (m.codigos.size == 1) "Leer el código" else "Leer ${m.codigos.size} códigos", R.drawable.i_escanear, Hud.VERDE) { pedir("lee el código QR de la pantalla") } }
-            Hallazgos.codigo(m.texto)?.let { f("Copiar $it", R.drawable.i_copiar, Hud.VERDE) { pedir("copia el código de la pantalla") } }
+            Hallazgos.codigo(m.texto)?.let { f("Copiar $it", R.drawable.i_copiar, if (m.codigos.isEmpty()) Hud.VERDE else Hud.LINEA) { pedir("copia el código de la pantalla") } }
             if (m.lectura.length > 60) f("Leer en voz alta", R.drawable.i_voz) { pedir("léeme la pantalla") }
             if (m.trozos.isNotEmpty()) f("Copiar texto", R.drawable.i_copiar) { pedir("copia el texto de la pantalla") }
         }
@@ -143,7 +143,7 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
     private val olvidado = Runnable { if (casa.completo && !campo.hasFocus()) casa.cerrar() }
     override fun cambio() {
         val e = Centro.estado; val quieto = e == Estado.ESPERA || e == Estado.APAGADO || e == Estado.PAUSADO || e == Estado.OCUPADO
-        estado.text = when { quieto && casa.completo -> "BARK"; else -> e.etiqueta }
+        estado.text = when { quieto && casa.completo -> "Bark"; else -> e.etiqueta }
         estado.setTextColor(when (e) { Estado.PENSANDO, Estado.CARGANDO -> Hud.ACENTO2; else -> Hud.LINEA })
         val r = Centro.respuesta; val hayPregunta = Centro.pregunta != null
         linea.text = when { Centro.dijiste.isNotBlank() -> "«${Centro.dijiste}»"; e == Estado.ESCUCHANDO -> "Te escucho…"; e == Estado.CARGANDO -> "Un momento…"; else -> SALUDO }
