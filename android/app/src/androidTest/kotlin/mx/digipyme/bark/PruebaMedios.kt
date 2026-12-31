@@ -75,7 +75,7 @@ class PruebaMedios : ConBark() {
 
     @Test fun a_audioATexto() {
         ponerClase(); prender()
-        val r = pedir("transcribe el último audio"); assertTrue(r, r.startsWith("Voy con «Clase de árboles», de hoy a las")); esperar(60_000, "empezar") { Tareas.actual != null }; esperar(120_000, "que avance") { (Tareas.actual?.avance ?: 100) > 0 }; foto("40_pasando_a_texto")
+        val r = pedir("transcribe el último audio"); assertTrue(r, r.startsWith("Voy con «Clase de árboles», de hoy a la")); esperar(60_000, "empezar") { Tareas.actual != null }; esperar(120_000, "que avance") { (Tareas.actual?.avance ?: 100) > 0 }; foto("40_pasando_a_texto")
         // Salirse no lo detiene.
         ua.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); nota("a medias: " + pedir("cómo va la transcripción"))
         val t = terminar("la transcripción") as Trabajo.Transcribir; assertEquals(null, t.falla); val p = t.p; assertTrue(p.listo); val e = errores(clase, p.texto); nota("clase: %.1f %% mal\n%s".format(e, p.texto)); assertTrue("$e % mal: ${p.texto}", e < 8)

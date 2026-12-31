@@ -21,7 +21,11 @@ abstract class ConBark {
 
     // Sin esta bandera, la prueba apagaría los servicios de accesibilidad, y uno de ellos es el de Bark.
     protected val ua get() = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-    protected fun shell(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(c)).use { it.readBytes().decodeToString() }
+    private fun corre(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(c)).use { it.readBytes().decodeToString() }
+    protected fun shell(c: String): String { if (!c.startsWith("input ")) return corre(c); sinAvisosAjenos(); val r = corre(c); if ("HOME" in c) { SystemClock.sleep(600); if (sinAvisosAjenos()) corre(c) }; return r }
+    /** En el emulador a veces se atora otra app (su pantalla de inicio) y su aviso tapa la nuestra: se cierra. Si la atorada fuera Bark, se queda y la prueba falla. */
+    private fun sinAvisosAjenos(): Boolean { val f = corre("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus" in it }.orEmpty(); if ("Not Responding" !in f || "mx.digipyme.bark" in f) return false
+        Log.w("BarkPrueba", "se atoró otra app: $f"); corre("am force-stop " + Regex("Not Responding: ([\\w.]+)").find(f)?.groupValues?.get(1).orEmpty()); SystemClock.sleep(1200); return true }
 
     protected fun foto(nombre: String) {
         SystemClock.sleep(700)
