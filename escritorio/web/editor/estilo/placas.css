@@ -97,3 +97,4 @@ h1,#pagina h1{font:600 var(--n-t-titulo)/1.2 var(--n-tecnica);letter-spacing:0}h
 #lado,.ip-lado,.ip-tira,.ip-pie{background:var(--n-panel)}.v-word{background:#05080d!important}.v-ipdf{background:var(--n-negro)}.v-inicio{background:var(--n-negro)!important}#espera{background:#000000d9}
 .orbe{background:url(../bark.svg) center/contain no-repeat;box-shadow:none;width:26px;height:26px}
 @media(forced-colors:active){.b1,.b2,.chip,.tarjeta,.c-pieza,.k,.c-caja{border:1px solid!important}}
+.dif del+ins{margin-left:3px}

@@ -87,7 +87,7 @@ def abrir(url: str, ancho: int = 1320, alto: int = 860) -> bool:
     x, y, ancho, alto = _cabe(ancho, alto)
     try:
         subprocess.Popen([exe, f"--app={url}", f"--user-data-dir={perfil}", f"--window-size={ancho},{alto}", f"--window-position={x},{y}", "--no-first-run",
-                          "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-background-mode",
+                          "--no-default-browser-check", "--force-dark-mode", "--disable-sync", "--disable-extensions", "--disable-background-mode",
                           "--disable-features=Translate,msEdgeSidebarV2,msUndersideButton,msHubApps"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=SIN_VENTANA)
         return True
