@@ -140,6 +140,8 @@ class PruebaPantallas : ConBark() {
         assertEquals("Listo, ya está en tu plan.", pedir("sí", contesta = true)); Memoria(ctx).use { m -> val l = m.pasos(man, man); Log.i("BarkPrueba", "plan: $l"); assertEquals(setOf("Gimnasio", "Súper", "Lavar la ropa"), l.map { it.texto }.toSet()); assertEquals(19 * 60, l.first { it.texto == "Gimnasio" }.desde) }
         esperar(10_000, "abrir tu día") { arriba() is DiaActivity }; SystemClock.sleep(900); ver("91_dia")
         toca("Ya hice Gimnasio"); assertTrue(Memoria(ctx).use { it.pasos(man, man) }.first { it.texto == "Gimnasio" }.hecho); ver("92_dia_hecho"); toca("Agregar"); foto("93_agregar"); shell("input keyevent BACK"); SystemClock.sleep(500); toca("Mes"); ver("94_mes")
+        fun titulos() = todas().filterIsInstance<android.widget.TextView>().filter { it.isShown }.map { it.text.toString() }.toSet()
+        ctx.resources.displayMetrics.let { e -> val antes = titulos(); shell("input swipe ${e.widthPixels - 120} ${e.heightPixels / 2} 120 ${e.heightPixels / 2} 120"); esperar(5000, "pasar de mes deslizando") { titulos() != antes } }
         prender(); val r = pedir("qué tengo planeado mañana"); assertTrue(r, "súper" in r.lowercase()); assertEquals("Lo quité de tu plan.", pedir("quita el súper de mi plan de mañana"))
 
         val a = pedir("pon una alarma de lunes a viernes a las 6 de la mañana con campana"); assertTrue(a, a.startsWith("Alarma puesta")); SystemClock.sleep(400); ver("95_alarma_puesta"); val x = Memoria(ctx).use { it.alarmas() }.single(); assertEquals(31, x.dias); assertEquals("bark:campana", x.sonido); assertEquals(360, x.minuto)

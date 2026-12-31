@@ -40,7 +40,8 @@ class SuenaActivity : Activity() {
         val a = ServicioAlarma.sonando; if (a == null) { finish(); return }
         val hora = Hud.texto(this, "", 76f).apply { typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL); gravity = Gravity.CENTER; setAutoSizeTextTypeUniformWithConfiguration(40, 76, 2, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1 }
         val pinta = object : Runnable { override fun run() { hora.text = DiaActivity.reloj(this@SuenaActivity, LocalDateTime.now().let { it.hour * 60 + it.minute }); reloj.postDelayed(this, 5000) } }; pinta.run()
-        val c = Hud.columna(this).apply { setPadding(dp(24), dp(56), dp(24), dp(28)); fitsSystemWindows = true
+        val c = Hud.columna(this).apply { setPadding(dp(24), dp(56), dp(24), dp(28))
+            @Suppress("DEPRECATION") setOnApplyWindowInsetsListener { v, i -> v.setPadding(dp(24), dp(40) + i.systemWindowInsetTop, dp(24), dp(16) + i.systemWindowInsetBottom); i }
             addView(hora, MATCH_PARENT, dp(96))
             agregar(Hud.texto(context, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es", "MX"))).replaceFirstChar { it.uppercase() }, 17f, Hud.SUAVE).apply { gravity = Gravity.CENTER }, 2)
             agregar(Hud.texto(context, a.nombre.ifBlank { "Alarma" }, 24f, Hud.LINEA).apply { gravity = Gravity.CENTER; maxLines = 3 }, 18)
@@ -51,6 +52,7 @@ class SuenaActivity : Activity() {
         }
         setContentView(c.apply { setBackgroundColor(Hud.FONDO) })
     }
+    override fun onWindowFocusChanged(si: Boolean) { super.onWindowFocusChanged(si); if (si) ServicioAlarma.pedir(this, ServicioAlarma.VISTA) }
     private fun apagar() { ServicioAlarma.pedir(this, ServicioAlarma.APAGAR); finish() }
     private fun luego() { ServicioAlarma.pedir(this, ServicioAlarma.LUEGO); finish() }
     /** Los botones de volumen dan cinco minutos, como en casi todos los teléfonos. */

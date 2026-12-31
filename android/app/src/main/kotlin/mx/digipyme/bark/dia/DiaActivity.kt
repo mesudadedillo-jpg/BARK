@@ -82,6 +82,14 @@ class DiaActivity : Activity() {
     }
     private fun irA(x: LocalDate) { if (x == dia && ver == "dia") return; sentido = if (x > dia) 1 else -1; dia = x; mes = YearMonth.from(x); ver = "dia"; armar() }
 
+    // Deslizar hacia los lados pasa de día o de mes. En la tira de arriba, no: ahí se recorre la tira.
+    private val dedo by lazy { android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onFling(a: android.view.MotionEvent?, b: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+            if (a == null || ed != null || ver == "alarmas" || a.y < dp(if (ver == "dia") 210 else 120)) return false; val dx = b.x - a.x; if (kotlin.math.abs(dx) < dp(70) || kotlin.math.abs(dx) < 2 * kotlin.math.abs(b.y - a.y)) return false
+            val n = if (dx < 0) 1L else -1L; if (ver == "dia") irA(dia.plusDays(n)) else { mes = mes.plusMonths(n); sentido = n.toInt(); armar() }; return true
+        } }) }
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { val si = dedo.onTouchEvent(e); if (si) e.action = android.view.MotionEvent.ACTION_CANCEL; return super.dispatchTouchEvent(e) || si }
+
     // ------------------------------------------------------------ la tira de días
     private fun tira(): View {
         val desde = minOf(dia, LocalDate.now()).minusDays(2); val n = 24; val hay = d.varios(desde, desde.plusDays(n - 1L))

@@ -101,7 +101,8 @@ class ServicioAlarma : Service() {
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         val n = i?.getLongExtra("id", -1) ?: -1
-        when (i?.action) { APAGAR -> { apagar(); return START_NOT_STICKY }; LUEGO -> { cual?.let { Alarmas.masTarde(this, it.id) }; terminar(); return START_NOT_STICKY } }
+        when (i?.action) { APAGAR -> { apagar(); return START_NOT_STICKY }; LUEGO -> { cual?.let { Alarmas.masTarde(this, it.id) }; terminar(); return START_NOT_STICKY }
+            VISTA -> { cual?.let { avisar(it, false) }; return START_NOT_STICKY } }
         val a = Memoria(this).use { m -> m.alarmas().firstOrNull { it.id == n }?.also { x -> if (x.dias == 0) m.guardarAlarma(x.copy(activa = false, fecha = 0)) else Alarmas.poner(this, x) } } ?: Alarma(-1, LocalDateTime.now().let { it.hour * 60 + it.minute }, 0, "", "", "", true)
         cual = a; sonando = a; primerPlano(a); reloj.removeCallbacksAndMessages(null); sonar(a); vibrar()
         reloj.postDelayed({ Log.i("Bark", "alarma: nadie la apagó"); if (a.id >= 0 && !yaInsistio) { yaInsistio = true; Alarmas.masTarde(this, a.id) }; terminar() }, TOPE)
@@ -109,15 +110,21 @@ class ServicioAlarma : Service() {
     }
 
     private fun primerPlano(a: Alarma) {
-        getSystemService(NotificationManager::class.java)!!.createNotificationChannel(NotificationChannel(Alarmas.CANAL, "Alarmas", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC; setBypassDnd(true) })
-        val ver = PendingIntent.getActivity(this, 78, Intent(this, SuenaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        fun boton(t: String, acc: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, t, PendingIntent.getService(this, acc.hashCode(), Intent(this, ServicioAlarma::class.java).setAction(acc), PendingIntent.FLAG_IMMUTABLE)).build()
-        val n = Notification.Builder(this, Alarmas.CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(a.nombre.ifBlank { "Alarma" }).setContentText("Son ${Plan.hora(LocalDateTime.now().let { it.hour * 60 + it.minute })}").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setColor(0xFF18C8DC.toInt())
-            .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(ver).setFullScreenIntent(ver, true).addAction(boton("5 minutos más", LUEGO)).addAction(boton("Apagar", APAGAR)).apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(4, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(4, n)
+        avisar(a, true)
         luz = sistema<PowerManager>().newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bark:alarma").apply { setReferenceCounted(false); acquire(TOPE + 10_000) }
         // Con el teléfono en uso, Android solo enseña el aviso de arriba; si Bark puede, abre la pantalla completa.
         runCatching { startActivity(Intent(this, SuenaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    /** El aviso. Cuando la pantalla de la alarma ya se ve, deja de asomarse encima: tapaba la hora. */
+    private fun avisar(a: Alarma, asoma: Boolean) {
+        val nm = getSystemService(NotificationManager::class.java)!!
+        if (!asoma) nm.createNotificationChannel(NotificationChannel(Alarmas.CANAL + "_vista", "Alarma en pantalla", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(Alarmas.CANAL, "Alarmas", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC; setBypassDnd(true) })
+        val ver = PendingIntent.getActivity(this, 78, Intent(this, SuenaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        fun boton(t: String, acc: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, t, PendingIntent.getService(this, acc.hashCode(), Intent(this, ServicioAlarma::class.java).setAction(acc), PendingIntent.FLAG_IMMUTABLE)).build()
+        val n = Notification.Builder(this, if (asoma) Alarmas.CANAL else Alarmas.CANAL + "_vista").setSmallIcon(R.drawable.ic_bark).setContentTitle(a.nombre.ifBlank { "Alarma" }).setContentText("Son ${Plan.hora(LocalDateTime.now().let { it.hour * 60 + it.minute })}").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setColor(0xFF18C8DC.toInt())
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(ver).addAction(boton("5 minutos más", LUEGO)).addAction(boton("Apagar", APAGAR)).apply { if (asoma) setFullScreenIntent(ver, true); if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(4, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(4, n)
     }
 
     private val voz = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -141,7 +148,7 @@ class ServicioAlarma : Service() {
     override fun onDestroy() { reloj.removeCallbacksAndMessages(null); soltar(); sonando = null; super.onDestroy() }
 
     companion object {
-        const val APAGAR = "mx.digipyme.bark.ALARMA_APAGAR"; const val LUEGO = "mx.digipyme.bark.ALARMA_LUEGO"; private const val TOPE = 10 * 60_000L
+        const val APAGAR = "mx.digipyme.bark.ALARMA_APAGAR"; const val LUEGO = "mx.digipyme.bark.ALARMA_LUEGO"; const val VISTA = "mx.digipyme.bark.ALARMA_VISTA"; private const val TOPE = 10 * 60_000L
         @Volatile var sonando: Alarma? = null; private set
         /** La dirección de lo que de verdad está sonando. */
         @Volatile var suena = ""; private set
