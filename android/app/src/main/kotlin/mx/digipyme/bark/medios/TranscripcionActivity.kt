@@ -1,5 +1,6 @@
 package mx.digipyme.bark.medios
 
+import mx.digipyme.bark.R
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
@@ -25,7 +26,7 @@ import java.io.File
 /** Lo que se dijo, por párrafos: se oye desde donde toques, se corrige, se copia, se comparte y se guarda. */
 class TranscripcionActivity : PantallaMedios() {
     private var p: Proyecto? = null; private var bloques: List<Bloque> = emptyList(); private var cuantas = -1; private var sonando = -1
-    private lateinit var lista: ListView; private lateinit var estado: TextView; private lateinit var barra: ProgressBar; private lateinit var parar: View; private lateinit var acciones: View; private lateinit var audio: View; private lateinit var tocar: TextView; private lateinit var linea: SeekBar; private lateinit var titulo: TextView
+    private lateinit var lista: ListView; private lateinit var estado: TextView; private lateinit var barra: ProgressBar; private lateinit var parar: View; private lateinit var acciones: View; private lateinit var audio: View; private lateinit var tocar: android.widget.ImageButton; private lateinit var linea: SeekBar; private lateinit var titulo: TextView
     private var musica: MediaPlayer? = null; private val reloj = Handler(Looper.getMainLooper())
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); abrir() }
@@ -41,7 +42,7 @@ class TranscripcionActivity : PantallaMedios() {
         barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         parar = Hud.boton(this, "Cancelar", Hud.ROSA) { val t = Tareas.de(x); if (t != null) Tareas.cancelar(t) else intentar { Tareas.transcribir(this, x) }; cuantas = -1; cambio() }; c.addView(parar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         lista = ListView(this).apply { divider = null; adapter = adaptador; clipToPadding = false; setPadding(0, 0, 0, dp(12)); setOnItemClickListener { _, _, i, _ -> corregir(i) } }; c.addView(lista, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Oír" }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del audio"
+        tocar = Hud.botonIcono(this, R.drawable.i_tocar, "Oír", Hud.LINEA) { sonar() }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del audio"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) reproductor()?.let { it.seekTo((it.duration.toLong() * v / 1000).toInt()); marcar() } }; override fun onStartTrackingTouch(s: SeekBar?) = Unit; override fun onStopTrackingTouch(s: SeekBar?) = Unit }) }
         audio = Hud.fila(this).apply { setPadding(dp(16), dp(4), dp(16), dp(4)); addView(tocar); addView(linea, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }; c.addView(audio)
         acciones = rejilla(listOf(Hud.boton(this, "Copiar") { copiar(x.texto) }, Hud.boton(this, "Compartir") { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, x.titulo).putExtra(Intent.EXTRA_TEXT, x.texto), null)) }, Hud.boton(this, "Guardar", Hud.VERDE) { guardar() }) + if (x.esVideo) listOf(Hud.boton(this, "Subtítulos") { startActivity(SubtitulosActivity.de(this, x)) }) else emptyList(), if (x.esVideo) 2 else 3).apply { setPadding(dp(16), dp(4), dp(16), dp(14)) }; c.addView(acciones)
@@ -98,7 +99,7 @@ class TranscripcionActivity : PantallaMedios() {
     private fun reproductor(): MediaPlayer? = musica ?: try { MediaPlayer().apply { setDataSource(this@TranscripcionActivity, p!!.origen); prepare(); setOnCompletionListener { marcar() } }.also { musica = it } } catch (e: Exception) { aviso("Ya no puedo abrir el audio original, pero el texto sigue aquí."); null }
     private fun sonar(desde: Long = -1) { val m = reproductor() ?: return; if (desde >= 0) { m.seekTo(desde.toInt()); m.start() } else if (m.isPlaying) m.pause() else m.start(); marcar() }
     private fun marcar() {
-        val m = musica ?: return; reloj.removeCallbacksAndMessages(null); val ms = m.currentPosition.toLong(); tocar.text = if (m.isPlaying) "❚❚" else "▶"; tocar.contentDescription = if (m.isPlaying) "Pausar" else "Oír"; if (m.duration > 0) linea.progress = (ms * 1000 / m.duration).toInt()
+        val m = musica ?: return; reloj.removeCallbacksAndMessages(null); val ms = m.currentPosition.toLong(); tocar.setImageResource(if (m.isPlaying) R.drawable.i_pausa else R.drawable.i_tocar); tocar.contentDescription = if (m.isPlaying) "Pausar" else "Oír"; if (m.duration > 0) linea.progress = (ms * 1000 / m.duration).toInt()
         val s = bloques.indexOfLast { it.desde <= ms + 50 }; if (s != sonando) { sonando = s; adaptador.notifyDataSetChanged(); if (m.isPlaying && s >= 0 && s !in lista.firstVisiblePosition..lista.lastVisiblePosition) lista.smoothScrollToPosition(s) }
         if (m.isPlaying) reloj.postDelayed({ marcar() }, 200)
     }

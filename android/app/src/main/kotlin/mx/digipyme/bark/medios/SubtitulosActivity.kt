@@ -1,5 +1,6 @@
 package mx.digipyme.bark.medios
 
+import mx.digipyme.bark.R
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -34,7 +35,7 @@ import kotlin.math.min
 class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener {
     private var p: Proyecto? = null; private var letreros: List<Bloque> = emptyList(); private var pintor: Pintor? = null; private var actual = -1; private var enEstilo = false; private var guardado: Archivos.Guardado? = null; private var viejo: Trabajo? = null
     private var video: MediaPlayer? = null; private var superficie: Surface? = null; private var tw = 16; private var th = 9; private val reloj = Handler(Looper.getMainLooper())
-    private lateinit var pantalla: TextureView; private lateinit var letras: Letras; private lateinit var marco: FrameLayout; private lateinit var lista: ListView; private lateinit var panel: LinearLayout; private lateinit var estado: TextView; private lateinit var barra: ProgressBar; private lateinit var tocar: TextView; private lateinit var linea: SeekBar; private lateinit var abajo: LinearLayout; private lateinit var controles: View
+    private lateinit var pantalla: TextureView; private lateinit var letras: Letras; private lateinit var marco: FrameLayout; private lateinit var lista: ListView; private lateinit var panel: LinearLayout; private lateinit var estado: TextView; private lateinit var barra: ProgressBar; private lateinit var tocar: android.widget.ImageButton; private lateinit var linea: SeekBar; private lateinit var abajo: LinearLayout; private lateinit var controles: View
 
     /** Los subtítulos sobre el video, con el mismo dibujo que llevará el archivo final. */
     private inner class Letras(c: Context) : View(c) { override fun onDraw(c: Canvas) { pintor?.pintar(c, width, height, ahora()) } }
@@ -52,7 +53,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
         pantalla = TextureView(this).apply { surfaceTextureListener = this@SubtitulosActivity; setOnClickListener { sonar() }; contentDescription = "Video. Toca para reproducir o pausar" }; letras = Letras(this)
         marco = object : FrameLayout(this) { override fun onMeasure(a: Int, b: Int) { val w = MeasureSpec.getSize(a); val h = MeasureSpec.getSize(b); val k = min(w.toFloat() / tw, h.toFloat() / th); val e = MeasureSpec.makeMeasureSpec((tw * k).toInt(), MeasureSpec.EXACTLY); val f = MeasureSpec.makeMeasureSpec((th * k).toInt(), MeasureSpec.EXACTLY); for (i in 0 until childCount) getChildAt(i).measure(e, f); setMeasuredDimension(w, h) } }
         for (v in listOf(pantalla, letras)) marco.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); marco.setBackgroundColor(0xFF000000.toInt()); c.addView(marco, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Reproducir" }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del video"
+        tocar = Hud.botonIcono(this, R.drawable.i_tocar, "Reproducir", Hud.LINEA) { sonar() }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del video"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) video?.let { ir(it.duration.toLong() * v / 1000) } }; override fun onStartTrackingTouch(s: SeekBar?) = Unit; override fun onStopTrackingTouch(s: SeekBar?) = Unit }) }
         controles = Hud.fila(this).apply { setPadding(dp(12), dp(4), dp(12), 0); addView(tocar); addView(linea, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }; c.addView(controles)
         estado = Hud.texto(this, "", 14f, Hud.SUAVE).apply { setPadding(dp(16), dp(4), dp(16), dp(4)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; c.addView(estado); barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
@@ -141,7 +142,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
     private fun sonar() { val v = video ?: return; runCatching { if (v.isPlaying) v.pause() else v.start() }; marcar() }
     private fun pausar() { runCatching { video?.takeIf { it.isPlaying }?.pause() }; marcar() }
     private fun marcar() {
-        val v = video ?: return; reloj.removeCallbacksAndMessages(null); val suena = runCatching { v.isPlaying }.getOrDefault(false); val ms = ahora(); tocar.text = if (suena) "❚❚" else "▶"; tocar.contentDescription = if (suena) "Pausar" else "Reproducir"; runCatching { if (v.duration > 0) linea.progress = (ms * 1000 / v.duration).toInt() }; letras.invalidate()
+        val v = video ?: return; reloj.removeCallbacksAndMessages(null); val suena = runCatching { v.isPlaying }.getOrDefault(false); val ms = ahora(); tocar.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_tocar); tocar.contentDescription = if (suena) "Pausar" else "Reproducir"; runCatching { if (v.duration > 0) linea.progress = (ms * 1000 / v.duration).toInt() }; letras.invalidate()
         val s = letreros.indexOfLast { it.desde <= ms }; if (s != actual) { actual = s; adaptador.notifyDataSetChanged(); if (s >= 0 && suena) lista.smoothScrollToPositionFromTop(s, dp(24)) else if (s >= 0) lista.setSelectionFromTop(s, dp(24)) }
         if (suena) reloj.postDelayed({ marcar() }, 33)
     }

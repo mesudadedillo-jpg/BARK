@@ -181,7 +181,7 @@ class MusicaActivity : Activity() {
     /** El renglón de lo que suena. Se toca o se desliza hacia arriba para verlo en grande. */
     private inner class Mini : LinearLayout(this@MusicaActivity) {
         private val raya = View(context).apply { setBackgroundColor(Hud.LINEA); pivotX = 0f; scaleX = 0f }
-        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
+        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA, true).apply { gravity = Gravity.CENTER }
         private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
         private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.LINEA) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
         private var cual = -1L; private var y0 = 0f
@@ -276,7 +276,7 @@ class MusicaActivity : Activity() {
     }
     private inner class Fila : LinearLayout(this@MusicaActivity) {
         private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }
-        private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
+        private val letra = Hud.texto(context, "", 20f, Hud.LINEA, true).apply { gravity = Gravity.CENTER }
         private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
         private val mas = Hud.texto(context, "⋮", 24f, Hud.SUAVE).apply { gravity = Gravity.CENTER; isClickable = true; isFocusable = true }
         private var cual = -1L
