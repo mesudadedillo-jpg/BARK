@@ -48,7 +48,20 @@ class Editor:
         self.v = servidor.ventana()
         self.v.avisar("inicio")
         self.p.goto(servidor.direccion(self.v))
-        self.p.wait_for_function("window.barkPc && document.querySelector('.tarjetas')", timeout=20000)
+        self.espera("window.barkPc && document.querySelector('.tarjetas')", timeout=20000)
+
+    def espera(self, codigo, arg=None, timeout=15000):
+        """Como wait_for_function, que aquí no sirve porque las páginas no permiten eval."""
+        fin = time.monotonic() + timeout / 1000
+        while time.monotonic() < fin:
+            try:
+                if self.p.evaluate(codigo, arg):
+                    return
+            except Exception as error:
+                if "null" not in str(error) and "undefined" not in str(error):
+                    raise
+            self.p.wait_for_timeout(80)
+        raise AssertionError(f"no pasó en {timeout / 1000:.0f} s: {codigo[:160]}")
 
     def js(self, codigo, arg=None):
         return self.p.evaluate(codigo, arg)
@@ -61,7 +74,7 @@ class Editor:
         ELIGE[:] = [str(MUESTRAS / nombre)]
         self.js("window.barkPc.app.sucio = false; document.querySelector('#aviso').hidden = true")
         self.p.keyboard.press("Control+o")
-        self.p.wait_for_function("n => window.barkPc.app.doc?.nombre?.startsWith(n) && document.querySelector('#espera').hidden", arg=Path(nombre).stem, timeout=40000)
+        self.espera("n => window.barkPc.app.doc?.nombre?.startsWith(n) && document.querySelector('#espera').hidden", arg=Path(nombre).stem, timeout=40000)
         self.p.wait_for_timeout(500)
 
     def tostada(self):
@@ -109,7 +122,7 @@ def word_escribir_y_guardar(e):
     assert e.js("!document.querySelector('#flota').hidden"), "no salió la barra de selección"
     e.p.keyboard.press("Control+s")
     e.p.get_by_text("Guardar una copia").click()
-    e.p.wait_for_function("window.barkPc.app.doc.guardado")
+    e.espera("window.barkPc.app.doc.guardado")
     ruta = Path(e.js("window.barkPc.app.doc.copia"))
     import docx
     todo = "\n".join(q.text for q in docx.Document(str(ruta)).paragraphs)
@@ -144,7 +157,7 @@ def cinta_y_paneles(e):
 @prueba
 def faltas_en_espanol(e):
     e.abre("faltas.docx")
-    e.p.wait_for_function("CSS.highlights.get('falta')?.size > 0", timeout=20000)
+    e.espera("CSS.highlights.get('falta')?.size > 0", timeout=20000)
     e.foto("06-faltas")
     e.p.keyboard.press("F7")
     e.p.wait_for_selector("#panel .revisor .rv-op")
@@ -155,7 +168,7 @@ def faltas_en_espanol(e):
     e.p.wait_for_selector(".propone .b1", timeout=20000)
     e.foto("08-corregir-todo")
     e.p.locator(".propone .b1").click()
-    e.p.wait_for_function("(CSS.highlights.get('falta')?.size || 0) < 4", timeout=10000)
+    e.espera("(CSS.highlights.get('falta')?.size || 0) < 4", timeout=10000)
 
 
 @prueba
@@ -275,7 +288,7 @@ def pdf(e):
     e.foto("17-pdf")
     n = e.js("window.barkPc.app.vista.p.n")
     e.js("window.barkPc.app.pideme('borra la página 2')")
-    e.p.wait_for_function("n => window.barkPc.app.vista.p.n === n - 1", arg=n, timeout=20000)
+    e.espera("n => window.barkPc.app.vista.p.n === n - 1", arg=n, timeout=20000)
     e.p.locator("#pestanas-c button", has_text="PDF").click()
     e.foto("18-pdf-cinta")
 
@@ -284,7 +297,7 @@ def pdf(e):
 def exportar_a_pdf(e):
     e.abre("base.docx")
     e.js("window.barkPc.app.convertir('pdf')")
-    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('.pdf')", timeout=100000)
+    e.espera("document.querySelector('#tostada:not([hidden])')?.textContent.includes('.pdf')", timeout=100000)
     r = Path(CASA / "Documentos/Bark/base.pdf")
     from PyPDF2 import PdfReader
     pdf_ = PdfReader(str(r))
@@ -335,7 +348,7 @@ def imagen(e):
     igual(e.js("(() => { const c = window.barkPc.app.vista.c; return [c.width, c.height]; })()"), [w, h])
     e.js("window.barkPc.app.vista.lee_texto()")
     e.p.wait_for_timeout(300)
-    e.p.wait_for_function("document.querySelector('#espera').hidden", timeout=60000)
+    e.espera("document.querySelector('#espera').hidden", timeout=60000)
     e.foto("23-texto-de-imagen")
 
 
@@ -349,10 +362,10 @@ def zip_datos_y_audio(e):
     e.abre("varios.zip")
     e.foto("24-zip")
     e.p.locator("#barra .hb", has_text="Extraer todo").click()
-    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('Saqué')")
+    e.espera("document.querySelector('#tostada:not([hidden])')?.textContent.includes('Saqué')")
     assert (CASA / "Documentos/Bark/varios/carpeta/notas.txt").is_file()
     e.p.locator(".lista button", has_text="hola.py").click()
-    e.p.wait_for_function("window.barkPc.app.doc.nombre === 'hola.py'")
+    e.espera("window.barkPc.app.doc.nombre === 'hola.py'")
     (MUESTRAS / "raro.dat").write_bytes(bytes(range(256)) * 40)
     e.abre("raro.dat")
     e.foto("25-datos")
@@ -362,7 +375,7 @@ def zip_datos_y_audio(e):
         w.setframerate(8000)
         w.writeframes(b"\0\0" * 16000)
     e.abre("tono.wav")
-    e.p.wait_for_function("document.querySelector('audio')?.duration > 1.9")
+    e.espera("document.querySelector('audio')?.duration > 1.9")
     e.foto("26-audio")
 
 
@@ -374,7 +387,7 @@ def viejos_y_danados(e):
     e.foto("27-csv")
     ELIGE[:] = [str(MUESTRAS / "roto.docx")]
     e.js("window.barkPc.app.sucio = false; window.barkPc.app.escoger()")
-    e.p.wait_for_function("document.querySelector('#tostada:not([hidden])')?.textContent.includes('No lo modifiqué')", timeout=20000)
+    e.espera("document.querySelector('#tostada:not([hidden])')?.textContent.includes('No lo modifiqué')", timeout=20000)
 
 
 @prueba
@@ -387,7 +400,7 @@ def original_con_respaldo(e):
     e.p.keyboard.press("Control+s")
     e.p.get_by_text("Cambiar el original").click()
     e.p.get_by_text("Sí, cambiarlo").click()
-    e.p.wait_for_function("window.barkPc.app.doc.guardado")
+    e.espera("window.barkPc.app.doc.guardado")
     assert "dos" in ruta.read_text(encoding="utf-8")
     e.p.wait_for_timeout(200)
     igual(len(e.s.archivos.versiones(str(ruta))), 1)
