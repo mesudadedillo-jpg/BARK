@@ -180,8 +180,9 @@ class MainActivity : Activity(), Centro.Oyente {
         currentFocus?.let { if (it is android.widget.EditText) sinTeclado(it) }
         val suave = android.view.animation.DecelerateInterpolator(1.6f); flecha.animate().rotation(if (abrir) 270f else 90f).setDuration(180).setInterpolator(suave)
         barra.contentDescription = if (abrir) "Herramientas, abierto. Toca para cerrar." else "Herramientas. Toca para ver todo lo que hago."
-        if (abrir) { v.visibility = View.VISIBLE; v.alpha = 0f; v.translationY = -dp(28).toFloat(); v.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(suave).withEndAction(null) }
-        else v.animate().alpha(0f).translationY(-dp(20).toFloat()).setDuration(140).setInterpolator(suave).withEndAction { v.visibility = View.GONE }
+        if (abrir) { v.visibility = View.VISIBLE; v.alpha = 0f; v.translationY = -dp(28).toFloat(); v.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(suave).withEndAction { rollo.visibility = View.INVISIBLE } }
+        else rollo.visibility = View.VISIBLE
+        if (!abrir) v.animate().alpha(0f).translationY(-dp(20).toFloat()).setDuration(140).setInterpolator(suave).withEndAction { v.visibility = View.GONE }
         rollo.importantForAccessibility = if (abrir) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
     private fun cajonNuevo(): View {

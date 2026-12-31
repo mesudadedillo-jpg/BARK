@@ -129,6 +129,17 @@ Si ninguna orden reconoce la frase, `Modulo.quiza` busca palabras que apunten a 
 
 Medido con frases escritas para esto, al estilo de México (`app/src/test/resources/largas_*.txt`, cada tercio con pláticas que parecen orden): la última tanda, probada antes de ajustar nada con ella, pasó de 37 a 74 aciertos de 81, con 3 pláticas tomadas por orden. Faltan frases dichas por personas.
 
+### Tu día
+La pantalla **Tu día** junta el calendario del teléfono (con permiso), tu plan, los recordatorios y las alarmas. Trae la línea del día, el mes con puntos y la lista de alarmas.
+
+- «Organiza mi día» toma tus pendientes y lo que no tiene hora, y lo acomoda en los ratos libres. «Hazme un plan para mañana: gimnasio una hora, tarea y súper a las 5» usa lo que dices.
+- Antes de guardar te lo enseña, y puedes decir «mueve tarea a las 7», «quita súper» o «agrega lavar la ropa». El reparto lo hace `dia/Plan.kt` con reglas, sin IA: lo que tiene hora se respeta y lo demás va en orden al primer hueco, de 8 a 21 h.
+- Cada cosa avisa cuando toca, con el botón «Ya lo hice».
+
+**Alarmas con sonido.** «Pon una alarma de lunes a viernes a las 6 con La Bikina». El sonido puede ser uno de Bark (`res/raw/b_*.ogg`, hechos con `herramientas/sonidos/alarmas.py`), un tono del teléfono, una canción o un archivo. Si no se puede tocar, suena el del teléfono. Suben de volumen poco a poco y, si nadie las apaga en diez minutos, insisten una vez.
+
+Las alarmas sencillas siguen yendo al reloj del teléfono, porque ese suena aunque se reinicie y no lo desbloquees; las de Bark esperan al primer desbloqueo. Se cambia en Tu día › Alarmas.
+
 ### Limpiar
 
 El espacio sale del índice de Android. Los repetidos se comparan por tamaño, luego por una parte y al final por el SHA-256 de todo el archivo, así que «iguales» quiere decir idénticos. Siempre queda sin marcar una copia, nada se borra sin enseñar la lista y confirmarla, y en Android 11 o más va a la papelera por 30 días.

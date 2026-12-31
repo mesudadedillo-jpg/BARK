@@ -84,10 +84,11 @@ object Hud {
 
     /** El fondo del encabezado: abajo, una línea de luz que se desvanece hacia la derecha. */
     class Barra(private val d: Float) : Drawable() {
-        private val p = Paint()
+        private val p = Paint(); private var luz: Shader? = null
+        override fun onBoundsChange(b: Rect) { luz = LinearGradient(b.left.toFloat(), 0f, b.right.toFloat(), 0f, intArrayOf(LINEA, LINEA_SUAVE, BORDE), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) }
         override fun draw(c: Canvas) {
             val b = bounds; p.shader = null; p.color = PANEL; c.drawRect(b, p)
-            p.shader = LinearGradient(b.left.toFloat(), 0f, b.right.toFloat(), 0f, intArrayOf(LINEA, LINEA_SUAVE, BORDE), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP); c.drawRect(b.left.toFloat(), b.bottom - 1.5f * d, b.right.toFloat(), b.bottom.toFloat(), p)
+            p.shader = luz; c.drawRect(b.left.toFloat(), b.bottom - 1.5f * d, b.right.toFloat(), b.bottom.toFloat(), p)
         }
         override fun setAlpha(a: Int) = Unit
         override fun setColorFilter(f: ColorFilter?) = Unit

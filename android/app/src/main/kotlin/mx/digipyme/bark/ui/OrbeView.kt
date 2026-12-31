@@ -31,7 +31,7 @@ class Ritmo {
 class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus arcos. */ private val chico: Boolean = false) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ritmo = Ritmo()
-    private val o = RectF()
+    private val o = RectF(); private val aLaVista = android.graphics.Rect()
     private val desfase = FloatArray(BARRAS) { Random.nextFloat() * TAU }
     private val ondas = ArrayList<FloatArray>() // edad, radio inicial
     private var ultimaOnda = 0f
@@ -48,6 +48,21 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus a
         Estado.PAUSADO, Estado.OCUPADO -> Hud.AMBAR; Estado.APAGADO -> Hud.LINEA_SUAVE; Estado.ESPERA -> Hud.LINEA
     }
 
+    /** La rejilla y los anillos que no se mueven: se dibujan una vez y luego solo se copian. */
+    private var fijo: android.graphics.Bitmap? = null; private val rayas = FloatArray(BARRAS * 4)
+    override fun onSizeChanged(an: Int, al: Int, a0: Int, l0: Int) {
+        super.onSizeChanged(an, al, a0, l0); fijo = null; if (chico || an <= 0 || al <= 0) return
+        val b = android.graphics.Bitmap.createBitmap(an, al, android.graphics.Bitmap.Config.ARGB_8888); val c = Canvas(b)
+        val w = an.toFloat(); val h = al.toFloat(); val cx = w / 2; val cy = h / 2; val r0 = min(w, h) / 3.56f; val u = context.dp(1f)
+        p.reset(); p.isAntiAlias = true; p.strokeWidth = u; p.color = Hud.REJILLA
+        val paso = 32 * u; var x = cx % paso; while (x < w) { c.drawLine(x, 0f, x, h, p); x += paso }
+        var y = cy % paso; while (y < h) { c.drawLine(0f, y, w, y, p); y += paso }
+        p.style = Paint.Style.STROKE; p.color = Hud.LINEA_SUAVE
+        for (i in 0 until 72) radial(c, cx, cy, i * TAU / 72, r0 * 1.50f, r0 * if (i % 6 == 0) 1.56f else 1.53f)
+        p.color = Hud.BORDE; c.drawCircle(cx, cy, r0 * 1.62f, p)
+        p.color = Hud.LINEA_SUAVE; p.pathEffect = guiones; arco(c, cx, cy, r0 * 1.72f, 20f, 140f); p.pathEffect = null; fijo = b
+    }
+
     override fun onDraw(c: Canvas) {
         val ahora = SystemClock.uptimeMillis(); val dt = min(0.1f, (ahora - antes) / 1000f); antes = ahora
         val t = (ahora - t0) / 1000f
@@ -59,18 +74,7 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus a
         val r0 = min(w, h) / if (chico) 2.95f else 3.56f; val u = context.dp(1f)
 
         p.reset(); p.isAntiAlias = true
-        if (!chico) {
-        // rejilla del visor
-        p.strokeWidth = u; p.color = Hud.REJILLA
-        val paso = 32 * u; var x = cx % paso; while (x < w) { c.drawLine(x, 0f, x, h, p); x += paso }
-        var y = cy % paso; while (y < h) { c.drawLine(0f, y, w, y, p); y += paso }
-
-        // anillos fijos
-        p.style = Paint.Style.STROKE; p.color = Hud.LINEA_SUAVE
-        for (i in 0 until 72) radial(c, cx, cy, i * TAU / 72, r0 * 1.50f, r0 * if (i % 6 == 0) 1.56f else 1.53f)
-        p.color = Hud.BORDE; c.drawCircle(cx, cy, r0 * 1.62f, p)
-        p.color = Hud.LINEA_SUAVE; p.pathEffect = guiones; arco(c, cx, cy, r0 * 1.72f, 20f, 140f); p.pathEffect = null
-        }
+        if (!chico) fijo?.let { c.drawBitmap(it, 0f, 0f, null) }
 
         // ondas cuando el volumen pega fuerte
         val r = r0 * (0.60f + 0.30f * n)
@@ -81,7 +85,9 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus a
         // barras del espectro
         val base = r0 * 1.10f + 0.3f * r - 0.18f * r0
         p.strokeWidth = 3 * u; p.strokeCap = Paint.Cap.ROUND
-        if (!chico) for (i in 0 until BARRAS) {
+        // Callado, todas las barras son iguales: se dibujan de un jalón.
+        if (!chico && n < 0.015f) { for (i in 0 until BARRAS) { val a = i * TAU / BARRAS - TAU / 4; val k = i * 4; rayas[k] = cx + cos(a) * base; rayas[k + 1] = cy + sin(a) * base; rayas[k + 2] = cx + cos(a) * (base + 3 * u); rayas[k + 3] = cy + sin(a) * (base + 3 * u) }; p.color = mezclar(col, Hud.FONDO, 0.69f); c.drawLines(rayas, p) }
+        else if (!chico) for (i in 0 until BARRAS) {
             val onda = 0.5f + 0.5f * sin(i * 0.9f + t * 7.5f + desfase[i]) * sin(i * 0.37f - t * 3.1f)
             val largo = 3 * u + n * r0 * 0.30f * (0.35f + 0.65f * abs(onda))
             p.color = mezclar(col, Hud.FONDO, 0.75f - 0.65f * min(1f, n * 1.4f * abs(onda) + 0.1f))
@@ -107,6 +113,8 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus a
         p.style = Paint.Style.STROKE; p.color = col; c.drawCircle(cx, cy, rc, p)
 
         // En reposo se dibuja más lento para cuidar la batería.
+        // Si se fue de la vista al bajar, solo se asoma de vez en cuando a ver si ya regresó.
+        if (!getGlobalVisibleRect(aLaVista)) { ritmo.sigue(this, 300L); return }
         ritmo.sigue(this, when (e) { Estado.APAGADO, Estado.PAUSADO, Estado.OCUPADO -> 120L; Estado.ESPERA -> 33L; else -> 16L })
     }
 
