@@ -541,7 +541,9 @@ def zip_datos_y_audio(e):
         w.setframerate(8000)
         w.writeframes(b"\0\0" * 16000)
     e.abre("tono.wav")
-    e.espera("document.querySelector('audio')?.duration > 1.9")
+    e.espera("document.querySelector('audio')?.duration > 1.9 && document.querySelector('.m-control span').textContent === '0:00 de 0:02'")
+    e.p.locator(".m-control").get_by_role("button", name="Reproducir").click()
+    e.espera("parseFloat(document.querySelector('.m-control input').style.getPropertyValue('--p')) > 20")
     e.foto("26-audio")
 
 
@@ -897,6 +899,14 @@ def audio_a_texto(e):
     p.fill("Buenos días a todos.")
     p.press("Enter")
     c.p.wait_for_timeout(500)
+    a = c.p.locator(".m-control")
+    a.get_by_role("slider").fill("400")
+    c.espera("Math.abs(document.querySelector('audio').currentTime / document.querySelector('audio').duration - .4) < .02")
+    a.get_by_role("button", name="Velocidad 1×").click()
+    igual(c.js("document.querySelector('audio').playbackRate"), 1.25)
+    a.get_by_role("button", name="Reproducir").click()
+    a.get_by_role("button", name="Pausar").click()
+    a.get_by_role("button", name="Reproducir").wait_for()
     c.foto("82-transcripcion")
     c.con_zoom("82-transcripcion")
     from escritorio.medios import Proyecto
@@ -910,6 +920,8 @@ def audio_a_texto(e):
     c.p.get_by_role("button", name="Regresar").click()
     c.p.get_by_role("button", name="Elegir audio").click()
     c.p.get_by_text("Ese video no tiene sonido.").first.wait_for(timeout=30000)
+    c.espera("document.querySelector('#tostada').classList.contains('falla')")
+    c.foto("81b-falla")
 
 
 @prueba
@@ -1169,12 +1181,16 @@ MIDE_NUCLEO = """() => new Promise(f => { const n = window.barkNucleo, d = [], i
 def ventana_principal(e):
     from nucleo import mirada
     c = Principal(e)
-    clima = {"ciudad": "Tulancingo", "region": "Hidalgo", "temperatura": 17.4, "sensacion": 16, "humedad": 52, "viento": 9, "descripcion": "parcialmente nublado", "icono": "⛅",
-             "dias": [{"nombre": n, "maxima": a, "minima": b, "lluvia": 10, "icono": "☀"} for n, a, b in (("Hoy", 21, 7), ("Mañana", 22, 8), ("Pasado", 19, 6))]}
+    clima = {"ciudad": "Tulancingo", "region": "Hidalgo", "temperatura": 17.4, "sensacion": 16, "humedad": 52, "viento": 9, "descripcion": "parcialmente nublado", "icono": "solnube",
+             "dias": [{"nombre": n, "maxima": a, "minima": b, "lluvia": 10, "icono": "sol"} for n, a, b in (("Hoy", 21, 7), ("Mañana", 22, 8), ("Pasado", 19, 6))]}
     c.b.raiz.after(0, lambda: c.b._mostrar_clima(clima))
     c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo'")
     c.p.wait_for_timeout(4500)
     c.foto("50-principal")
+    c.b._medio = lambda: {"hay": True, "titulo": "Hasta la Raíz", "artista": "Natalia Lafourcade", "app": "Spotify", "suena": True, "duracion": 221.0, "posicion": 42.0, "portada": c.b._portada(str(MUESTRAS / "foto.jpg"))}
+    c.espera("document.querySelector('.k-tapa.con')")
+    c.p.wait_for_timeout(700)
+    c.foto("50b-con-musica")
     c.con_zoom("50-principal")
     lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / Math.min(r.width, r.height), devicePixelRatio]; })()")
     assert lienzo[0] > lienzo[1] * .64, f"el núcleo sale borroso: {lienzo}"
@@ -1204,6 +1220,7 @@ def ventana_principal(e):
     c.p.get_by_role("switch", name="Leer mis respuestas en voz alta").click()
     c.espera("!document.querySelector('#tostada').hidden")
     assert c.b.leer_respuestas.get() != antes and c.b.lectura_activa != antes
+    igual(c.js("[...document.querySelectorAll('input[type=range]:not(.n-desliza)')].length"), 0)
     assert not c.js("[...document.querySelectorAll('.a-clave input')].some(x => x.value)"), "una clave llegó a la página"
     for pagina, espera in (("inicio", ".c-pieza"), ("memoria", ".d-pesta"), ("conectores", ".x-l"), ("dia", ".d-tira"), ("medios", ".m-tres"), ("limpieza", ".c-caja")):
         c.js("k => { location.hash = k; }", pagina)
@@ -1221,6 +1238,7 @@ def ventana_principal(e):
     c.p.wait_for_timeout(1500)
     print("   núcleo hablando:", c.js(MIDE_NUCLEO), flush=True)
     c.foto("55-modo-voz")
+    igual(c.b._estado()["etiqueta"], "Hablando")
     c.b.raiz.after(0, lambda: c.b._cambiar_estado("pensando"))
     c.p.wait_for_timeout(1600)
     c.foto("55b-pensando")

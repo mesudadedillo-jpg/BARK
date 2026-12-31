@@ -38,7 +38,7 @@ export async function encima() {
   function sabe() { cuerpo.append(el('div', { clase: 'e-sabe' }, el('p', {}, '¿Qué necesitas?'), ...SABE.map(([t, a]) => el('button', { type: 'button', on: { click: () => a ? hacer(a) : (campo.value = t, campo.focus()) } }, t)))); }
   function botones(r) {
     const l = [];
-    if (r.codigos.length) l.push(chip('qr', r.codigos.length > 1 ? `Leer ${r.codigos.length} códigos` : 'Leer el código QR', () => hacer('qr'), 'verde')); if (r.codigo) l.push(chip('copiar', 'Copiar ' + r.codigo, () => copia(r.codigo), 'verde'));
+    if (r.codigos.length) l.push(chip('qr', r.codigos.length > 1 ? `Leer ${r.codigos.length} códigos` : 'Leer el código QR', () => hacer('qr'))); if (r.codigo) l.push(chip('copiar', 'Copiar ' + r.codigo, () => copia(r.codigo)));
     if (!m.seleccion && r.letras > 60) l.push(chip('voz', 'Leer en voz alta', () => hacer('leer')), chip('notas', 'Resumir', () => hacer('resumir')), !r.espanol && chip('traducir', 'Al español', () => hacer('traducir')), chip('copiar', 'Copiar texto', () => hacer('copiar')));
     if (r.pagina) l.push(chip('enlace', 'Copiar dirección', () => copia(r.pagina))); if (r.enlaces.length) l.push(chip('enlace', r.enlaces.length > 1 ? `${r.enlaces.length} enlaces` : '1 enlace', () => hacer('enlaces')));
     if (r.telefonos.length) l.push(chip('telefono', r.telefonos.length > 1 ? 'Teléfonos' : r.telefonos[0], () => hacer('copiar_telefono'))); if (r.correos.length) l.push(chip('correo', r.correos.length > 1 ? 'Correos' : r.correos[0], () => hacer('copiar_correo')));

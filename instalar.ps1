@@ -48,11 +48,11 @@
     Write-Host ''
     for ($i = 0; $i -lt $logo.Count; $i++) {
         $l = '    ' + $logo[$i].Replace('_', [string][char]0x2584).Replace('^', [string][char]0x2580).Replace('#', [string][char]0x2588)
-        if ($color) { $p = $i / ($logo.Count - 1); Write-Host "$([char]27)[38;2;$([int](0 + 160 * $p));$([int](207 - 132 * $p));$([int](255 - 5 * $p))m$l$([char]27)[0m" }
-        else { Write-Host $l -ForegroundColor $(if ($i -lt 9) { 'Cyan' } else { 'Magenta' }) }
+        if ($color) { Write-Host "$([char]27)[38;2;0;207;255m$l$([char]27)[0m" }
+        else { Write-Host $l -ForegroundColor Cyan }
     }
     Write-Host ''
-    Write-Host '                B A R K' -ForegroundColor White
+    Write-Host '                  Bark' -ForegroundColor White
     Write-Host '  Asistente y editor de archivos para tu PC' -ForegroundColor Gray
 
     # ------------------------------------------------------------ dónde

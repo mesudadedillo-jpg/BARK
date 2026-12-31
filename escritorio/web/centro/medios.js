@@ -2,8 +2,9 @@
 import { $, el, tostada, mensaje, preguntar, cajon, cerrarCajon, peso } from './js/ui.js';
 import { pedirA, mandar } from './js/puente.js';
 import { boton, ico, icono, pide } from './centro.js';
+import { desliza } from './js/desliza.js';
+import { mandos, reloj } from './js/mandos.js';
 const P = $('pagina'), m = async (q, d, parte) => { try { return await pedirA('m:' + q, d, parte); } catch (e) { if (e.tipo !== 'cancelado') tostada(mensaje(e), 7000); return null; } };
-const reloj = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), z = n => String(n).padStart(2, '0'); return h ? `${h}:${z(Math.floor(s / 60) % 60)}:${z(s % 60)}` : `${Math.floor(s / 60)}:${z(s % 60)}`; };
 const MODELOS = { clasico: 'Clásico', caja: 'Con fondo', amarillo: 'Amarillo', grande: 'Grande', resaltado: 'Palabra por palabra', terminal: 'Terminal' };
 const COLORES = [['', 'Transparente'], ['#FFFFFF', 'Blanco'], ['#000000', 'Negro'], ['difuminado', 'Difuminado'], ['#1E88E5', 'Azul'], ['#0D2B52', 'Azul marino'], ['#43A047', 'Verde'], ['#E53935', 'Rojo'], ['#FDD835', 'Amarillo'], ['#F48FB1', 'Rosa'], ['#9E9E9E', 'Gris']];
 const ir = h => { if (location.hash === '#' + h) medios(); else location.hash = h; };
@@ -37,7 +38,7 @@ function bajarOido(listo) {
 }
 
 // Donde esté la persona, se entera de que ya quedó el audio de su video.
-addEventListener('bark', ({ detail: { q, d } }) => { if (q === 'm_fin' && d.tipo === 'sacar') setTimeout(() => d.falla ? d.falla !== 'Cancelado.' && tostada(d.falla, 7000) : guardado(d.r), 60); });
+addEventListener('bark', ({ detail: { q, d } }) => { if (q === 'm_fin' && d.tipo === 'sacar') setTimeout(() => d.falla ? d.falla !== 'Cancelado.' && tostada(d.falla, 7000, null, true) : guardado(d.r), 60); });
 
 // ------------------------------------------------------------ la entrada
 async function inicio() {
@@ -59,13 +60,13 @@ async function inicio() {
   }
   function avance() { va.textContent = 'Grabando ' + reloj((grabando || 0) * 1000); if (trabajo) { lleva.firstChild.style.width = trabajo.avance + '%'; queda.textContent = `${trabajo.avance} %. ${trabajo.falta}${trabajo.espera > 0 ? ` ${trabajo.espera} en espera.` : ''}`; } }
   const fila = p => el('div', { clase: 'c-linea' }, icono(p.video ? 'video' : 'musica'), el('button', { type: 'button', clase: 'nombre', on: { click: () => ir('medios/' + p.id) } }, el('b', {}, p.titulo), el('small', {}, [p.video ? p.sub ? 'Subtítulos' : 'Video' : 'Audio', p.dura ? reloj(p.dura) : '', p.listo ? p.cuantas ? p.cuantas.toLocaleString('es-MX') + ' palabras' : 'sin voz' : p.falla || (p.hecho ? `va al ${Math.round(p.hecho * 100 / p.dura)} %` : 'sin empezar')].filter(Boolean).join(' · '))),
-    ico('borrar', 'Borrar ' + p.titulo, async () => { if (await preguntar(`¿Borro «${p.titulo}» de Bark?`, p.propio ? 'También se borra la grabación.' : 'Tu archivo original se queda.', [{ t: 'No' }, { t: 'Borrar', p: 1 }]) === 1) { await m('borra', { id: p.id }); inicio(); } }));
+    ico('borrar', 'Borrar ' + p.titulo, async () => { if (await preguntar(`¿Borro «${p.titulo}» de Bark?`, p.propio ? 'También se borra la grabación.' : 'Tu archivo original se queda.', [{ t: 'No' }, { t: 'Borrar', p: 1, peligro: 1 }]) === 1) { await m('borra', { id: p.id }); inicio(); } }));
   const tarjeta = (i, t, d, ...b) => el('section', { clase: 'c-caja m-tar' }, icono(i), el('b', {}, t), el('small', {}, d), el('div', { clase: 'e-fila' }, ...b));
   P.replaceChildren(el('h1', {}, 'Audio, video y fotos'), el('p', {}, 'Todo se hace en tu PC. Tus archivos originales no se tocan.'), curso, r.oido ? '' : bajarOido(inicio),
-    el('div', { clase: 'm-tres' }, tarjeta('mic', 'Audio a texto', 'Clases, juntas y notas de voz, en español', boton('Elegir audio', () => elige('audio', false), 'b1'), boton('Grabar', graba)), tarjeta('video', 'Subtítulos', 'Los escribo, los corriges y te hago el video con ellos', boton('Elegir video', () => elige('video', true), 'b1'), boton('Solo sacar el audio', () => datos({ elige: 'video', saca: true }))), tarjeta('imagen', 'Fotos', 'Quitar el fondo, bajar el peso o cambiar el formato', boton('Elegir fotos', async () => { const x = await m('elige', { que: 'foto' }); if (x?.rutas.length) { elegidas = x.rutas; ir('medios/fotos'); } }, 'b1'))),
+    el('div', { clase: 'm-tres' }, tarjeta('mic', 'Audio a texto', 'Clases, juntas y notas de voz, en español', boton('Elegir audio', () => elige('audio', false)), boton('Grabar', graba)), tarjeta('video', 'Subtítulos', 'Los escribo, los corriges y te hago el video con ellos', boton('Elegir video', () => elige('video', true)), boton('Solo sacar el audio', () => datos({ elige: 'video', saca: true }))), tarjeta('imagen', 'Fotos', 'Quitar el fondo, bajar el peso o cambiar el formato', boton('Elegir fotos', async () => { const x = await m('elige', { que: 'foto' }); if (x?.rutas.length) { elegidas = x.rutas; ir('medios/fotos'); } }))),
     el('p', { clase: 'c-nada' }, 'También puedes arrastrar aquí el archivo.'), L);
   if (r.lista.length) L.append(el('h2', {}, 'Lo que ya hice'), el('div', { clase: 'c-caja' }, ...r.lista.map(fila))); pinta();
-  atiende((q, d) => { if (q === 'm_avance') { const otro = trabajo?.n !== d.n; trabajo = d; otro ? pinta() : avance(); } else if (q === 'm_nivel') { const otro = grabando == null; grabando = d.s; nivel.style.width = d.nivel * 100 + '%'; otro ? pinta() : avance(); } else if (q === 'm_fin') { if (d.falla && d.falla !== 'Cancelado.') tostada(d.falla, 7000); inicio(); } });
+  atiende((q, d) => { if (q === 'm_avance') { const otro = trabajo?.n !== d.n; trabajo = d; otro ? pinta() : avance(); } else if (q === 'm_nivel') { const otro = grabando == null; grabando = d.s; nivel.style.width = d.nivel * 100 + '%'; otro ? pinta() : avance(); } else if (q === 'm_fin') { if (d.falla && d.falla !== 'Cancelado.') tostada(d.falla, 7000, null, true); inicio(); } });
 }
 /** Lo que se pidió con palabras: «transcribe el último audio», «quítale el fondo a la última foto». */
 async function datos(d) {
@@ -86,13 +87,13 @@ function marcha(p, otra) {
     else if (!p.listo) { c.replaceChildren(el('span', {}, p.falla || (p.hecho ? `Me quedé en ${reloj(p.hecho)} de ${reloj(p.dura)}.` : 'Todavía no lo he oído.')), boton(p.hecho ? 'Seguir donde me quedé' : 'Empezar', async () => { const r = await m('inicio'); if (r && !r.oido) return c.append(bajarOido(() => m('oye', { id: p.id }))); const x = await m('oye', { id: p.id }); if (x?.falla) { p.falla = x.falla; pinta(); } }, 'b1')); }
     else c.replaceChildren(...(p.falla ? [el('span', {}, p.falla)] : []));
   };
-  pinta(); return { c, mueve(q, d) { if (q === 'm_avance' && d.id === p.id) { const nueva = !va; va = d; if (nueva) c.replaceChildren(); pinta(); } else if (q === 'm_oido' && d.id === p.id) { p.hecho = d.hecho; p.dura = d.dura; } else if (q === 'm_fin' && d.id === p.id) { va = null; if (d.falla && d.falla !== 'Cancelado.' && d.tipo !== 'oir') tostada(d.falla, 8000); otra(d); } }, get va() { return va; } };
+  pinta(); return { c, mueve(q, d) { if (q === 'm_avance' && d.id === p.id) { const nueva = !va; va = d; if (nueva) c.replaceChildren(); pinta(); } else if (q === 'm_oido' && d.id === p.id) { p.hecho = d.hecho; p.dura = d.dura; } else if (q === 'm_fin' && d.id === p.id) { va = null; if (d.falla && d.falla !== 'Cancelado.' && d.tipo !== 'oir') tostada(d.falla, 8000, null, true); otra(d); } }, get va() { return va; } };
 }
 
 // ------------------------------------------------------------ el texto
 function transcripcion(p) {
   document.title = 'Bark: ' + p.titulo; let l = p.parrafos, suena = -1; const caja = el('div', { clase: 'm-texto' }), M = marcha(p, medios);
-  const a = p.u ? el(p.video ? 'video' : 'audio', { controls: true, src: p.u, preload: 'metadata' }) : null, sonar = ms => { if (!a) return tostada('Ya no encuentro el audio original, pero el texto sigue aquí.'); a.currentTime = ms / 1000; a.play().catch(() => {}); };
+  const a = p.u ? el(p.video ? 'video' : 'audio', { src: p.u, preload: 'metadata' }) : null, sonar = ms => { if (!a) return tostada('Ya no encuentro el audio original, pero el texto sigue aquí.'); a.currentTime = ms / 1000; a.play().catch(() => {}); };
   const fija = async () => { const r = await m('fija', { id: p.id, parrafos: l }); if (r) l = r.parrafos; };
   function pinta() {
     caja.replaceChildren(...l.map((b, i) => { const t = el('div', { clase: 'm-par', role: 'textbox', 'aria-label': 'Párrafo ' + (i + 1), contentEditable: p.listo ? 'plaintext-only' : 'false', spellcheck: true }, b.t);
@@ -101,7 +102,7 @@ function transcripcion(p) {
       return el('div', { clase: 'm-fila' }, el('button', { type: 'button', 'aria-label': 'Oír desde ' + reloj(b.a), on: { click: () => sonar(b.a) } }, reloj(b.a)), t); }), ...(l.length || !p.listo ? [] : [el('p', { clase: 'c-nada' }, 'No oí a nadie hablando ahí.')])); suena = -1;
   }
   a?.addEventListener('timeupdate', () => { const ms = a.currentTime * 1000 + 50; let i = -1; l.forEach((b, k) => { if (b.a <= ms) i = k; }); if (i !== suena) { caja.children[suena]?.classList.remove('va'); suena = i; const f = caja.children[i]; f?.classList.add('va'); if (!a.paused) f?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
-  P.replaceChildren(cabeza(titulo(p)), M.c, a || '', p.listo && l.length ? el('div', { clase: 'e-fila' }, boton('Guardar', () => guardar(p), 'b1'), boton('Copiar', () => navigator.clipboard.writeText(l.map(b => b.t).join('\n\n')).then(() => tostada('Copiado.'))), p.video ? boton('Subtítulos', () => ir(`medios/${p.id}/subtitulos`)) : null) : '', caja, p.listo && l.length ? el('p', { clase: 'c-nada' }, 'Toca un párrafo para corregirlo, o su minuto para oírlo. Los nombres propios son lo que más se me escapa.') : ''); pinta();
+  P.replaceChildren(cabeza(titulo(p)), M.c, a || '', a ? mandos(a) : '', p.listo && l.length ? el('div', { clase: 'e-fila' }, boton('Guardar', () => guardar(p), 'b1'), boton('Copiar', () => navigator.clipboard.writeText(l.map(b => b.t).join('\n\n')).then(() => tostada('Copiado.'))), p.video ? boton('Subtítulos', () => ir(`medios/${p.id}/subtitulos`)) : null) : '', caja, p.listo && l.length ? el('p', { clase: 'c-nada' }, 'Toca un párrafo para corregirlo, o su minuto para oírlo. Los nombres propios son lo que más se me escapa.') : ''); pinta();
   atiende((q, d) => { M.mueve(q, d); if (q === 'm_oido' && d.id === p.id) { const abajo = P.scrollHeight - P.scrollTop - P.clientHeight < 80; l = d.parrafos; pinta(); if (abajo) P.scrollTop = P.scrollHeight; } });
 }
 
@@ -126,15 +127,13 @@ export function pintar(c, w, h, e, b, ms) {
 // ------------------------------------------------------------ subtítulos
 function subtitulos(p) {
   document.title = 'Bark: ' + p.titulo; let l = p.letreros, e = p.estilo, actual = -1, listo = p.hecho_video; const M = marcha(p, d => { if (d.tipo === 'quemar' && d.r) { listo = d.r.uri; tostada(`Listo: ${d.r.nombre}, en ${d.r.lugar}.`, 7000); acciones(); } else medios(); });
-  const v = el('video', { src: p.u || null, preload: 'auto', playsInline: true, 'aria-label': 'Video', on: { click: () => (v.paused ? v.play() : v.pause()) } }), cv = el('canvas'), marco = el('div', { clase: 'm-video' }, v, cv), L = el('div', { clase: 'm-letreros' }), A = el('div', { clase: 'e-fila' }), S = el('div', { clase: 'c-caja m-estilo' }), linea = el('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Avance del video' }), donde = el('span'), toca = ico('tocar', 'Reproducir', () => (v.paused ? v.play() : v.pause()));
-  linea.addEventListener('input', () => { if (v.duration) v.currentTime = v.duration * linea.value / 1000; }); for (const [q, i, n] of [['play', 'pausa', 'Pausar'], ['pause', 'tocar', 'Reproducir']]) v.addEventListener(q, () => { toca.replaceChildren(icono(i)); toca.title = n; toca.setAttribute('aria-label', n); });
+  const v = el('video', { src: p.u || null, preload: 'auto', playsInline: true, 'aria-label': 'Video' }), cv = el('canvas'), marco = el('div', { clase: 'm-video' }, v, cv), L = el('div', { clase: 'm-letreros' }), A = el('div', { clase: 'e-fila' }), S = el('div', { clase: 'c-caja m-estilo' }), T = mandos(v, { completa: false, ritmo: false });
   const cual = ms => l.findIndex(b => ms >= b.a && ms < b.z); let visto = '';
   function dibuja() {
     const r = v.getBoundingClientRect(), vw = v.videoWidth || 16, vh = v.videoHeight || 9, k = Math.min(r.width / vw, r.height / vh), w = Math.round(vw * k), h = Math.round(vh * k), ms = v.currentTime * 1000, i = cual(ms), q = devicePixelRatio || 1;
     const clave = [i, w, h, e.modelo, e.altura, e.tamano, l[i]?.t, e.modelo === 'resaltado' ? palabrasDe(l[i] || { t: '', a: 0, z: 0 }).findLastIndex(x => x[1] <= ms) : 0].join();
     if (clave !== visto) { visto = clave; cv.width = w * q; cv.height = h * q; cv.style.cssText = `width:${w}px;height:${h}px;left:${(r.width - w) / 2}px;top:${(r.height - h) / 2}px`; if (i >= 0) pintar(cv.getContext('2d'), cv.width, cv.height, e, l[i], ms); }
     if (i !== actual) { L.children[actual]?.classList.remove('va'); actual = i; const f = L.children[i]; f?.classList.add('va'); if (!v.paused) f?.scrollIntoView({ block: 'nearest' }); }
-    if (v.duration) { if (document.activeElement !== linea || !v.paused) linea.value = v.currentTime / v.duration * 1000; const d = `${reloj(ms)} de ${reloj(v.duration * 1000)}`; if (donde.textContent !== d) donde.textContent = d; }
     if (cv.isConnected) sigue = requestAnimationFrame(dibuja);
   }
   const ve = (b, d = 1) => { v.currentTime = (b.a + d) / 1000; }, fija = async (d = {}) => { const r = await m('fija', { id: p.id, letreros: l, ...d }); if (r) { l = r.letreros; e = r.estilo; listo = ''; pinta(); acciones(); } };
@@ -151,7 +150,7 @@ function subtitulos(p) {
   }
   const agrega = () => { v.pause(); const a = Math.round(v.currentTime * 1000), sig = l.find(b => b.a > a); if (cual(a) >= 0) return tostada('Ahí ya hay uno. Mueve el video a un momento sin letras.'); l.push({ a, z: Math.min(a + 2000, sig?.a ?? a + 2000), t: 'Escribe aquí', p: [] }); l.sort((x, y) => x.a - y.a); const i = l.findIndex(b => b.a === a); fija().then(() => { const t = L.children[i]?.querySelector('textarea'); t?.focus(); t?.select(); }); };
   function estilo() {
-    const barra = (t, k, a, z) => { const r = el('input', { type: 'range', min: a, max: z, value: e[k], 'aria-label': t }); r.addEventListener('input', () => { e = { ...e, [k]: +r.value }; visto = ''; }); r.addEventListener('change', () => fija({ estilo: e, letreros: undefined })); return el('label', { clase: 'campo' }, t, r); };
+    const barra = (t, k, a, z) => { const r = desliza(el('input', { type: 'range', min: a, max: z, value: e[k], 'aria-label': t })); r.addEventListener('input', () => { e = { ...e, [k]: +r.value }; visto = ''; }); r.addEventListener('change', () => fija({ estilo: e, letreros: undefined })); return el('label', { clase: 'campo' }, t, r); };
     S.replaceChildren(el('div', { clase: 'd-sonidos' }, ...Object.entries(MODELOS).map(([k, t]) => el('button', { type: 'button', clase: e.modelo === k ? 'act' : '', on: { click: async () => { await fija({ estilo: { ...e, modelo: k } }); estilo(); } } }, t))), el('div', { clase: 'd-tres' }, barra('Tamaño', 'tamano', 60, 160), barra('Altura', 'altura', 0, 100)));
   }
   async function hacer() {
@@ -164,7 +163,7 @@ function subtitulos(p) {
     A.replaceChildren(...(p.listo ? [boton(listo ? 'Hacerlo otra vez' : 'Hacer el video', hacer, listo ? 'b2' : 'b1'), listo ? boton('Ver el video', () => pide('abrir', { reciente: listo }), 'b1') : null, listo ? boton('Mostrar en su carpeta', () => m('carpeta', { ruta: listo })) : null, boton('Agregar uno', agrega), boton('Guardar aparte', () => guardar(p)), boton('Ver el texto', () => ir(`medios/${p.id}/texto`))] : []).filter(Boolean));
   }
   v.addEventListener('loadedmetadata', async () => { if (l[0] && !v.currentTime) ve(l[0]); const parado = v.videoHeight > v.videoWidth; marco.classList.toggle('parado', parado); if (parado !== p.parado) { p.parado = parado; const r = await m('fija', { id: p.id, parado }); if (r) { l = r.letreros; pinta(); if (l[0]) ve(l[0]); } } });
-  P.replaceChildren(cabeza(titulo(p)), M.c, el('div', { clase: 'm-dos' }, el('div', {}, ...(p.u ? [marco, el('div', { clase: 'm-control' }, toca, linea, donde)] : [el('p', { clase: 'c-nada' }, 'Ya no encuentro ese video. ¿Lo moviste?')]), A, p.listo ? S : ''), L)); estilo(); pinta(); acciones();
+  P.replaceChildren(cabeza(titulo(p)), M.c, el('div', { clase: 'm-dos' }, el('div', {}, ...(p.u ? [marco, T] : [el('p', { clase: 'c-nada' }, 'Ya no encuentro ese video. ¿Lo moviste?')]), A, p.listo ? S : ''), L)); estilo(); pinta(); acciones();
   atiende((q, d) => { M.mueve(q, d); if (q === 'm_oido' && d.id === p.id) L.replaceChildren(...d.parrafos.map(b => el('p', {}, b.t))); }); if (p.u) dibuja();
 }
 

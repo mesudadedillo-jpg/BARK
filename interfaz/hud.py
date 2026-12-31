@@ -25,8 +25,8 @@ ESTADOS = {
     # estado: (color principal, etiqueta, pista)
     "en espera": (HUD["linea"], "EN ESPERA", "Toca el orbe para hablar"),
     "escuchando": (HUD["acento"], "ESCUCHANDO", "Habla con naturalidad"),
-    "pensando": (HUD["acento2"], "PROCESANDO", "Razonando…"),
-    "hablando": ("#d6f8ff", "RESPONDIENDO", "Toca el orbe o pulsa Esc para interrumpir"),
+    "pensando": (HUD["acento2"], "PENSANDO", "Razonando…"),
+    "hablando": ("#d6f8ff", "HABLANDO", "Toca el orbe o pulsa Esc para interrumpir"),
     "suspendido": (HUD["ambar"], "SUSPENDIDO", "Di «Bark despierta» para reanudar"),
 }
 

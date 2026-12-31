@@ -52,7 +52,10 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     # Al mirar un archivo no se cambia nada: el aviso es para cuando ya se está editando.
     "js/imprimir.js": [("if (!localStorage.getItem('pista-hoja'))", "if (!document.body.classList.contains('viendo') && !localStorage.getItem('pista-hoja'))")],
     # Los íconos de la guía de estilo, en lugar de los del teléfono.
-    "js/ui.js": [("export function icono(n) {", "import { ICONOS } from './iconos.js';\nObject.assign(T, ICONOS);\nexport function icono(n) {")],
+    "js/ui.js": [("export function icono(n) {", "import { ICONOS } from './iconos.js';\nObject.assign(T, ICONOS);\nexport function icono(n) {"),
+                 # Los avisos de falla llevan el corte rojo: son los que dicen lo que explicó `mensaje`.
+                 ("let rt; export function tostada(t, ms = 3200, accion) { const e = $('tostada');", "let rt, fallo; export function tostada(t, ms = 3200, accion, mal = t === fallo) { const e = $('tostada'); e.classList.toggle('falla', !!mal);"),
+                 ("export const mensaje = e => { const m = e?.message || String(e); return ", "export const mensaje = e => { const m = e?.message || String(e); return fallo = ")],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),

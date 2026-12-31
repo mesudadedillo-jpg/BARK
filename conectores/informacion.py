@@ -75,18 +75,20 @@ def clima(ciudad: str = "", dia: str = "hoy") -> str:
 
 
 def icono_clima(codigo: int) -> str:
-    """Código WMO de Open-Meteo → símbolo para el HUD."""
+    """Código WMO de Open-Meteo → nombre del ícono de la guía de estilo."""
     if codigo in (0, 1):
-        return "☀"
-    if codigo in (2, 3):
-        return "☁"
+        return "sol"
+    if codigo == 2:
+        return "solnube"
+    if codigo == 3:
+        return "nube"
     if codigo in (45, 48):
-        return "≋"
+        return "niebla"
     if codigo in (71, 73, 75, 77, 85, 86):
-        return "❄"
+        return "nieve"
     if codigo >= 95:
-        return "ϟ"
-    return "☂"
+        return "tormenta"
+    return "lluvia"
 
 
 def clima_datos(ciudad: str = "") -> dict | None:

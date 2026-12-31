@@ -54,7 +54,11 @@ select.n-campo option { background: var(--n-alto); color: var(--n-texto); }
 .n-casilla { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; cursor: pointer; background: var(--n-hueco); box-shadow: inset 0 0 0 1px var(--n-borde-fuerte); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 .n-casilla:checked { box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300131C' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/17px no-repeat var(--n-reposo); }
 :is(.n-llave, .n-casilla):focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--n-texto); }
-.n-desliza { width: 100%; accent-color: var(--n-reposo); }
+/* Barra para arrastrar: línea fina y mando con los dos cortes. La parte llena la pone --p (de 0% a 100%); ver la GUÍA. */
+.n-desliza { appearance: none; width: 100%; height: 24px; margin: 0; background: none; cursor: pointer; }
+.n-desliza::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--n-reposo) var(--p, 0%), var(--n-control) 0); }
+.n-desliza::-webkit-slider-thumb { appearance: none; width: 12px; height: 16px; margin-top: -6.5px; background: var(--n-reposo-claro); clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px); }
+.n-desliza:focus-visible { outline: 0; } .n-desliza:focus-visible::-webkit-slider-thumb { background: var(--n-reposo); }
 
 /* ---------- opciones ---------- */
 .n-chip { --c: 7px; min-height: var(--n-alto-chico); padding: 0 13px; font: var(--n-t-chica)/1.2 var(--n-letra); color: var(--n-suave); --l: var(--n-borde); cursor: pointer; }

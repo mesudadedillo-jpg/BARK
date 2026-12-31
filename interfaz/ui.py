@@ -49,6 +49,7 @@ COLORES = {
 
 _DIAS = ("LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO")
 _MESES = ("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
+CLIMA = {"sol": "☀", "niebla": "≋", "nieve": "❄", "tormenta": "ϟ", "lluvia": "☂"}   # lo demás es nube
 _MOTORES = (("auto", "AUTO"), ("gemini", "GEMINI"), ("openai", "OPENAI"), ("local", "LOCAL"))
 
 
@@ -1162,7 +1163,7 @@ class VentanaBark:
                 self.clima_ciudad.config(text="Revisa la conexión o fija BARK_CIUDAD en .env")
             return
         self._clima = datos
-        self.clima_icono.config(text=datos["icono"])
+        self.clima_icono.config(text=CLIMA.get(datos["icono"], "☁"))
         self.clima_temp.config(text=f"{datos['temperatura']:.0f}°")
         self.clima_desc.config(text=datos["descripcion"].capitalize())
         nombre = datos["ciudad"] if len(datos["ciudad"]) <= 22 else datos["ciudad"].split(" de ")[0]
@@ -1175,7 +1176,7 @@ class VentanaBark:
             fila = tk.Frame(self.clima_pronostico, bg=HUD["panel"])
             fila.pack(fill="x", pady=1)
             tk.Label(fila, text=dia["nombre"].upper(), width=8, anchor="w", bg=HUD["panel"], fg=HUD["suave"], font=(FUENTE_HUD, 8, "bold")).pack(side="left")
-            tk.Label(fila, text=dia["icono"], bg=HUD["panel"], fg=HUD["acento"], font=(FUENTE_TEXTO, 11)).pack(side="left", padx=4)
+            tk.Label(fila, text=CLIMA.get(dia["icono"], "☁"), bg=HUD["panel"], fg=HUD["acento"], font=(FUENTE_TEXTO, 11)).pack(side="left", padx=4)
             tk.Label(fila, text=f"{dia['maxima']:.0f}° / {dia['minima']:.0f}°", bg=HUD["panel"], fg=HUD["texto"], font=(FUENTE_HUD, 9)).pack(side="left", padx=6)
             tk.Label(fila, text=f"☂ {dia['lluvia']}%", bg=HUD["panel"], fg=HUD["suave"], font=(FUENTE_HUD, 8)).pack(side="right")
 
