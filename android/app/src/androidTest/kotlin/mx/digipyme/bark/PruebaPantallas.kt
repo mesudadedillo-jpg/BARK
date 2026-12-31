@@ -69,7 +69,7 @@ class PruebaPantallas : ConBark() {
         toca("Herramientas"); ver("60_herramientas"); for (o in Indice.POR_TEMA.flatMap { it.second }) assertTrue("la barra no trae ${o.titulo}", todas().any { it.contentDescription == o.titulo })
         val p = arriba()!!; ins.runOnMainSync { @Suppress("DEPRECATION") p.onBackPressed() }; SystemClock.sleep(400); assertEquals("atrás solo cierra las herramientas", MainActivity::class.java, arriba()?.javaClass)
         pedir("cuánto es 25 por 4"); SystemClock.sleep(600); ver("61_principal_respuesta")
-        fotosEn(Estado.PENSANDO, "61a_principal_pensando"); fotosEn(Estado.HABLANDO, "61b_principal_hablando", 3)
+        fotosEn(Estado.PENSANDO, "61a_principal_pensando"); fotosEn(Estado.HABLANDO, "61b_principal_hablando", 3); fotoAlEmpezarAHablar("61c_empieza_a_hablar")
         val campo = todas().filterIsInstance<EditText>().first(); ins.runOnMainSync { campo.setText("brillo") }; SystemClock.sleep(600); foto("62_principal_busca"); toca("Brillo"); assertEquals(AjustesActivity::class.java, arriba()?.javaClass); SystemClock.sleep(300); foto("63_llego_a_brillo")
         acabar()
     }

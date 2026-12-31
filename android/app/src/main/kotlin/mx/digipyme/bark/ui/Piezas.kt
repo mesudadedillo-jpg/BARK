@@ -101,3 +101,8 @@ fun EditText.deBark() = apply {
     val d = context.dp(1f); background = StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_focused), Hud.Bisel(Estilo.HUECO, Estilo.REPOSO, d, Estilo.REPOSO)); addState(intArrayOf(), Hud.Bisel(Estilo.HUECO, Estilo.BORDE_FUERTE, d, Estilo.BORDE_FUERTE)) }
     setHintTextColor(Estilo.TENUE); setTextColor(Estilo.TEXTO); textSize = Estilo.T_BASE; highlightColor = 0x5500CFFF; setPadding(context.dp(14), context.dp(12), context.dp(14), context.dp(12)); minimumHeight = context.dp(48)
 }
+
+/** Un cuadro de imagen (portada, foto, tipo de archivo) con los dos cortes de Bark. */
+fun android.widget.ImageView.cortada() { clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: android.view.View, o: android.graphics.Outline) {
+    val w = v.width.toFloat(); val h = v.height.toFloat(); val c = context.dp(6f); if (w <= 0) return; val f = android.graphics.Path().apply { moveTo(0f, c); lineTo(c, 0f); lineTo(w, 0f); lineTo(w, h - c); lineTo(w - c, h); lineTo(0f, h); close() }
+    @Suppress("DEPRECATION") if (android.os.Build.VERSION.SDK_INT >= 30) o.setPath(f) else o.setConvexPath(f) } } }

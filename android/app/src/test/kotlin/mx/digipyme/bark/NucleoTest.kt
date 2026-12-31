@@ -47,6 +47,11 @@ class NucleoTest {
         l.modo = Latido.Modo.PENSANDO; corre(l, 3f); assertEquals(1f, l.morado, 0f); assertTrue(l.pulsos.size > 5)
         l.modo = Latido.Modo.HABLANDO; corre(l, 3f) { 0.5f }; assertEquals("al hablar regresa a su azul", 0f, l.morado, 0f)
     }
+    /** Una respuesta corta dura menos de un segundo: el azul tiene que llegar antes, aunque el teléfono dibuje pocos cuadros. */
+    @Test fun alHablarElAzulLlegaEnseguida() { for (dt in listOf(0.016f, 0.1f, 0.25f)) {
+        val l = Latido(Random(3)); l.modo = Latido.Modo.PENSANDO; corre(l, 3f); l.modo = Latido.Modo.HABLANDO; var t = 0f; while (t < 0.499f) { l.avanzar(dt, 0.5f); t += dt }
+        assertTrue("a medio segundo sigue morado (${l.morado}) con cuadros de $dt", l.morado < 0.05f)
+    } }
     @Test fun seMueveConLaVozYRegresa() {
         val l = Latido(Random(3)); l.modo = Latido.Modo.HABLANDO; corre(l, 1f); val callado = l.escala[Latido.NUCLEO]
         var ondas = 0; var max = 0f; var t = 0f; while (t < 3f) { l.avanzar(0.016f, if (t % 0.4f < 0.2f) 0.9f else 0.05f); max = maxOf(max, l.escala[Latido.NUCLEO]); ondas = maxOf(ondas, l.ondas.size); t += 0.016f }

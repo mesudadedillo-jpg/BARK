@@ -34,6 +34,7 @@ import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.limpieza.Almacen
 import mx.digipyme.bark.texto.Texto
 import mx.digipyme.bark.ui.Hud
+import mx.digipyme.bark.ui.cortada
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
 import mx.digipyme.bark.ui.Pantallas
@@ -178,10 +179,6 @@ class MusicaActivity : Activity() {
         p.visibility = View.GONE; mini?.pon()
     }
 
-    /** Las portadas, con los dos cortes de Bark. */
-    private fun ImageView.cortada() { clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) {
-        val w = v.width.toFloat(); val h = v.height.toFloat(); val c = dp(6).toFloat(); if (w <= 0) return; val f = android.graphics.Path().apply { moveTo(0f, c); lineTo(c, 0f); lineTo(w, 0f); lineTo(w, h - c); lineTo(w - c, h); lineTo(0f, h); close() }
-        @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT >= 30) o.setPath(f) else o.setConvexPath(f) } } }
     /** El renglón de lo que suena. Se toca o se desliza hacia arriba para verlo en grande. */
     private inner class Mini : LinearLayout(this@MusicaActivity) {
         private val raya = View(context).apply { setBackgroundColor(Hud.LINEA); pivotX = 0f; scaleX = 0f }

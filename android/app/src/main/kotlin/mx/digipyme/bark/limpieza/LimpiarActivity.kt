@@ -33,6 +33,7 @@ import mx.digipyme.bark.limpieza.Almacen.Companion.peso
 import mx.digipyme.bark.servicio.BarkBotones
 import mx.digipyme.bark.limpieza.Criba.Lista
 import mx.digipyme.bark.ui.Hud
+import mx.digipyme.bark.ui.cortada
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
 import mx.digipyme.bark.ui.Pantallas
@@ -324,7 +325,7 @@ class LimpiarActivity : Activity() {
     }
 
     private inner class Fila : LinearLayout(this@LimpiarActivity) {
-        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }
+        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2); cortada() }
         private val letra = Hud.texto(context, "", 13f, Hud.SUAVE, true).apply { gravity = Gravity.CENTER }
         private val nombre = Hud.texto(context, "", 15f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
         private val nota = Hud.texto(context, "", 13f, Hud.SUAVE).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }

@@ -29,11 +29,11 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: se dibuja un poco más 
         nucleo = if (l < 16) null else { val p = if (Nucleo.hecho(l)) null else Nucleo.previo(context, l) { postInvalidateOnAnimation() }; Nucleo.de(context, l) { postInvalidateOnAnimation() }.also { previo = if (it.listo) null else p; completo = if (it.listo) 1f else 0f } } }
 
     override fun onDraw(c: Canvas) {
-        val ahora = SystemClock.uptimeMillis(); val dt = min(0.1f, (ahora - antes) / 1000f); antes = ahora; val e = Centro.estado; val meta = Centro.nivel; val n = nucleo ?: return
+        val ahora = SystemClock.uptimeMillis(); val dt = min(1f, (ahora - antes) / 1000f); antes = ahora; val e = Centro.estado; val meta = Centro.nivel; val n = nucleo ?: return
         nivel += (meta - nivel) * (if (meta > nivel) 0.7f else 0.35f); latido.calma = !ValueAnimator.areAnimatorsEnabled()
         latido.modo = when (e) { Estado.PENSANDO, Estado.CARGANDO -> Latido.Modo.PENSANDO; Estado.HABLANDO -> Latido.Modo.HABLANDO; else -> Latido.Modo.REPOSO }; latido.escucha = if (e == Estado.ESCUCHANDO) 1f else 0.35f
         fuerza += (when (e) { Estado.APAGADO -> 0.38f; Estado.PAUSADO, Estado.OCUPADO -> 0.6f; else -> 1f } - fuerza) * min(1f, dt * 4)
-        latido.avanzar(dt, nivel); if (n.listo) completo = min(1f, completo + dt * 3)
+        latido.avanzar(dt, nivel); if (n.listo) completo = min(1f, completo + min(0.1f, dt) * 3)
         if (completo < 1f) previo?.dibujar(c, width / 2f, height / 2f, latido, fuerza * (1f - completo)) else previo = null
         n.dibujar(c, width / 2f, height / 2f, latido, fuerza * completo)
         // En reposo gira tan despacio que con pocos cuadros se ve igual, y cuida la batería. Si se fue de la vista al bajar, solo se asoma de vez en cuando a ver si ya regresó.

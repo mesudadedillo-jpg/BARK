@@ -2,7 +2,7 @@ name: Bark Android
 
 on:
   push:
-    branches: [main, android-bark, android-estilo]
+    branches: [main, android-bark, android-estilo, android-siguiente]
     paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:

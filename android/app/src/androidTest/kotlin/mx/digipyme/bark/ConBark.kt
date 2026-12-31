@@ -28,9 +28,11 @@ abstract class ConBark {
         Log.w("BarkPrueba", "se atoró otra app: $f"); corre("am force-stop " + Regex("Not Responding: ([\\w.]+)").find(f)?.groupValues?.get(1).orEmpty()); SystemClock.sleep(1200); return true }
 
     protected fun foto(nombre: String) {
-        SystemClock.sleep(700); sinAvisosAjenos()
+        SystemClock.sleep(700); sinAvisosAjenos(); guardar(ua.takeScreenshot(), nombre)
+    }
+    private fun guardar(cual: Bitmap?, nombre: String) {
         val d = File(ctx.getExternalFilesDir(null), "fotos").apply { mkdirs() }
-        ua.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)?.let { b ->
+        cual?.copy(Bitmap.Config.ARGB_8888, false)?.let { b ->
             File(d, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
             File(d, "$nombre.jpg").outputStream().use { Bitmap.createScaledBitmap(b, b.width / 3, b.height / 3, true).compress(Bitmap.CompressFormat.JPEG, 60, it) }
         }
@@ -47,6 +49,10 @@ abstract class ConBark {
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
         ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true)); esperar(90_000, "encender") { Centro.estado == Estado.ESPERA } }
 
+    /** Tras pensar, empieza a hablar: la foto se toma a [ms] de ahí. */
+    protected fun fotoAlEmpezarAHablar(nombre: String, ms: Long = 500) {
+        Centro.fijar(Estado.PENSANDO, "Razonando…"); SystemClock.sleep(2500); Centro.fijar(Estado.HABLANDO); Centro.nivel = 0.6f; SystemClock.sleep(ms); val b = ua.takeScreenshot(); Centro.nivel = 0f; Centro.fijar(Estado.ESPERA); guardar(b, nombre)
+    }
     /** Fotos de Bark en un estado, con su voz subiendo y bajando si está hablando. No pasa por el micrófono ni por la bocina. */
     protected fun fotosEn(e: Estado, nombre: String, cuantas: Int = 1) {
         var sigue = true

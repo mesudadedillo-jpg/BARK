@@ -29,9 +29,10 @@ class Latido(private val azar: Random = Random.Default) {
     private var t = 0f; private var golpe = 0f; private var ultima = -1f; private var proximo = 0f; private var agudo = 0f; private var hablo = 0f; private var antes = 0f
 
     fun avanzar(dt0: Float, sonido: Float) {
-        val dt = dt0.coerceIn(0f, 0.1f); t += dt; val k = modo.ordinal; val hablando = modo == Modo.HABLANDO
-        morado = hacia(morado, if (modo == Modo.PENSANDO) 1f else 0f, dt, 0.42f).let { if (it < 0.002f) 0f else if (it > 0.998f) 1f else it }
-        hablo = hacia(hablo, if (hablando) 1f else 0f, dt, 0.42f)
+        val dt = dt0.coerceIn(0f, 0.1f); val real = dt0.coerceIn(0f, 1f); t += dt; // el color sí usa el tiempo real: en un teléfono lento no se queda morado de más
+         val k = modo.ordinal; val hablando = modo == Modo.HABLANDO
+        morado = hacia(morado, if (modo == Modo.PENSANDO) 1f else 0f, real, if (hablando) AZUL_AL_HABLAR else 0.42f).let { if (it < 0.002f) 0f else if (it > 0.998f) 1f else it }
+        hablo = hacia(hablo, if (hablando) 1f else 0f, real, if (hablando) AZUL_AL_HABLAR else 0.42f)
         for (i in giro.indices) { vel[i] = hacia(vel[i], GIRO[k][i] * if (calma) 0.4f else 1f, dt, 0.7f); giro[i] = (giro[i] + vel[i] * 6 * dt) % 360 }
 
         val nivel = when (modo) { Modo.HABLANDO -> sonido; Modo.REPOSO -> sonido * escucha; else -> 0f }
@@ -69,6 +70,8 @@ class Latido(private val azar: Random = Random.Default) {
         const val BORDE = 0; const val MARCAS = 1; const val ARO = 2; const val HELICES = 3; const val COLLAR = 4; const val IRIS = 5 // giros
         const val NUCLEO = 0; const val E_COLLAR = 1; const val E_HELICES = 2; const val E_ARO = 3; const val E_BORDE = 4 // escalas
         const val B_NUCLEO = 0; const val B_HALO = 1; const val B_CIRCUITOS = 2; const val B_HELICES = 3; const val B_ARO = 4; const val B_COLLAR = 5
+        /** Al hablar, el azul entra casi con la primera sílaba, también en respuestas cortas. */
+        private const val AZUL_AL_HABLAR = 0.14f
         /** Vueltas por minuto de cada pieza en reposo, pensando y hablando. */
         private val GIRO = arrayOf(floatArrayOf(0.35f, -0.22f, 0.16f, 0.20f, -0.5f, 0.4f), floatArrayOf(2.6f, -1.8f, 0.9f, 1.1f, -4.5f, 5f), floatArrayOf(0.9f, -0.7f, 0.35f, 0.45f, -1.2f, 1.2f))
         private val BRILLO = arrayOf(floatArrayOf(0.80f, 0.62f, 0.52f, 0.88f, 0.80f, 0.80f), floatArrayOf(1.12f, 1.05f, 0.95f, 1.10f, 1.05f, 1.20f), floatArrayOf(0.92f, 0.75f, 0.72f, 0.95f, 0.88f, 0.95f))
