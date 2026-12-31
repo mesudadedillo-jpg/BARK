@@ -48,7 +48,7 @@ class PruebaEncima : ConBark() {
     /** Lo mismo por las dos puertas. */
     private fun recorrer(n: String) {
         esperar(12_000, "salir encima") { Encima.casa?.completo == true }; esperar(8000, "preguntar") { seVe(Capa.SALUDO) || seVe("Te escucho") }; val t = SystemClock.uptimeMillis(); foto("${n}_sale")
-        esperar(20_000, "ofrecer leer el código") { seVe("Leer el código") }; Log.i("BarkPrueba", "vio la pantalla en ${SystemClock.uptimeMillis() - t} ms"); assertTrue("no ofreció copiar el código", seVe("Copiar 482913")); foto("${n}a_encima")
+        esperar(20_000, "ofrecer leer el código") { seVe("Leer el código") }; Log.i("BarkPrueba", "vio la pantalla en ${SystemClock.uptimeMillis() - t} ms"); esperar(5000, "ofrecer copiar el código") { seVe("Copiar 482913") }; foto("${n}a_encima")
         assertEquals("Es un enlace a ejemplo.mx. ¿Lo abro?", pedir("lee el código QR de la pantalla")); assertEquals(1, Centro.tarjetas.size); assertEquals(listOf("Abrir", "Copiar", "Compartir"), Centro.tarjetas[0].acciones.map { it.first }); SystemClock.sleep(500); foto("${n}b_qr")
         assertTrue("se abrió solo", Encima.casa != null); pedir("no", contesta = true)
         val leido = pedir("léeme la pantalla"); assertTrue(leido, "mole de olla" in leido); assertFalse("leyó una contraseña", "secretisimo" in leido)
@@ -74,7 +74,7 @@ class PruebaEncima : ConBark() {
         val s = ServicioBark.actual!!; s.atender("cuánto es 25 por 4", null); esperar(8000, "asomarse") { Encima.casa != null }; esperar(8000, "contestar") { Centro.respuesta.isNotBlank() }; assertFalse(Encima.casa!!.completo); esperar(3000, "decirlo") { seVe("Son 100.") }; val duro = SystemClock.uptimeMillis(); foto("82_chico"); Log.i("BarkPrueba", "sigue tras la foto: ${Encima.casa != null} (${SystemClock.uptimeMillis() - duro} ms)")
         s.atender("cuánto es 12 por 12", null); esperar(8000, "asomarse otra vez") { Encima.casa != null }
         // Lo de abajo se sigue usando.
-        shell("input tap 540 620"); SystemClock.sleep(900); foto("83_chico_toque"); assertTrue("el toque no llegó a la otra app", revistaDice("toque|Pedir mesa"))
+        shell("input tap 540 545"); SystemClock.sleep(900); foto("83_chico_toque"); assertTrue("el toque no llegó a la otra app", revistaDice("toque|Pedir mesa"))
         esperar(15_000, "irse solo") { Encima.casa == null }
     }
 

@@ -306,7 +306,13 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     }
 
     /** Sin voz: la respuesta se lee en la pantalla de Bark y, si no está a la vista, en una notificación. */
-    private fun mostrar(t: String) { if (!MainActivity.visible && mx.digipyme.bark.encima.Encima.casa == null) Avisos.respuesta(this, t) }
+    private fun mostrar(t: String) {
+        if (MainActivity.visible) return
+        val e = mx.digipyme.bark.encima.Encima
+        if (!e.presente) Avisos.respuesta(this, t)
+        // Iba a salir encima y no salió: entonces sí se avisa.
+        else if (e.casa == null) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (e.casa == null && Centro.respuesta == t && !MainActivity.visible) Avisos.respuesta(this, t) }, 1600)
+    }
 
     /** Hablar o solo escribir. Apagarlo suelta los modelos de voz; el micrófono no cambia. */
     override fun cambiarVoz(si: Boolean) { ajustes.hablar = si; if (si) oidos.execute { runCatching { voz.calentar(); voz.prepararPropia() } } else voz.soltar() }

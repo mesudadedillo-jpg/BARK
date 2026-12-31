@@ -59,6 +59,9 @@ object Encima {
     }
 
     @Volatile var casa: Casa? = null
+    @Volatile private var pedida = 0L
+    /** Ya está encima, o viene saliendo: la respuesta se lee ahí y no hace falta la notificación. */
+    val presente get() = casa != null || System.currentTimeMillis() - pedida < 1500
     private val principal = Handler(Looper.getMainLooper())
 
     fun puede() = BarkInteraccion.lista || BarkPantalla.actual != null
@@ -77,7 +80,7 @@ object Encima {
     /** Chico, mientras atiende algo que dijiste con «Bark» en otra app. */
     fun asomar(ctx: Context) {
         if (casa != null || !puede() || !Ajustes(ctx).asomarse || MainActivity.visible || Pantallas.visible || !aLaVista(ctx)) return
-        principal.post { if (casa == null) if (BarkInteraccion.lista) BarkInteraccion.mostrar(true) else BarkPantalla.actual?.abrir(false) }
+        pedida = System.currentTimeMillis(); principal.post { if (casa == null) if (BarkInteraccion.lista) BarkInteraccion.mostrar(true) else BarkPantalla.actual?.abrir(false) }
     }
 
     /** Bark abrió otra cosa: se quita para que se vea. */
@@ -104,12 +107,12 @@ class SesionBark(ctx: Context) : VoiceInteractionSession(ctx), Encima.Casa {
     @Volatile private var falta = CountDownLatch(2); @Volatile private var foto: Bitmap? = null; @Volatile private var estructura: AssistStructure? = null; @Volatile private var pagina = ""; @Volatile private var lista: Mirada? = null
     private val aqui = IntArray(2)
 
-    override fun onCreate() { super.onCreate(); setTheme(android.R.style.Theme_DeviceDefault) }
+    override fun onCreate() { super.onCreate(); setTheme(mx.digipyme.bark.R.style.BarkEncima) }
 
     override fun onCreateContentView(): View {
         capa = Capa(context, this)
         window?.window?.let { w ->
-            w.setBackgroundDrawableResource(android.R.color.transparent); w.attributes = w.attributes.apply { if (Build.VERSION.SDK_INT >= 30) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
+            w.setFormat(PixelFormat.TRANSLUCENT); w.setBackgroundDrawableResource(android.R.color.transparent); w.attributes = w.attributes.apply { if (Build.VERSION.SDK_INT >= 30) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS }
             if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false) else @Suppress("DEPRECATION") run { w.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION }
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
