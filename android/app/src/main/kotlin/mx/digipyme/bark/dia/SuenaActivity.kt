@@ -67,7 +67,7 @@ class SuenaActivity : Activity() {
         init { contentDescription = "Desliza a la derecha para apagar, o a la izquierda para cinco minutos más"; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onDraw(c: Canvas) {
             val t = (SystemClock.uptimeMillis() - t0) / 1000f; val d = context.dp(1f); val cx = width / 2f + dx; val cy = height / 2f; val r = minOf(height * 0.26f, 58 * d)
-            val lado = (dx / (width * 0.3f)).coerceIn(-1f, 1f); val color = Hud.mezclar(Hud.LINEA, if (lado > 0) Hud.VERDE else Hud.ACENTO2, abs(lado))
+            val lado = (dx / (width * 0.3f)).coerceIn(-1f, 1f); val color = Hud.mezclar(Hud.LINEA, if (lado > 0) Hud.VERDE else mx.digipyme.bark.ui.Estilo.REPOSO_2, abs(lado))
             p.style = Paint.Style.STROKE
             for (k in 0..3) { val f = (t * 0.55f + k / 4f) % 1f; p.color = color; p.alpha = ((1 - f) * 130).toInt(); p.strokeWidth = d * (3f - 2 * f); c.drawCircle(cx, cy, r * (1 + f * 0.95f), p) }
             p.style = Paint.Style.FILL; p.color = Hud.mezclar(color, Hud.FONDO, 0.72f); c.drawCircle(cx, cy, r, p)

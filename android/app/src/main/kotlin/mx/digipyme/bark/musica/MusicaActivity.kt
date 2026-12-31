@@ -134,7 +134,7 @@ class MusicaActivity : Activity() {
         }
         pie()
     }
-    private fun ctxIcono(b: TextView, i: Int, color: Int) { val d = getDrawable(i)!!.mutate(); d.setTint(color); d.setBounds(0, 0, dp(18), dp(18)); b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(8); b.setPadding(dp(16), 0, dp(16), 0) }
+    private fun ctxIcono(b: TextView, i: Int, color: Int) { val d = getDrawable(i)!!.mutate(); d.setTint(if (color == Hud.VERDE) mx.digipyme.bark.ui.Estilo.TINTA else color); d.setBounds(0, 0, dp(18), dp(18)); b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(8); b.setPadding(dp(16), 0, dp(16), 0) }
     private fun encabezado() = Hud.encabezado(this, tituloDe(), atras = { atras() }, acciones = if (dentro != null) emptyList() else listOf(Hud.accion(this, "Reproductor") { elegirReproductor() }, Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_mas, "Más opciones") { mas() }))
     private fun tituloDe() = dentro?.let { (q, n) -> if (q == "artista") n else Listas(this).use { l -> l.todas().firstOrNull { it.id == n.toLong() }?.nombre } ?: "Lista" } ?: "Música"
 
@@ -182,7 +182,7 @@ class MusicaActivity : Activity() {
         private val raya = View(context).apply { setBackgroundColor(Hud.LINEA); pivotX = 0f; scaleX = 0f }
         private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
         private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
-        private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.VERDE) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
+        private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.LINEA) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
         private var cual = -1L; private var y0 = 0f
         init {
             orientation = VERTICAL; setBackgroundColor(Hud.PANEL); isClickable = true; isFocusable = true; setOnClickListener { abrirGrande() }
@@ -289,7 +289,7 @@ class MusicaActivity : Activity() {
             when (x) {
                 is Cancion -> {
                     val si = x.id in elegidas; val suena = Reproductor.actual != null && Reproductor.cancion?.id == x.id
-                    nombre.text = x.titulo; nota.text = "${x.artista.ifBlank { SIN }} · ${AudioActivity.tiempo(x.duracion)}"; if (suena) nombre.setTextColor(Hud.VERDE); if (si) setBackgroundColor(Hud.PANEL2)
+                    nombre.text = x.titulo; nota.text = "${x.artista.ifBlank { SIN }} · ${AudioActivity.tiempo(x.duracion)}"; if (suena) nombre.setTextColor(Hud.LINEA); if (si) setBackgroundColor(Hud.PANEL2)
                     mas.visibility = View.VISIBLE; mas.text = if (eligiendo) (if (si) "✓" else "○") else "⋮"; mas.contentDescription = "Opciones de ${x.titulo}"; mas.setOnClickListener { if (eligiendo) marcar(x) else opciones(x) }
                     setOnClickListener { if (eligiendo) marcar(x) else tocar(x) }; setOnLongClickListener { marcar(x); true }; contentDescription = "${x.nombre}${if (si) ", elegida" else ""}${if (suena) ", sonando" else ""}"
                     if (cual != x.id) { cual = x.id; foto.setImageDrawable(null); letra.text = x.titulo.take(1).uppercase(); val b = guardadas.get(x.id); if (b != null) { foto.setImageBitmap(b); letra.text = "" } else if (Build.VERSION.SDK_INT >= 29) runCatching { caratulas.execute {

@@ -97,9 +97,9 @@ class DiaActivity : Activity() {
         for (i in 0 until n) { val x = desde.plusDays(i.toLong()); val si = x == dia; val hoy = x == LocalDate.now(); val cosas = hay[x].orEmpty().filter { it.de != Dia.De.ALARMA && !it.hecho }
             val v = Hud.columna(this).apply {
                 gravity = Gravity.CENTER; isClickable = true; isFocusable = true; isSelected = si; contentDescription = nombre(x) + (if (cosas.isEmpty()) "" else ", ${cosas.size} cosas") + if (si) ", elegido" else ""; setOnClickListener { irA(x) }
-                background = Hud.Bisel(if (si) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.VERDE else if (si) Hud.LINEA else Hud.BORDE, dp(1f), if (si) Hud.LINEA else 0, 7f)
+                background = Hud.Bisel(if (si) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.LINEA else if (si) Hud.LINEA else Hud.BORDE, dp(1f), if (si) Hud.LINEA else 0, 7f)
                 addView(Hud.texto(context, if (hoy) "Hoy" else x.dayOfWeek.getDisplayName(TextStyle.SHORT, ES).take(3).trimEnd('.').replaceFirstChar { it.uppercase() }, 12f, if (si) Hud.TEXTO else Hud.SUAVE).apply { gravity = Gravity.CENTER })
-                addView(Hud.texto(context, "${x.dayOfMonth}", 19f, if (hoy) Hud.VERDE else Hud.TEXTO).apply { gravity = Gravity.CENTER; typeface = Hud.FUERTE })
+                addView(Hud.texto(context, "${x.dayOfMonth}", 19f, if (hoy) Hud.LINEA else Hud.TEXTO).apply { gravity = Gravity.CENTER; typeface = Hud.FUERTE })
                 addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
             }
             if (si) elegido = v; f.addView(v, LinearLayout.LayoutParams(dp(54), dp(66)).apply { marginEnd = dp(6) }) }
@@ -107,7 +107,7 @@ class DiaActivity : Activity() {
     }
     private class Puntos(ctx: Context, private val l: List<Int>) : View(ctx) { private val p = Paint(Paint.ANTI_ALIAS_FLAG); init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onDraw(c: Canvas) { val u = context.dp(1f); val an = 9 * u; for ((i, x) in l.withIndex()) { p.color = x; c.drawCircle(width / 2f + (i - (l.size - 1) / 2f) * an, height / 2f, 2.6f * u, p) } } }
-    private fun color(x: Dia.De) = when (x) { Dia.De.CALENDARIO -> Hud.ACENTO2; Dia.De.PLAN -> Hud.LINEA; Dia.De.AVISO -> Hud.AMBAR; Dia.De.ALARMA -> Hud.ROSA }
+    private fun color(x: Dia.De) = when (x) { Dia.De.CALENDARIO -> mx.digipyme.bark.ui.Estilo.REPOSO_2; Dia.De.PLAN -> Hud.LINEA; Dia.De.AVISO -> Hud.AMBAR; Dia.De.ALARMA -> Hud.ACENTO }
 
     // ------------------------------------------------------------ la línea del día
     private fun dia(c: LinearLayout) {
@@ -123,8 +123,8 @@ class DiaActivity : Activity() {
         if (!Telefono(this).veCalendario) c.agregar(Hud.renglon(this, "Ver también mi calendario", "Se activa en Conectores. Es opcional y no sale del teléfono", R.drawable.i_conector) { startActivity(Intent(this, ConectoresActivity::class.java)) }, 20)
     }
     private class Avance(ctx: Context, private val v: Float) : View(ctx) { private val p = Paint(Paint.ANTI_ALIAS_FLAG); init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-        override fun onDraw(c: Canvas) { val r = height / 2f; p.color = Hud.BORDE; c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, p); p.color = Hud.VERDE; if (v > 0) c.drawRoundRect(0f, 0f, maxOf(height.toFloat(), width * v), height.toFloat(), r, r, p) } }
-    private fun ahora(min: Int) = Hud.fila(this).apply { addView(Hud.texto(context, reloj(context, min), 12f, Hud.ROSA).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(74), WRAP_CONTENT)); addView(View(context).apply { setBackgroundColor(Hud.ROSA) }, LinearLayout.LayoutParams(0, dp(2), 1f).apply { marginStart = dp(12) }) }
+        override fun onDraw(c: Canvas) { val r = height / 2f; p.color = Hud.BORDE; c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, p); p.color = Hud.LINEA; if (v > 0) c.drawRoundRect(0f, 0f, maxOf(height.toFloat(), width * v), height.toFloat(), r, r, p) } }
+    private fun ahora(min: Int) = Hud.fila(this).apply { addView(Hud.texto(context, reloj(context, min), 12f, Hud.LINEA).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(74), WRAP_CONTENT)); addView(View(context).apply { setBackgroundColor(Hud.LINEA) }, LinearLayout.LayoutParams(0, dp(2), 1f).apply { marginStart = dp(12) }) }
 
     private fun renglon(x: Dia.Cosa, paso: Boolean) = Hud.fila(this).apply {
         val col = color(x.de); alpha = if (x.hecho || paso) 0.6f else 1f
@@ -189,7 +189,7 @@ class DiaActivity : Activity() {
         c.agregar(Hud.fila(this).apply { for (n in listOf("L", "M", "M", "J", "V", "S", "D")) addView(Hud.texto(context, n, 13f, Hud.TENUE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }, 8)
         for (s in 0..5) { if (s > 3 && ini.plusDays(s * 7L) > mes.atEndOfMonth()) continue; c.agregar(Hud.fila(this).apply { for (k in 0..6) { val x = ini.plusDays(s * 7L + k); val hoy = x == LocalDate.now(); val cosas = hay[x].orEmpty().filter { it.de != Dia.De.ALARMA }
             addView(Hud.columna(context).apply { gravity = Gravity.CENTER; isClickable = true; isFocusable = true; contentDescription = nombre(x) + if (cosas.isEmpty()) "" else ", ${cosas.size} cosas"; alpha = if (YearMonth.from(x) == mes) 1f else 0.38f; setOnClickListener { sentido = 0; irA(x) }
-                background = Hud.Bisel(if (x == dia) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.VERDE else Hud.BORDE, dp(1f), 0, 6f); addView(Hud.texto(context, "${x.dayOfMonth}", 16f, if (hoy) Hud.VERDE else Hud.TEXTO).apply { gravity = Gravity.CENTER }); addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8))) }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { if (k > 0) marginStart = dp(4) }) } }, 4) }
+                background = Hud.Bisel(if (x == dia) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.LINEA else Hud.BORDE, dp(1f), 0, 6f); addView(Hud.texto(context, "${x.dayOfMonth}", 16f, if (hoy) Hud.LINEA else Hud.TEXTO).apply { gravity = Gravity.CENTER }); addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8))) }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { if (k > 0) marginStart = dp(4) }) } }, 4) }
         val l = hay.filterKeys { YearMonth.from(it) == mes && it >= LocalDate.now() }.flatMap { (f, x) -> x.filter { it.de != Dia.De.ALARMA && !it.hecho }.map { f to it } }.take(8)
         if (l.isNotEmpty()) { c.agregar(Hud.grupo(this, "Lo que viene"), 4); for ((f, x) in l) c.agregar(Hud.renglon(this, x.texto, nombre(f) + if (x.desde < 0) "" else ", ${reloj(this, x.desde)}", 0) { irA(f) }, 8) }
         c.agregar(Hud.boton(this, "Otra fecha") { DatePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, { _, y, me, di -> irA(LocalDate.of(y, me + 1, di)) }, dia.year, dia.monthValue - 1, dia.dayOfMonth).show() }, 16)

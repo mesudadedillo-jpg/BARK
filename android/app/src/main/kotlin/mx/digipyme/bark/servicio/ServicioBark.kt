@@ -154,7 +154,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
         fun accion(a: String, t: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, t, PendingIntent.getService(this, a.hashCode(), Intent(this, ServicioBark::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)).build()
         val razon = motivoPausa()
         return Notification.Builder(this, Avisos.CANAL_ESCUCHA).setSmallIcon(R.drawable.ic_bark).setContentTitle(if (razon == null) "Bark está atento" else "Bark está en pausa")
-            .setContentText(razon ?: "Di «Bark». El audio no se guarda ni sale del teléfono.").setContentIntent(abrir).setOngoing(true).setShowWhen(false).setColor(0xFF18C8DC.toInt())
+            .setContentText(razon ?: "Di «Bark». El audio no se guarda ni sale del teléfono.").setContentIntent(abrir).setOngoing(true).setShowWhen(false).setColor(0xFF00CFFF.toInt())
             .addAction(accion(APAGAR, "Apagar")).addAction(accion(if (razon == null) PAUSAR else ENCENDER, if (razon == null) "Pausar 1 hora" else "Reanudar"))
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
     }

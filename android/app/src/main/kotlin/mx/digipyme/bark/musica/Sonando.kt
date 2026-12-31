@@ -78,7 +78,7 @@ class Disco(ctx: Context, private val espectro: Espectro) : View(ctx) {
         for (i in 0 until Espectro.N) { val y = if (suena) espectro.barras[i] else 0f; suelto[i] += (y - suelto[i]) * if (y > suelto[i]) 0.55f else 0.16f; if (suelto[i] > 0.01f) vivo = true
             val l = 3 * u + suelto[i] * r * 0.34f; p.color = Hud.mezclar(color, Hud.FONDO, 0.62f - 0.6f * suelto[i])
             for (s in intArrayOf(1, -1)) { val a = Math.toRadians(-90.0 + s * (i + 0.5) * 180.0 / Espectro.N); val x = cos(a).toFloat(); val z = sin(a).toFloat(); val d = r * 1.09f; c.drawLine(cx + x * d, cy + z * d, cx + x * (d + l), cy + z * (d + l), p) } }
-        o.set(cx - r * 1.045f, cy - r * 1.045f, cx + r * 1.045f, cy + r * 1.045f); p.strokeWidth = 2 * u; p.color = Hud.mezclar(color, Hud.FONDO, 0.2f); c.drawArc(o, giro * 2 - 60, 70f, false, p); c.drawArc(o, giro * 2 + 130, 34f, false, p); p.color = Hud.ROSA; c.drawArc(o, giro * 2 + 60, 9f, false, p)
+        o.set(cx - r * 1.045f, cy - r * 1.045f, cx + r * 1.045f, cy + r * 1.045f); p.strokeWidth = 2 * u; p.color = Hud.mezclar(color, Hud.FONDO, 0.2f); c.drawArc(o, giro * 2 - 60, 70f, false, p); c.drawArc(o, giro * 2 + 130, 34f, false, p);
         p.style = Paint.Style.FILL; val f = foto
         if (f != null) { val k = 2 * r / min(ancho, alto); m.setScale(k, k); m.postTranslate(cx - ancho * k / 2, cy - alto * k / 2); m.postRotate(giro, cx, cy); f.setLocalMatrix(m); p.shader = f; p.color = -1; c.drawCircle(cx, cy, r, p); p.shader = null }
         else { p.color = Hud.PANEL2; c.drawCircle(cx, cy, r, p); p.style = Paint.Style.STROKE; p.strokeWidth = u; p.color = Hud.BORDE; for (k in 1..5) c.drawCircle(cx, cy, r * (0.36f + k * 0.11f), p)
@@ -169,7 +169,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
         if (visibility == VISIBLE) { disco.suena = s; if (s) espectro.oir(r.sesionDeAudio) }
         pinta(azar, Reproductor.aleatorio); azar.contentDescription = if (Reproductor.aleatorio) "Aleatorio, encendido" else "Aleatorio, apagado"
         repite.setImageResource(if (Reproductor.repetir == 1) R.drawable.i_repetir1 else R.drawable.i_repetir); pinta(repite, Reproductor.repetir > 0); repite.contentDescription = listOf("Repetir, apagado", "Repite esta canción", "Repite toda la lista")[Reproductor.repetir]
-        val me = Listas(context).use { it.gusta(c.id) }; gusta.setImageResource(if (me) R.drawable.i_corazonlleno else R.drawable.i_corazon); gusta.imageTintList = ColorStateList.valueOf(if (me) Hud.ROSA else Hud.SUAVE); gusta.contentDescription = if (me) "Ya no me gusta" else "Me gusta"
+        val me = Listas(context).use { it.gusta(c.id) }; gusta.setImageResource(if (me) R.drawable.i_corazonlleno else R.drawable.i_corazon); gusta.imageTintList = ColorStateList.valueOf(if (me) Hud.LINEA else Hud.SUAVE); gusta.contentDescription = if (me) "Ya no me gusta" else "Me gusta"
         pinta(luna, Reproductor.apagaA > 0); luna.contentDescription = if (Reproductor.apagaA > 0) "Se apaga en un rato. Toca para cambiarlo." else "Apagar la música en un rato"
     }
     fun avance() { val r = Reproductor.actual ?: return; if (barra.tag == null) { val x = r.posicion; barra.progress = x.toInt(); va.text = AudioActivity.tiempo(x) } }

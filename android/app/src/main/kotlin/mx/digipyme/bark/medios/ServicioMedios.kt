@@ -110,7 +110,7 @@ class ServicioMedios : Service() {
     private fun nota(): Notification {
         val t: Trabajo? = Tareas.actual ?: Tareas.cola.peek(); val graba = Tareas.grabando > 0
         fun boton(a: String, x: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, x, PendingIntent.getService(this, a.hashCode(), Intent(this, ServicioMedios::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)).build()
-        val b = Notification.Builder(this, CANAL).setSmallIcon(R.drawable.ic_bark).setOngoing(true).setShowWhen(false).setColor(0xFF18C8DC.toInt()).setOnlyAlertOnce(true)
+        val b = Notification.Builder(this, CANAL).setSmallIcon(R.drawable.ic_bark).setOngoing(true).setShowWhen(false).setColor(0xFF00CFFF.toInt()).setOnlyAlertOnce(true)
             .setContentIntent(PendingIntent.getActivity(this, 71, destino(t), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         if (graba) b.setContentTitle("Grabando").setContentText("Avísale a la gente que estás grabando.").setUsesChronometer(true).setShowWhen(true).setWhen(Tareas.grabando).addAction(boton(TERMINAR, "Terminar"))
         else b.setContentTitle(when (t) { is Trabajo.Quemar -> "Poniendo subtítulos"; is Trabajo.Imagenes -> "Trabajando en tus fotos"; else -> "Pasando a texto" }).setContentText(listOfNotNull(t?.titulo, t?.falta?.trimEnd('.')?.ifEmpty { null }).joinToString(" · "))
@@ -145,7 +145,7 @@ class ServicioMedios : Service() {
             is Trabajo.Quemar -> "Tu video con subtítulos ya está listo."
             is Trabajo.Imagenes -> resumen(t)
         }
-        nm.notify(ID + 1 + (t.hashCode() and 0xFFF), Notification.Builder(this, CANAL_LISTO).setSmallIcon(R.drawable.ic_bark).setContentTitle(if (t.falla != null) "No se pudo: ${t.titulo}" else t.titulo).setContentText(voz).setStyle(Notification.BigTextStyle().bigText(voz)).setAutoCancel(true).setColor(0xFF18C8DC.toInt())
+        nm.notify(ID + 1 + (t.hashCode() and 0xFFF), Notification.Builder(this, CANAL_LISTO).setSmallIcon(R.drawable.ic_bark).setContentTitle(if (t.falla != null) "No se pudo: ${t.titulo}" else t.titulo).setContentText(voz).setStyle(Notification.BigTextStyle().bigText(voz)).setAutoCancel(true).setColor(0xFF00CFFF.toInt())
             .setContentIntent(PendingIntent.getActivity(this, t.hashCode(), destino(t), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
         ServicioBark.actual?.takeIf { Centro.estado == Estado.ESPERA }?.anunciar(voz)
     }

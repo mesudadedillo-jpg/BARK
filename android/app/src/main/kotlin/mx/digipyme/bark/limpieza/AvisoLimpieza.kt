@@ -69,7 +69,7 @@ class AvisoLimpieza : JobService() {
             nm.createNotificationChannel(NotificationChannel(CANAL, "Consejos para limpiar el teléfono", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); setShowBadge(false) })
             val abrir = PendingIntent.getActivity(ctx, 10, Intent(ctx, LimpiarActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             val apagar = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, Apagar::class.java), PendingIntent.FLAG_IMMUTABLE)
-            nm.notify(ID, Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(n.titulo).setContentText(n.texto).setStyle(Notification.BigTextStyle().bigText(n.texto)).setContentIntent(abrir).setAutoCancel(true).setColor(0xFF18C8DC.toInt())
+            nm.notify(ID, Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(n.titulo).setContentText(n.texto).setStyle(Notification.BigTextStyle().bigText(n.texto)).setContentIntent(abrir).setAutoCancel(true).setColor(0xFF00CFFF.toInt())
                 .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Revisar", abrir).build()).addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "No avisarme más", apagar).build()).build())
         }
     }

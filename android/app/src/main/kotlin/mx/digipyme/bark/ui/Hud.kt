@@ -6,13 +6,11 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.RippleDrawable
@@ -29,25 +27,29 @@ import android.widget.ScrollView
 import android.widget.TextView
 import mx.digipyme.bark.R
 
-/** La misma paleta de interfaz/hud.py de la PC, y las piezas con las que se arman todas las pantallas. */
+/** Las piezas con las que se arman todas las pantallas, con los colores y medidas de Estilo.kt: placa oscura, línea fina y texto claro. Lo único que brilla fuerte es el núcleo. */
 object Hud {
-    const val FONDO = 0xFF030A12.toInt()
-    const val REJILLA = 0xFF06141F.toInt()
-    const val PANEL = 0xFF061723.toInt()
-    const val PANEL2 = 0xFF0A2231.toInt()
-    const val BORDE = 0xFF0F4656.toInt()
-    const val LINEA = 0xFF18C8DC.toInt()
-    const val LINEA_SUAVE = 0xFF0B5868.toInt()
-    const val TEXTO = 0xFFE4FBFF.toInt()
-    const val SUAVE = 0xFF78A9B8.toInt()
-    const val TENUE = 0xFF5B8D9B.toInt()
-    const val ACENTO = 0xFF2FF3FF.toInt()
-    const val ACENTO2 = 0xFF8A7BFF.toInt()
-    const val ROSA = 0xFFFF4F7B.toInt()
-    const val AMBAR = 0xFFFFC857.toInt()
-    const val VERDE = 0xFF45F0B0.toInt()
+    const val FONDO = Estilo.NEGRO
+    const val PANEL = Estilo.PANEL
+    const val PANEL2 = Estilo.ALTO
+    const val CONTROL = Estilo.CONTROL
+    const val BORDE = Estilo.BORDE
+    const val BORDE_FUERTE = Estilo.BORDE_FUERTE
+    /** El cyan: lo que se puede tocar o está elegido. */
+    const val LINEA = Estilo.REPOSO
+    const val LINEA_SUAVE = 0xFF0B4A66.toInt()
+    const val TEXTO = Estilo.TEXTO
+    const val SUAVE = Estilo.SUAVE
+    const val TENUE = Estilo.TENUE
+    const val ACENTO = 0xFF7DE6FF.toInt()
+    /** El morado: solo mientras Bark piensa, o para pedirle algo a la IA. */
+    const val ACENTO2 = Estilo.PENSANDO
+    /** El rojo: solo para borrar, para las fallas y para el puntero de presentar. */
+    const val ROSA = Estilo.PELIGRO
+    const val AMBAR = Estilo.OJO
+    const val VERDE = Estilo.BIEN
     val FUERTE: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    val TECNICA: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    val TECNICA: Typeface = Typeface.create("sans-serif-condensed-medium", Typeface.NORMAL)
 
     fun mezclar(a: Int, b: Int, t: Float): Int {
         val k = t.coerceIn(0f, 1f)
@@ -59,84 +61,82 @@ object Hud {
     fun Context.dp(v: Float) = v * resources.displayMetrics.density
 
     /**
-     * Fondo de paneles, botones y campos: dos esquinas cortadas, el relleno que se apaga hacia abajo y un trazo de luz en los cortes, como los anillos del orbe.
-     * [luz]: el color de ese trazo. 0 = sin luz, para lo que no se toca.
+     * La placa: la firma de Bark. Lleva cortadas la esquina de arriba a la izquierda y la de abajo a la derecha, relleno parejo, una orilla fina y un trazo en cada corte.
+     * [luz]: el color de ese trazo. Metal para lo quieto, cyan para lo que se toca o está elegido.
      */
-    class Bisel(private val relleno: Int, private val borde: Int, private val d: Float, private val luz: Int = LINEA, private val corte: Float = 10f) : Drawable() {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val f = Path(); private var fondo: Shader? = null; private var orilla: Shader? = null
+    class Bisel(private val relleno: Int, private val borde: Int, private val d: Float, private val luz: Int = Estilo.METAL, private val corte: Float = Estilo.CORTE_CONTROL) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val f = Path(); private var c = 0f
         override fun onBoundsChange(b: Rect) {
-            val x = b.left + d / 2; val y = b.top + d / 2; val w = b.right - d / 2; val h = b.bottom - d / 2; val c = minOf(corte * d, b.height() / 3f, b.width() / 3f)
+            val m = d / 2; val x = b.left + m; val y = b.top + m; val w = b.right - m; val h = b.bottom - m; c = minOf(corte * d, b.height() / 3f, b.width() / 3f)
             f.reset(); f.moveTo(x, y + c); f.lineTo(x + c, y); f.lineTo(w, y); f.lineTo(w, h - c); f.lineTo(w - c, h); f.lineTo(x, h); f.close()
-            fondo = LinearGradient(0f, y, 0f, h, mezclar(relleno, if (luz == 0) relleno else luz, 0.05f), mezclar(relleno, FONDO, 0.35f), Shader.TileMode.CLAMP)
-            orilla = LinearGradient(x, y, w, h, intArrayOf(if (luz == 0) borde else mezclar(luz, borde, 0.25f), borde, borde, if (luz == 0) borde else mezclar(luz, borde, 0.25f)), floatArrayOf(0f, 0.28f, 0.72f, 1f), Shader.TileMode.CLAMP)
         }
-        override fun draw(c: Canvas) {
-            p.style = Paint.Style.FILL; p.color = relleno; p.shader = fondo; c.drawPath(f, p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = d; p.shader = orilla; c.drawPath(f, p); p.shader = null
-            if (luz == 0) return
-            val b = bounds; val k = minOf(corte * d, b.height() / 3f, b.width() / 3f); p.color = luz; p.strokeWidth = 2 * d; p.strokeCap = Paint.Cap.ROUND
-            c.drawLine(b.left + d, b.top + k, b.left + k, b.top + d, p); c.drawLine(b.right - k, b.bottom - d, b.right - d, b.bottom - k, p); p.strokeCap = Paint.Cap.BUTT
+        override fun draw(q: Canvas) {
+            if (relleno ushr 24 != 0) { p.style = Paint.Style.FILL; p.color = relleno; q.drawPath(f, p) }
+            p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = borde; if (borde ushr 24 != 0) q.drawPath(f, p)
+            val z = if (luz == 0) Estilo.METAL else luz; val b = bounds; val m = d * 0.8f; p.color = z; p.strokeWidth = 1.6f * d
+            q.drawLine(b.left + m, b.top + c + m / 2, b.left + c + m / 2, b.top + m, p); q.drawLine(b.right - c - m / 2, b.bottom - m, b.right - m, b.bottom - c - m / 2, p)
         }
+        override fun getOutline(o: android.graphics.Outline) { if (android.os.Build.VERSION.SDK_INT >= 30) o.setPath(f) else super.getOutline(o) }
         override fun setAlpha(a: Int) = Unit
         override fun setColorFilter(f: ColorFilter?) = Unit
         @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
-    /** El fondo del encabezado: abajo, una línea de luz que se desvanece hacia la derecha. */
+    /** El fondo del encabezado: negro, con una pista de circuito abajo que termina en su nodo. */
     class Barra(private val d: Float) : Drawable() {
-        private val p = Paint(); private var luz: Shader? = null
-        override fun onBoundsChange(b: Rect) { luz = LinearGradient(b.left.toFloat(), 0f, b.right.toFloat(), 0f, intArrayOf(LINEA, LINEA_SUAVE, BORDE), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP) }
-        override fun draw(c: Canvas) {
-            val b = bounds; p.shader = null; p.color = PANEL; c.drawRect(b, p)
-            p.shader = luz; c.drawRect(b.left.toFloat(), b.bottom - 1.5f * d, b.right.toFloat(), b.bottom.toFloat(), p)
-        }
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun draw(c: Canvas) { val b = bounds; p.style = Paint.Style.FILL; p.color = FONDO; c.drawRect(b, p); circuito(c, p, b.left + 16 * d, b.right - 16 * d, b.bottom - 5 * d, d) }
         override fun setAlpha(a: Int) = Unit
         override fun setColorFilter(f: ColorFilter?) = Unit
         @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.OPAQUE
     }
-
-    /** El anillo que rodea a los iconos: el mismo círculo con arcos del orbe, quieto para no gastar batería. */
-    /** El botón redondo grande de tocar y pausar, con un anillo de luz. */
-    class Redondo(private val color: Int) : Drawable() {
+    /** La línea de circuito: separa grupos. Nunca va detrás de un texto. */
+    fun circuito(c: Canvas, p: Paint, x0: Float, x1: Float, y: Float, d: Float, color: Int = BORDE) {
+        val q = x0 + (x1 - x0) * 0.42f; val s = 4 * d; val r = 2.2f * d; p.style = Paint.Style.STROKE; p.strokeWidth = d; p.color = color; p.strokeCap = Paint.Cap.ROUND
+        c.drawLine(x0, y - s, q, y - s, p); c.drawLine(q, y - s, q + s, y, p); c.drawLine(q + s, y, x1 - 2 * r, y, p); c.drawCircle(x1 - r, y, r, p); p.strokeCap = Paint.Cap.BUTT
+    }
+    class Circuito(private val d: Float) : Drawable() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun draw(c: Canvas) { val r = minOf(bounds.width(), bounds.height()) / 2f; val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
-            p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, y - r, 0f, y + r, mezclar(color, -1, 0.25f), mezclar(color, FONDO, 0.25f), Shader.TileMode.CLAMP); c.drawCircle(x, y, r * 0.86f, p); p.shader = null
-            p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.045f; p.color = mezclar(color, FONDO, 0.35f); c.drawCircle(x, y, r * 0.96f, p) }
+        override fun draw(c: Canvas) = circuito(c, p, bounds.left.toFloat(), bounds.right.toFloat(), bounds.exactCenterY() + 2 * d, d)
         override fun setAlpha(a: Int) = Unit
         override fun setColorFilter(f: ColorFilter?) = Unit
         @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
-    class Anillo(private val color: Int, private val d: Float, private val giro: Float = 0f) : Drawable() {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }; private val o = RectF()
-        override fun draw(c: Canvas) {
-            val r = minOf(bounds.width(), bounds.height()) / 2f - 1.5f * d; val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); o.set(x - r, y - r, x + r, y + r)
-            p.style = Paint.Style.FILL; p.color = mezclar(color, FONDO, 0.9f); c.drawCircle(x, y, r, p); p.style = Paint.Style.STROKE
-            p.strokeWidth = d; p.color = mezclar(color, FONDO, 0.68f); c.drawCircle(x, y, r, p)
-            p.strokeWidth = 2 * d; p.color = color; c.drawArc(o, giro + 200, 62f, false, p); p.color = mezclar(color, FONDO, 0.25f); c.drawArc(o, giro + 40, 34f, false, p)
-            p.color = ROSA; c.drawArc(o, giro + 110, 9f, false, p)
-        }
+
+    /** Lo único redondo aparte del núcleo: tocar música y el micrófono grande. Lleva alrededor el aro de cinco tramos. */
+    class Redondo(private val color: Int) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val o = RectF()
+        override fun draw(c: Canvas) { val r = minOf(bounds.width(), bounds.height()) / 2f; val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
+            p.style = Paint.Style.FILL; p.color = color; c.drawCircle(x, y, r * 0.80f, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.055f; p.color = mezclar(color, FONDO, 0.45f); o.set(x - r * 0.94f, y - r * 0.94f, x + r * 0.94f, y + r * 0.94f); for (k in 0..4) c.drawArc(o, k * 72f - 86, 64f, false, p) }
         override fun setAlpha(a: Int) = Unit
         override fun setColorFilter(f: ColorFilter?) = Unit
         @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     fun texto(ctx: Context, t: CharSequence, tam: Float = 15f, color: Int = TEXTO, tecnica: Boolean = false) = TextView(ctx).apply {
-        text = t; textSize = tam; setTextColor(color); if (tecnica) { typeface = TECNICA; letterSpacing = 0.08f }; setLineSpacing(0f, 1.15f)
+        text = t; textSize = tam; setTextColor(color); if (tecnica) { typeface = TECNICA }; setLineSpacing(0f, 1.15f)
     }
 
+    /** [color]: verde es «lo principal de aquí» y sale en cyan lleno; rojo es borrar o parar; morado, pedirle algo a la IA; lo demás, una placa. */
     fun boton(ctx: Context, t: String, color: Int = LINEA, alTocar: () -> Unit) = Button(ctx, null, 0).apply {
-        text = t; isAllCaps = false; setTextColor(TEXTO); textSize = 15f; typeface = FUERTE; letterSpacing = 0.02f; gravity = Gravity.CENTER
+        text = t; isAllCaps = false; textSize = 15f; typeface = FUERTE; gravity = Gravity.CENTER; vestir(this, color)
         minHeight = ctx.dp(48); minWidth = ctx.dp(72); setPadding(ctx.dp(16), ctx.dp(8), ctx.dp(16), ctx.dp(8)); isClickable = true; isFocusable = true
-        background = RippleDrawable(ColorStateList.valueOf(mezclar(color, FONDO, 0.4f)), Bisel(mezclar(color, FONDO, 0.78f), mezclar(color, FONDO, 0.45f), ctx.dp(1f), color), null)
         setOnClickListener { alTocar() }
     }.seHunde()
+    /** Le pone a un botón los colores de lo que hace. */
+    fun vestir(b: TextView, color: Int) {
+        val d = b.context.dp(1f); val lleno = color == VERDE || color == ACENTO2; val vivo = if (color == VERDE) LINEA else color
+        b.setTextColor(when { lleno -> Estilo.TINTA; color == ROSA -> ROSA; else -> TEXTO })
+        b.background = RippleDrawable(ColorStateList.valueOf(if (lleno) 0x55FFFFFF else LINEA_SUAVE), when { lleno -> Bisel(vivo, vivo, d, vivo); color == ROSA -> Bisel(mezclar(ROSA, PANEL, 0.86f), mezclar(ROSA, PANEL, 0.5f), d, ROSA); else -> Bisel(CONTROL, BORDE_FUERTE, d, vivo) }, null)
+    }
 
     fun columna(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     fun fila(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
 
     fun panel(ctx: Context, titulo: String) = columna(ctx).apply {
-        background = Bisel(PANEL, BORDE, ctx.dp(1f), 0); setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
-        if (titulo.isNotEmpty()) addView(texto(ctx, titulo, 16f, LINEA).apply { typeface = FUERTE; accessibilityHeading() })
+        background = Bisel(PANEL, BORDE, ctx.dp(1f), corte = Estilo.CORTE_TARJETA); setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
+        if (titulo.isNotEmpty()) addView(texto(ctx, titulo, 16f).apply { typeface = FUERTE; accessibilityHeading() })
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = ctx.dp(12) }
     }
 
@@ -151,10 +151,10 @@ object Hud {
 
     /** El renglón de arriba, igual en todas: flecha para regresar, dónde estás y, a la derecha, lo que se puede hacer. */
     fun encabezado(ctx: Context, titulo: String, nota: String = "", atras: (() -> Unit)? = null, acciones: List<View> = emptyList()) = fila(ctx).apply {
-        background = Barra(ctx.dp(1f)); minimumHeight = ctx.dp(56); setPadding(ctx.dp(if (atras == null) 16 else 4), 0, ctx.dp(4), 0)
+        background = Barra(ctx.dp(1f)); minimumHeight = ctx.dp(62); setPadding(ctx.dp(if (atras == null) 16 else 4), 0, ctx.dp(4), ctx.dp(8))
         if (atras != null) addView(botonIcono(ctx, R.drawable.i_atras, "Regresar", alTocar = atras))
         addView(columna(ctx).apply {
-            addView(texto(ctx, titulo, 18f).apply { tag = "titulo"; typeface = FUERTE; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; accessibilityHeading() })
+            addView(texto(ctx, titulo, 20f, tecnica = true).apply { tag = "titulo"; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; accessibilityHeading() })
             addView(texto(ctx, nota, 13f, SUAVE).apply { tag = "nota"; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; visibility = if (nota.isEmpty()) View.GONE else View.VISIBLE })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(4); marginEnd = ctx.dp(8) })
         for (a in acciones) addView(a)
@@ -167,21 +167,21 @@ object Hud {
     /** Al tocar algo se hunde un poco y regresa: se siente que respondió, sin esperar a que abra. */
     private fun <T : View> T.seHunde(): T = apply {
         fun va(a: Float, ms: Long) = android.animation.AnimatorSet().apply { playTogether(android.animation.ObjectAnimator.ofFloat(this@seHunde, View.SCALE_X, a), android.animation.ObjectAnimator.ofFloat(this@seHunde, View.SCALE_Y, a)); duration = ms; interpolator = android.view.animation.DecelerateInterpolator() }
-        stateListAnimator = android.animation.StateListAnimator().apply { addState(intArrayOf(android.R.attr.state_pressed), va(0.95f, 70)); addState(intArrayOf(), va(1f, 160)) }
+        stateListAnimator = android.animation.StateListAnimator().apply { addState(intArrayOf(android.R.attr.state_pressed), va(0.97f, 90)); addState(intArrayOf(), va(1f, 160)) }
     }
-    private fun tocable(ctx: Context, relleno: Int = PANEL, borde: Int = BORDE) = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(relleno, borde, ctx.dp(1f)), null)
+    private fun tocable(ctx: Context, relleno: Int = PANEL, borde: Int = BORDE, corte: Float = Estilo.CORTE_CONTROL) = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(relleno, borde, ctx.dp(1f), corte = corte), null)
 
     /** Un renglón grande que se toca completo: icono, nombre, para qué sirve y la flecha de que lleva a otro lado. */
     fun renglon(ctx: Context, titulo: String, nota: String = "", icono: Int = 0, colorNota: Int = SUAVE, relleno: Int = PANEL, alTocar: () -> Unit) = fila(ctx).apply {
         background = tocable(ctx, relleno); setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10)); minimumHeight = ctx.dp(60); isClickable = true; isFocusable = true
-        if (icono != 0) addView(icono(ctx, icono).apply { background = Anillo(LINEA, ctx.dp(1f), titulo.hashCode() % 360f); val m = ctx.dp(8); setPadding(m, m, m, m) }, LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply { marginEnd = ctx.dp(12) })
+        if (icono != 0) addView(icono(ctx, icono), LinearLayout.LayoutParams(ctx.dp(24), ctx.dp(24)).apply { marginStart = ctx.dp(2); marginEnd = ctx.dp(16) })
         addView(columna(ctx).apply { addView(texto(ctx, titulo, 16f)); if (nota.isNotBlank()) addView(texto(ctx, nota, 13f, colorNota)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(icono(ctx, R.drawable.i_entrar, 20, TENUE)); setOnClickListener { alTocar() }
     }.seHunde()
 
     /** La barra que abre todas las herramientas: se lee de lejos y se distingue de los botones. */
     fun barraHerramientas(ctx: Context, titulo: String, nota: String, flecha: View, alTocar: () -> Unit) = fila(ctx).apply {
-        background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(mezclar(LINEA, FONDO, 0.8f), LINEA_SUAVE, ctx.dp(1f)), null); setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(12), ctx.dp(8)); minimumHeight = ctx.dp(52); isClickable = true; isFocusable = true
+        background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), LINEA), null); setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(12), ctx.dp(8)); minimumHeight = ctx.dp(52); isClickable = true; isFocusable = true
         addView(icono(ctx, R.drawable.i_opciones, 22).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = ctx.dp(12) })
         addView(texto(ctx, titulo, 17f).apply { typeface = FUERTE }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(texto(ctx, nota, 13f, SUAVE).apply { gravity = Gravity.END; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(10); marginEnd = ctx.dp(8) })
@@ -190,8 +190,8 @@ object Hud {
 
     /** Un cuadro con icono y nombre, para ver de un vistazo lo que hay. */
     fun cuadro(ctx: Context, titulo: String, icono: Int, alTocar: () -> Unit) = columna(ctx).apply {
-        background = tocable(ctx); gravity = Gravity.CENTER; setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(7)); minimumHeight = ctx.dp(84); isClickable = true; isFocusable = true
-        addView(icono(ctx, icono, 42).apply { background = Anillo(LINEA, ctx.dp(1f), titulo.hashCode() % 360f); val m = ctx.dp(10); setPadding(m, m, m, m) }); addView(texto(ctx, titulo, 13f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1f) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(5) })
+        background = tocable(ctx, corte = Estilo.CORTE_TARJETA); gravity = Gravity.CENTER; setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(7)); minimumHeight = ctx.dp(84); isClickable = true; isFocusable = true
+        addView(icono(ctx, icono, 26)); addView(texto(ctx, titulo, 13f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1f) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(5) })
         contentDescription = titulo; setOnClickListener { alTocar() }
     }.seHunde()
 
@@ -204,11 +204,11 @@ object Hud {
     }
 
     /** Un botón que se queda marcado: la opción elegida. */
-    fun opcion(ctx: Context, t: String, elegida: Boolean, alTocar: () -> Unit) = boton(ctx, t, if (elegida) VERDE else LINEA_SUAVE, alTocar).apply { isSelected = elegida; if (elegida) contentDescription = "$t, elegido"; minWidth = 0; minimumWidth = 0; textSize = 14f; setPadding(ctx.dp(6), ctx.dp(8), ctx.dp(6), ctx.dp(8)) }
+    fun opcion(ctx: Context, t: String, elegida: Boolean, alTocar: () -> Unit) = boton(ctx, t, LINEA, alTocar).apply { isSelected = elegida; background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), if (elegida) Bisel(mezclar(LINEA, PANEL, 0.84f), LINEA, ctx.dp(1f), LINEA, Estilo.CORTE_CHICO + 1) else Bisel(PANEL, BORDE, ctx.dp(1f), BORDE, Estilo.CORTE_CHICO + 1), null); setTextColor(if (elegida) Estilo.REPOSO_CLARO else SUAVE); if (elegida) contentDescription = "$t, elegido"; minWidth = 0; minimumWidth = 0; textSize = 14f; setPadding(ctx.dp(6), ctx.dp(8), ctx.dp(6), ctx.dp(8)) }
 
     /** Pestañas parejas, con una raya bajo la que estás viendo. */
     fun pestanas(ctx: Context, l: List<Pair<String, String>>, elegida: String, alTocar: (String) -> Unit) = fila(ctx).apply {
-        setBackgroundColor(PANEL)
+        setBackgroundColor(FONDO)
         for ((id, t) in l) addView(columna(ctx).apply {
             val si = id == elegida; isClickable = true; isFocusable = true; isSelected = si; contentDescription = if (si) "$t, elegido" else t; background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), null, null); setOnClickListener { alTocar(id) }
             addView(texto(ctx, t, 14f, if (si) TEXTO else SUAVE).apply { gravity = Gravity.CENTER; maxLines = 1; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP); if (si) typeface = FUERTE }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(46)))
@@ -217,11 +217,11 @@ object Hud {
     }
 
     /** Título de un grupo de renglones. */
-    fun grupo(ctx: Context, t: String) = texto(ctx, t, 14f, LINEA).apply { typeface = FUERTE; setPadding(ctx.dp(2), ctx.dp(18), 0, ctx.dp(2)); accessibilityHeading() }
+    fun grupo(ctx: Context, t: String) = texto(ctx, t, 16f).apply { typeface = FUERTE; setPadding(ctx.dp(2), ctx.dp(18), 0, ctx.dp(4)); accessibilityHeading() }
 
     /** Algo que se encontró o se pregunta, con sus botones. Se ve igual aquí que encima de otras apps. */
     fun carta(ctx: Context, x: mx.digipyme.bark.Centro.Tarjeta, seleccionable: Boolean = true) = columna(ctx).apply {
-        background = Bisel(PANEL2, BORDE, ctx.dp(1f), 0); setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(10))
+        background = Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), corte = Estilo.CORTE_TARJETA); setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(12), ctx.dp(10))
         addView(fila(ctx).apply {
             if (x.icono != 0) addView(icono(ctx, x.icono, 22), LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22)).apply { marginEnd = ctx.dp(10) })
             addView(columna(ctx).apply {
@@ -234,7 +234,7 @@ object Hud {
     }
 
     fun campo(ctx: Context, pista: String, valor: String = "") = EditText(ctx).apply {
-        setText(valor); hint = pista; setHintTextColor(TENUE); setTextColor(TEXTO); textSize = 16f; background = Bisel(PANEL2, LINEA_SUAVE, ctx.dp(1f)); setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12)); minimumHeight = ctx.dp(48)
+        setText(valor); hint = pista; setHintTextColor(TENUE); setTextColor(TEXTO); textSize = 16f; background = Bisel(Estilo.HUECO, BORDE_FUERTE, ctx.dp(1f), BORDE_FUERTE); setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12)); minimumHeight = ctx.dp(48)
     }
 
     /** El cuerpo de una pantalla que se desliza, debajo de un encabezado que no se mueve. */
@@ -253,7 +253,7 @@ object Hud {
     }
 
     fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = object : AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
-        override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL, LINEA_SUAVE, ctx.dp(1f), corte = 14f), ctx.dp(16))) }
+        override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), LINEA, Estilo.CORTE_VENTANA), ctx.dp(16))) }
     }.apply { if (titulo.isNotEmpty()) setTitle(titulo) }
 
     private fun View.accessibilityHeading() { isAccessibilityHeading = true }
