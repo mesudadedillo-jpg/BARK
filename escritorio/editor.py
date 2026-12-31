@@ -72,7 +72,25 @@ def poner(s: Servidor) -> None:
             antes = d.get("uri") or ""
             r = A.copia(origen, d.get("nombre") or "Documento", permitido(v, antes) if antes else "")
         v.permitir(r["uri"])
+        try:
+            origen.unlink()  # ya quedó en su lugar: no se guarda dos veces en el disco
+        except OSError:
+            pass
         return r
+
+    @hace("pega")
+    def pega(v, d, _):
+        """Lo que no cambió de un archivo enorme se copia de su copia de trabajo, sin pasar por la página."""
+        with open(A.de(d["de"]), "rb") as viejo, open(A.de(d["id"]), "r+b") as nuevo:
+            for en, desde, falta in d["partes"]:
+                viejo.seek(desde)
+                nuevo.seek(en)
+                while falta > 0:
+                    trozo = viejo.read(min(1 << 22, falta))
+                    if not trozo:
+                        raise Falla("El archivo de trabajo está incompleto. Guarda una copia y vuelve a abrirlo.")
+                    nuevo.write(trozo)
+                    falta -= len(trozo)
 
     @hace("borrador")
     def borrador(v, d, _):

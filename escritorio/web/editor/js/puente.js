@@ -40,11 +40,15 @@ export function decir(que, datos = {}) {
   post('decir', JSON.stringify({ que, datos })).catch(() => {});
 }
 export async function traer(ruta) { const r = await fetch(ruta); if (!r.ok) throw new Error('No pude leer el archivo.'); const n = +r.headers.get('Content-Length'); if (!(n > 5e7) || !r.body) return new Uint8Array(await r.arrayBuffer()); const b = new Uint8Array(n), l = r.body.getReader(); let k = 0; for (;;) { const { done, value } = await l.read(); if (done) break; b.set(value, k); k += value.length; } if (k !== n) throw new Error('No pude leer el archivo completo.'); return b; }
-export const leerArchivo = id => traer('_e/' + id);
-/** Lo grande se manda en partes de 64 MB y la PC lo va juntando en el disco. */
+const abiertos = new WeakMap(); // lo que se abrió y su copia en la PC
+export const leerArchivo = async id => { const b = await traer('_e/' + id); abiertos.set(b.buffer, id); return b; };
+/** Lo grande se manda en partes, varias a la vez. Lo que sigue igual que en el archivo abierto (las fotos y videos de una presentación) no se manda: la PC lo copia de ahí. */
 export async function mandar(b) {
-  const P = 1 << 24, n = b.length ?? b.size, corta = (i, f) => n <= P ? b : b.subarray ? b.subarray(i, f) : b.slice(i, f), manda = async (a, c) => { let r; try { r = await (await post(a, c, 'application/octet-stream')).json(); } catch { throw apagado(); } if (!r.id) throw new Error(r.error || 'No hay espacio para guardar.'); return r.id; };
-  const id = await manda('nuevo', corta(0, P)); let i = P; await Promise.all(Array.from({ length: 5 }, async () => { while (i < n) { const de = i; i += P; await manda(`nuevo?de=${id}&en=${de}`, corta(de, de + P)); } })); return id;
+  const P = 1 << 24, n = b.length ?? b.size, corta = (i, f) => b.subarray ? b.subarray(i, f) : b.slice(i, f), manda = async (a, c) => { let r; try { r = await (await post(a, c, 'application/octet-stream')).json(); } catch { throw apagado(); } if (!r.id) throw new Error(r.error || 'No hay espacio para guardar.'); return r.id; };
+  if (n <= P) return manda('nuevo', b); const id = await manda('nuevo', new Uint8Array(0)), copia = {}, faltan = []; let k = 0;
+  for (const [p, de, t, u] of b.iguales || []) { const o = abiertos.get(u); if (!o) continue; (copia[o] ||= []).push([p, de, t]); if (p > k) faltan.push([k, p]); k = p + t; } if (k < n) faltan.push([k, n]);
+  for (const o in copia) await pedirA('pega', { id, de: o, partes: copia[o] });
+  const l = faltan.flatMap(([i, f]) => Array.from({ length: Math.ceil((f - i) / P) }, (_, q) => [i + q * P, Math.min(f, i + (q + 1) * P)])); await Promise.all(Array.from({ length: 5 }, async () => { for (let x; (x = l.shift());) await manda(`nuevo?de=${id}&en=${x[0]}`, corta(...x)); })); return id;
 }
 /** Empieza a recibir avisos de la PC. Se llama cuando toda la página ya está lista. */
 export function escuchar(f, alCaer) { const e = new EventSource(new URL('eventos', RAIZ)); let caidas = 0; e.onopen = () => { caidas = 0; alCaer?.(false); }; e.onmessage = m => { const { que, d } = JSON.parse(m.data); f(que, d); }; e.onerror = () => { if (++caidas === 3) alCaer?.(true); }; addEventListener('pagehide', () => e.close()); return e; }

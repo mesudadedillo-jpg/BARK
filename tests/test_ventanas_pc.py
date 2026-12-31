@@ -54,5 +54,30 @@ class TestPiezasCompartidas(unittest.TestCase):
                     self.assertTrue(sale, f"{f.name} importa {n} de {de}, que no lo tiene")
 
 
+class TestArchivosEnormes(unittest.TestCase):
+    def test_las_partes_llegan_en_desorden(self):
+        """Guardar un archivo enorme manda varias partes a la vez: cada una cae en su lugar."""
+        import http.client
+        import json
+        import os
+
+        from escritorio.servidor import Servidor
+        s = Servidor()
+        s.arrancar()
+        self.addCleanup(s.cerrar)
+        datos = os.urandom(3_000_000)
+
+        def manda(donde, parte):
+            c = http.client.HTTPConnection("127.0.0.1", s.puerto, timeout=10)
+            c.request("POST", f"/{s.clave}/{donde}", parte)
+            r = json.loads(c.getresponse().read())
+            c.close()
+            return r["id"]
+        clave = manda("nuevo", datos[:1_000_000])
+        for en in (2_000_000, 1_000_000):
+            self.assertEqual(manda(f"nuevo?de={clave}&en={en}", datos[en:en + 1_000_000]), clave)
+        self.assertEqual(s.archivos.de(clave).read_bytes(), datos)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,9 +16,9 @@ from nucleo import pantalla, permisos
 
 ASPECTO = {
     "atento": ("#4ff0b7", "Bark · atento"),
-    "capturando": ("#38d6ff", "Te escucho…"),
+    "capturando": ("#00cfff", "Te escucho…"),
     "pensando": ("#ffc46b", "Pensando…"),
-    "hablando": ("#8b7bff", "Hablando · di «Bark» para interrumpir"),
+    "hablando": ("#a020f0", "Hablando · di «Bark» para interrumpir"),
     "silenciado": ("#ff5c8a", "Micrófono apagado · clic para escuchar"),
     "apagado": ("#777777", "Cerrando…"),
 }

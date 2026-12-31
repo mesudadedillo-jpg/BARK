@@ -1,5 +1,5 @@
 /* El orbe de Bark: una esfera de luz que se mueve con la voz. WebGL; si la PC no puede, un círculo con brillo. */
-const COLOR = { 'en espera': [[.16, .72, 1], [.48, .36, 1]], escuchando: [[.14, .95, .95], [.2, .5, 1]], pensando: [[.62, .4, 1], [1, .36, .68]], hablando: [[.45, .88, 1], [.55, .42, 1]], suspendido: [[1, .7, .32], [.75, .32, .2]] };
+const COLOR = { 'en espera': [[0, .81, 1], [.1, .45, 1]], escuchando: [[0, .81, 1], [.2, .5, 1]], pensando: [[.63, .125, .94], [.3, .25, 1]], hablando: [[.63, .125, .94], [1, .2, .85]], suspendido: [[.35, .45, .6], [.2, .27, .4]] };
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FRAG = `precision highp float;uniform vec2 r;uniform float t,n;uniform vec3 a,b;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}

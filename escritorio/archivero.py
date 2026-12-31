@@ -34,7 +34,7 @@ class Falla(Exception):
 def _huella(ruta: Path) -> str:
     resumen = hashlib.sha256()
     with open(ruta, "rb") as archivo:
-        for trozo in iter(lambda: archivo.read(1 << 16), b""):
+        for trozo in iter(lambda: archivo.read(1 << 22), b""):
             resumen.update(trozo)
     return resumen.hexdigest()
 
@@ -114,8 +114,12 @@ class Archivero:
         """Escribe al lado y cambia de un golpe: si se va la luz, queda el archivo de antes completo."""
         temporal = destino.with_name(f".{destino.name}.{os.getpid()}.bark")
         try:
-            shutil.copyfile(origen, temporal)
-            if _huella(temporal) != _huella(origen):
+            resumen = hashlib.sha256()
+            with open(origen, "rb") as viejo, open(temporal, "wb") as nuevo:
+                for trozo in iter(lambda: viejo.read(1 << 22), b""):
+                    resumen.update(trozo)
+                    nuevo.write(trozo)
+            if _huella(temporal) != resumen.hexdigest():
                 raise OSError("no quedó igual")
             os.replace(temporal, destino)
         finally:
