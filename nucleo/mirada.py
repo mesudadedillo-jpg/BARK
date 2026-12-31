@@ -208,6 +208,7 @@ if ES_WINDOWS:
         n = ctypes.create_unicode_buffer(80)
         _u.GetClassNameW(W.HWND(d.foco), n, 80)
         clase = n.value.lower()
+        print("[MIRADA] clasico", d.foco, clase, m.hwnd, threading.current_thread().name, flush=True)
         if not d.foco or "edit" not in clase:
             return ""
         estilo = _u.GetWindowLongW(W.HWND(d.foco), -16)
@@ -219,6 +220,7 @@ if ES_WINDOWS:
         b = ctypes.create_unicode_buffer(largo + 2)
         _manda(d.foco, 0x0D, largo + 1, b)
         t = b.value.replace("\r\n", "\n") if "rich" in clase else b.value
+        print("[MIRADA]   largo", largo, len(t), flush=True)
         x = _manda(d.foco, 0xB0)  # EM_GETSEL: dónde empieza y dónde acaba
         i, j = x & 0xFFFF, x >> 16 & 0xFFFF
         if i < j and not m.seleccion:
