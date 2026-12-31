@@ -117,6 +117,8 @@ VOZ_RITMO_VARIABLE_PIPER = float(os.getenv("BARK_VOZ_RITMO_VARIABLE_PIPER", "0.9
 # clon = tu propia voz (ver docs/MI_VOZ.md). Si la elegida no está instalada, Bark usa la que haya.
 VOZ_LOCAL = os.getenv("BARK_VOZ_LOCAL", "supertonic").strip().lower()
 VOZ_SUPERTONIC = os.getenv("BARK_VOZ_SUPERTONIC", "M3").strip().upper()
+# Usa las frases ya grabadas con la voz M3 para contestar al instante (0 = sintetizar siempre).
+VOZ_GRABADA = os.getenv("BARK_VOZ_GRABADA", "1").strip() != "0"
 VOZ_VELOCIDAD = float(os.getenv("BARK_VOZ_VELOCIDAD", "1.05"))
 # Más pasos = más detalle y más lento. 8 es el equilibrio; 5 para equipos modestos.
 VOZ_PASOS = max(2, min(20, int(os.getenv("BARK_VOZ_PASOS", "8"))))

@@ -842,15 +842,18 @@ def hablar(texto: str) -> None:
     """
     from nucleo import voz_local
     motores = _motores_nube()
+    if motores and config.MODO_VOZ == "auto" and voz_local.grabada_completa(texto):
+        motores = []  # ya está grabado: suena al instante y no gasta la voz de internet
+    elif not motores and config.MODO_VOZ != "local":
+        print("[VOZ] Las voces de nube no están disponibles; uso la voz sin internet.")
     if not motores:
-        if config.MODO_VOZ != "local":
-            print("[VOZ] Las voces de nube no están disponibles; uso la voz sin internet.")
         try:
             voz_local.hablar_local(texto)
         except Exception as error:
             print(f"[VOZ] No se pudo sintetizar la respuesta: {error}")
         return
-    frases = voz_local.dividir_frases(voz_local.preparar_texto(texto))
+    from nucleo import dicho
+    frases = voz_local.dividir_frases(voz_local.preparar_texto(dicho.para_decir(texto)))
     if not frases:
         return
     with voz_local._bloqueo_reproduccion:

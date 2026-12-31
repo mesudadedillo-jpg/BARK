@@ -42,7 +42,7 @@ class TestNucleo(unittest.TestCase):
 
     def test_respuestas_rapidas_y_busqueda_web_no_requieren_llm(self):
         self.assertEqual(_respuesta_directa("calcula 12 x 3"), "Resultado: 36.")
-        self.assertEqual(_respuesta_directa("gracias"), "De nada.")
+        self.assertTrue(_respuesta_directa("gracias"))
         self.assertEqual(
             _accion_directa("busca Python en google"),
             ("abrir_en_navegador", {"url": "https://www.google.com/search?q=python"}),
@@ -213,9 +213,9 @@ class TestNucleo(unittest.TestCase):
             with patch("nucleo.escuchar._sintetizar_gemini", side_effect=requests.HTTPError("429")) as gemini, \
                  patch("nucleo.escuchar._sintetizar_openai", return_value=(np.zeros(10, dtype=np.int16), 24000)) as openai, \
                  patch("nucleo.voz_local._Salida", Salida):
-                escuchar.hablar("Hola")
-            self.assertEqual(gemini.call_args[0][0], "Hola")
-            self.assertEqual(openai.call_args[0][0], "Hola")
+                escuchar.hablar("Prueba de respaldo")
+            self.assertEqual(gemini.call_args[0][0], "Prueba de respaldo")
+            self.assertEqual(openai.call_args[0][0], "Prueba de respaldo")
             self.assertEqual(reproducido, [24000])
         finally:
             escuchar._motores_nube_bloqueados_hasta.update(Gemini=0.0, OpenAI=0.0)

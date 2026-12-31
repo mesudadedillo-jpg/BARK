@@ -37,6 +37,8 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("k + x[2].length > 14000", "k + x[2].length > (ia.local ? 5000 : 14000)"),
         ("sale de tu teléfono el texto", "sale de tu PC el texto"),
         ("if (orto.idioma(p?.textContent || '') === 'en') return;", ""),
+        # Con teclado se escribe más rápido que en el teléfono: si se espera, la palabra ya es otra.
+        ("setTimeout(() => this.alEscribir(e))", "this.alEscribir(e)"),
         ("const b = orto.automatica(m[1]);", "const b = orto.idioma(p?.textContent || '') === 'en' ? window.barkIngles?.(m[1], orto) : orto.automatica(m[1]);"),
     ],
     "js/ortografia.js": [

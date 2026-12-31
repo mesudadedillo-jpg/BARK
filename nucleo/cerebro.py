@@ -72,6 +72,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import config
 from acciones import apps, comandos
+from nucleo import respuestas, saber
 from nucleo.historial import historial_sesion
 from nucleo.bd_manager import biblioteca_conversaciones, buscar_recuerdos, guardar_recuerdo, guardar_turno
 from nucleo.proveedores import responder
@@ -396,27 +397,44 @@ def _calcular_expresion(expresion: str) -> str | None:
         return None
 
 
+_DIAS = "lunes martes miércoles jueves viernes sábado domingo".split()
+_MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+
+
 def _respuesta_directa(mensaje: str) -> str | None:
     """Respuestas instantáneas que no necesitan contexto ni un LLM."""
     texto = _normalizar(mensaje).strip(" .!¿?")
-    if texto in {"hola", "hola bark", "buenos dias", "buenas tardes", "buenas noches"}:
-        return "Hola. Estoy listo; las órdenes comunes se ejecutan localmente al instante."
-    if texto in {"gracias", "muchas gracias", "gracias bark"}:
-        return "De nada."
-    if texto in {"que puedes hacer", "ayuda", "que sabes hacer"}:
-        return ("Tengo conectores para apps, archivos, documentos, música, red y Wi-Fi, instalar programas, notas, "
-                "pendientes, agenda, contactos y WhatsApp, clima, divisas, noticias, Git y servidores MCP. "
-                "Prueba: “abre Discord”, “qué clima hace mañana”, “anota comprar tortillas” o “qué conectores tienes”.")
+    platica = respuestas.cargar()
+    serio = platica.urgente(mensaje)
+    if serio:
+        return serio.decir()
     if texto in {"que hora es", "dime la hora", "hora"}:
         return f"Son las {datetime.now().strftime('%H:%M')}."
     if texto in {"que fecha es", "fecha", "que dia es", "que dia es hoy"}:
-        return f"Hoy es {datetime.now().strftime('%d/%m/%Y')}."
+        ahora = datetime.now()
+        return f"Hoy es {_DIAS[ahora.weekday()]} {ahora.day} de {_MESES[ahora.month - 1]} de {ahora.year}."
     calculo = re.fullmatch(r"(?:cuanto es|calcula|resuelve)?\s*([0-9\s+*/().x%-]+)", texto)
     if calculo and any(simbolo in calculo.group(1) for simbolo in "+-*/%x"):
         resultado = _calcular_expresion(calculo.group(1))
         if resultado is not None:
             return f"Resultado: {resultado}."
-    return None
+    return _contestar(platica.exacta(mensaje))
+
+
+def _contestar(tema) -> str | None:
+    if tema is None:
+        return None
+    if tema.especial == "repetir":
+        anterior = next((m["content"] for m in reversed(historial_sesion.obtener_mensajes_contexto()) if m["role"] == "assistant"), "")
+        return anterior or "Todavía no te he dicho nada."
+    return tema.decir() if tema.textos else None
+
+
+def _respuesta_sabida(mensaje: str) -> str | None:
+    """Lo que ya viene escrito y grabado (datos, fechas, plática con alguna letra mal oída): va después de las órdenes y antes de pensar."""
+    if len(mensaje) > 120:
+        return None
+    return saber.cargar().responder(mensaje) or _contestar(respuestas.cargar().buscar(mensaje))
 
 
 def _nombre_documento(tema: str) -> str:
@@ -988,6 +1006,11 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
         historial_sesion.agregar_turno(mensaje_usuario, resultado, sensible=mensaje_sensible)
         guardar_turno(mensaje_usuario, resultado)
         return resultado
+    sabida = _respuesta_sabida(mensaje_usuario)
+    if sabida:
+        historial_sesion.agregar_turno(mensaje_usuario, sabida, sensible=mensaje_sensible)
+        guardar_turno(mensaje_usuario, sabida)
+        return sabida
 
     limite = max_iteraciones or config.MAX_ITERACIONES_DEFAULT
     # En tareas de ingeniería el agente necesita observar cada paso antes de

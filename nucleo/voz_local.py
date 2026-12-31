@@ -124,7 +124,7 @@ _UNIDADES = (
 )
 
 
-def preparar_texto(texto: str, max_caracteres: int = 420) -> str:
+def preparar_texto(texto: str, max_caracteres: int = 420, en_palabras: bool = False) -> str:
     """Convierte la respuesta del chat en texto cómodo de escuchar."""
     t = str(texto or "")
     t = re.sub(r"```.*?```", " Te dejé el código en pantalla. ", t, flags=re.S)
@@ -137,6 +137,9 @@ def preparar_texto(texto: str, max_caracteres: int = 420) -> str:
     t = re.sub(r"[A-Za-z]:\\[^\s]*", " la ruta indicada ", t)
     t = re.sub(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+", ". ", t)
     t = re.sub(r"[*_`#>|~]+", " ", t)
+    if en_palabras:  # «Son las 08:15» → «Son las ocho y cuarto»: así está grabado
+        from nucleo import numeros
+        t = numeros.en_palabras(t)
     t = _EMOJIS.sub("", t)
     for patron, reemplazo in _UNIDADES:
         t = re.sub(patron, reemplazo, t)
@@ -339,10 +342,71 @@ class _Salida:
             audio_vivo.reportar("salida", 0.0)
 
 
-def hablar_local(texto: str) -> None:
-    """Habla el texto sin internet, en streaming por frases."""
-    frases = dividir_frases(preparar_texto(texto))
-    if not frases:
+def _usa_grabadas() -> bool:
+    """Las grabaciones son de la voz M3; con otra voz elegida no se mezclan."""
+    return (config.VOZ_GRABADA and _orden_motores()[0] == "supertonic" and config.VOZ_SUPERTONIC == "M3"
+            and 0.9 <= config.VOZ_VELOCIDAD <= 1.15)
+
+
+def _hay_motor() -> bool:
+    try:
+        from nucleo import voz_supertonic
+        return voz_supertonic.instalado() or os.path.isfile(config.RUTA_MODELO_TTS)
+    except Exception:
+        return False
+
+
+def grabada_completa(texto: str) -> bool:
+    """¿Todo lo que va a decir ya está grabado? Entonces suena al instante y sin gastar la voz de internet."""
+    try:
+        from nucleo import clips
+        return config.VOZ_GRABADA and clips.cargar().completa(_para_grabadas(texto))
+    except Exception:
+        return False
+
+
+def _para_grabadas(texto: str, literal: bool = False) -> str:
+    from nucleo import dicho
+    t = preparar_texto(texto if literal else dicho.para_decir(texto), en_palabras=True)
+    return t if t[-1:] in ".?!" else t + "."
+
+
+def _partes(texto: str, literal: bool = False):
+    """Genera (audio, frecuencia, pausa): lo grabado tal cual y lo demás recién sintetizado."""
+    from nucleo import dicho
+    plan = None
+    try:
+        from nucleo import clips
+        grabadas, listo = clips.cargar(), _para_grabadas(texto, literal)
+        if _usa_grabadas() or (config.VOZ_GRABADA and not _hay_motor() and grabadas.completa(listo)):
+            plan = grabadas.plan(listo)
+    except Exception as error:
+        print(f"[VOZ] No pude usar las grabaciones: {error}")
+    if not plan or not any(tipo == "grabada" for tipo, _ in plan):
+        for frase in dividir_frases(preparar_texto(texto if literal else dicho.para_decir(texto))):
+            audio, frecuencia = sintetizar(frase)
+            yield audio, frecuencia, _pausa_despues(frase)
+        return
+    solo_grabadas = all(tipo != "libre" for tipo, _ in plan)
+    destino = clips.HZ if solo_grabadas else 44100  # una sola frecuencia: el altavoz no se cierra a media frase
+    for n, (tipo, valor) in enumerate(plan):
+        sigue = plan[n + 1][0] if n + 1 < len(plan) else ""
+        if tipo == "pausa":
+            yield np.zeros(0, dtype=np.int16), destino, valor / 1000
+        elif tipo == "grabada":
+            yield clips.a_hz(grabadas.sonido(valor), clips.HZ, destino), destino, 0.16 if valor[-1] in ".?" and sigue != "pausa" else 0.0
+        else:
+            for frase in dividir_frases(valor):
+                audio, frecuencia = sintetizar(frase)
+                yield clips.a_hz(clips.nivelar(audio), frecuencia, destino), destino, _pausa_despues(frase)
+
+
+def hablar_local(texto: str, literal: bool = False) -> None:
+    """Habla el texto sin internet, en streaming por frases. Lo que ya está grabado suena sin sintetizar.
+
+    literal: lee tal cual (un documento), sin acortar lo que parezca una respuesta de Bark.
+    """
+    if not preparar_texto(texto):
         return
     with _bloqueo_reproduccion:
         _interrumpir.clear()
@@ -350,11 +414,10 @@ def hablar_local(texto: str) -> None:
 
         def productor() -> None:
             try:
-                for frase in frases:
+                for parte in _partes(texto, literal):
                     if _interrumpir.is_set():
                         break
-                    audio, frecuencia = sintetizar(frase)
-                    cola.put((audio, frecuencia, _pausa_despues(frase)))
+                    cola.put(parte)
             except Exception as error:
                 cola.put(error)
             finally:

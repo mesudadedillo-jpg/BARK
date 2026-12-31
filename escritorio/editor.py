@@ -205,7 +205,7 @@ def poner(s: Servidor) -> None:
         import time
         inicio_ = time.monotonic()
         try:
-            voz_local.hablar_local(str(d.get("texto") or "")[:1500])
+            voz_local.hablar_local(str(d.get("texto") or "")[:1500], literal=True)
         except Exception as error:
             raise Falla("No pude usar mi voz. Instálala con «python descargar_modelo.py --sin-internet».") from error
         return {"bien": not audio_vivo.interrumpido_desde(inicio_)}

@@ -28,8 +28,8 @@ export function objetivo({ todo } = {}) {
       const n = t.replace(/\r/g, '').split('\n').filter(x => x.trim()); for (const x of l) if (!x.b.p.isConnected) throw new Error('El texto cambió mientras tanto. Selecciónalo otra vez.');
       if (n.length === l.length) { for (let k = l.length - 1; k >= 0; k--) { const viejo = textos[k], nuevo = /^\s/.test(viejo) && !/^\s/.test(n[k]) ? viejo.match(/^\s+/)[0] + n[k] : n[k]; if (viejo !== nuevo) menudo(R, l[k].b.p, l[k].a, viejo, nuevo); } }
       else { const f = busca(R, l[0].b.p), g = busca(R, l.at(-1).b.p), q = document.createRange(), a = R.rangoDe(f, l[0].a, l[0].c), z = R.rangoDe(g, l.at(-1).a, l.at(-1).c); q.setStart(a.startContainer, a.startOffset); q.setEnd(z.endContainer, z.endOffset); foco(R, q); R.escribir(n.join('\n')); }
-      R.anotar(); app.toco(); },
-    insertar(t) { if (!ult) return; const q = document.createRange(); q.selectNodeContents(ult); q.collapse(false); foco(R, q); R.escribir((limpio(ult.textContent).trim() ? '\n' : '') + t); R.anotar(); app.toco(); } };
+      R.anotar(); app.toco(); app.vista.marcas?.(); },
+    insertar(t) { if (!ult) return; const q = document.createRange(); q.selectNodeContents(ult); q.collapse(false); foco(R, q); R.escribir((limpio(ult.textContent).trim() ? '\n' : '') + t); R.anotar(); app.toco(); app.vista.marcas?.(); } };
 }
 const busca = (R, p) => R.bloques().find(b => b.p === p);
 function foco(R, q) { R.zonaDe(q.commonAncestorContainer)?.closest('[contenteditable=true]')?.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(q); }
