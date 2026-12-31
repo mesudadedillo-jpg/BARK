@@ -115,6 +115,48 @@ revisa("vuelve a salir sobre la página", h2 and h2 == h, f"{t:.2f} s")
 foto("63-encima-pagina")
 otro.kill()
 
+# presentar: la hoja tapa toda la pantalla de Windows, también la barra de tareas, y Esc deja todo como estaba
+subprocess.Popen(orden.replace("%1", str(Path("tests/muestras/fieles/diapositivas.pptx").resolve())), cwd=base)
+v, t = 0, time.monotonic()
+while time.monotonic() - t < 30 and not v:
+    time.sleep(.5)
+    v = next((x for x in (mirada.ventana_actual(), mirada.buscar_ventana("diapositivas.pptx")) if x and "diapositivas" in mirada.titulo_de(x)), 0)
+time.sleep(4)
+mirada.al_frente(v)
+time.sleep(.6)
+foto("66-antes-de-presentar")
+antes, W, H = mirada.rectangulo(v), u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+mirada._teclas(0x74)  # F5
+time.sleep(3)
+foto("67-presentando")
+
+
+def duena(x, y):
+    from ctypes import wintypes as W2
+    u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [W2.POINT], W2.HWND
+    return u.GetAncestor(u.WindowFromPoint(W2.POINT(x, y)), 2)
+
+
+puntos = [(3, 3), (W - 4, 3), (W // 2, 2), (3, H - 4), (W // 2, H - 3), (W - 4, H - 4)]
+revisa("al presentar no queda nada a la vista, ni la barra de tareas", v and all(duena(*q) == v for q in puntos), f"{[mirada.titulo_de(duena(*q)) for q in puntos]} {mirada.rectangulo(v)} {W}x{H}")
+una = ImageGrab.grab()
+orilla = {una.getpixel(q)[:3] for q in puntos[:3] + puntos[3:]}
+mirada._teclas(0x27)  # flecha derecha
+time.sleep(1.2)
+dos = ImageGrab.grab()
+revisa("la flecha derecha avanza", una.resize((64, 36)).tobytes() != dos.resize((64, 36)).tobytes(), str(orilla))
+u.SetCursorPos(W // 2, H // 2)
+u.mouse_event(8, 0, 0, 0, 0)
+u.mouse_event(16, 0, 0, 0, 0)
+time.sleep(1)
+foto("68-menu-presentando")
+mirada._teclas(0x1B)  # cierra el menú
+time.sleep(.5)
+mirada._teclas(0x1B)
+time.sleep(2)
+foto("69-despues-de-presentar")
+revisa("Esc regresa la ventana como estaba", mirada.rectangulo(v) == antes and not u.GetWindowLongW(v, -20) & 8, f"{antes} {mirada.rectangulo(v)}")
+
 # una alarma y un aviso de verdad: los pone Bark, los despierta Windows
 from datetime import datetime, timedelta
 python = str(py.with_name("python.exe"))

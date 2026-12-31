@@ -1211,6 +1211,20 @@ def _hoja_foto(con_dibujo=True):
     return im.filter(ImageFilter.GaussianBlur(.7))
 
 
+@prueba
+def diapositivas_fieles(e):
+    """Degradados, tablas, gráficas, formas, giros y recortes: se ven y se presentan como en PowerPoint (las capturas se revisan a ojo)."""
+    shutil.copy(RAIZ / "tests/muestras/fieles/diapositivas.pptx", MUESTRAS)
+    e.abre("diapositivas.pptx", editar=False)
+    e.p.keyboard.press("F5")
+    e.p.wait_for_selector(".pz-hoja > *")
+    for i in range(6):
+        e.p.wait_for_timeout(500)
+        e.foto(f"95-fiel-{i + 1}")
+        assert not e.p.locator(".pz-hoja .sin-imagen").count()
+        e.p.keyboard.press("ArrowRight")
+
+
 def _ruido(mb):
     """Una foto que no se puede comprimir, de más o menos esos MB."""
     import numpy as np
@@ -1294,6 +1308,7 @@ def presentacion_enorme(e):
     e.p.keyboard.type(" EDITADO")
     e.p.wait_for_timeout(600)
     e.foto("92-enorme-edita")
+    print("   juntar y mandar (ms):", e.js("""async () => { const v = window.barkPc.app.vista, a = performance.now(), b = await v.bytes(), c = performance.now(); await (await import(new URL('js/puente.js', location.href))).mandar(b); return [c - a, performance.now() - c].map(Math.round); }"""), flush=True)
     t = time.monotonic()
     fin = _guarda(e)
     print(f"   guardó en {time.monotonic() - t:.1f} s", flush=True)
@@ -1303,7 +1318,7 @@ def presentacion_enorme(e):
         igual(sorted(a.namelist()), sorted(b.namelist()))
         assert all(a.getinfo(n).CRC == b.getinfo(n).CRC for n in a.namelist() if "/media/" in n)
         assert any("EDITADO" in b.read(n).decode("utf-8", "replace") for n in b.namelist() if n.startswith("ppt/slides/slide"))
-    # Lo que se escribe después de guardar tampoco se pierde.
+    # Lo que se escribe después de guardar tampoco se pierde, y el cursor sigue donde estaba.
     e.p.keyboard.type(" OTRAVEZ")
     e.p.wait_for_timeout(600)
     e.p.keyboard.press("Control+s")

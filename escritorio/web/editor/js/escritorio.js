@@ -71,6 +71,8 @@ const tras = (k, f) => { const g = app[k]; app[k] = function (...a) { const r = 
 function cabecera() { const v = V(); if (v?.soloVer) for (const b of ['b-guardar', 'b-des', 'b-reh', 'b-mas']) $(b).hidden = true; document.title = (app.doc ? app.doc.nombre + ' · ' : '') + 'Bark'; $('b-atras').title = 'Volver al inicio'; $('b-ver').hidden = !v || mira.si; document.body.classList.toggle('en-inicio', !v); if (!v) as.zona.hidden || as.alterna(false); }
 tras('cabeza', () => { cabecera(); olvida(); quita(); ver('inicio'); as.hilo.replaceChildren(); if (as.abierto) as.prepara(); cuentaPalabras(); });
 tras('modo', () => { hojaWord(); ver('inicio'); pie(); }); tras('inicio', () => { cabecera(); ver('inicio'); portadaPc(); pie(); }); tras('falla', () => { cabecera(); ver('inicio'); });
+// Después de guardar se sigue escribiendo donde se iba, sin tener que hacer clic otra vez.
+tras('guardar', () => { const v = V(), r = rangoVivo(); if (!v || mira.si || cajonAbierto() || document.activeElement !== document.body) return; if (v.a instanceof HTMLTextAreaElement) return v.a.focus({ preventScroll: true }); const z = r && v.r?.zonaDe?.(r.commonAncestorContainer); if (!z) return; z.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
 tras('toco', () => { clearTimeout(tcuenta); tcuenta = setTimeout(cuentaPalabras, 700); });
 /** Word se escribe sobre una hoja del ancho real, con sus márgenes. */
 let zoomW = 1; function hojaWord() { const v = V(); if (v?.tipo !== 'docx' || app.m !== 'editar' || !v.cont) return; const s = v.d.secciones[0]; for (const [k, x] of [['w', s.w], ['ml', s.ml], ['mr', s.mr], ['mt', s.mt], ['mb', s.mb]]) v.cont.style.setProperty('--h' + k, x + 'pt'); v.cont.style.zoom = zoomW; }
