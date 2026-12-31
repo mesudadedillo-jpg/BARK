@@ -95,6 +95,16 @@ object Hud {
     }
 
     /** El anillo que rodea a los iconos: el mismo círculo con arcos del orbe, quieto para no gastar batería. */
+    /** El botón redondo grande de tocar y pausar, con un anillo de luz. */
+    class Redondo(private val color: Int) : Drawable() {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun draw(c: Canvas) { val r = minOf(bounds.width(), bounds.height()) / 2f; val x = bounds.exactCenterX(); val y = bounds.exactCenterY()
+            p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, y - r, 0f, y + r, mezclar(color, -1, 0.25f), mezclar(color, FONDO, 0.25f), Shader.TileMode.CLAMP); c.drawCircle(x, y, r * 0.86f, p); p.shader = null
+            p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.045f; p.color = mezclar(color, FONDO, 0.35f); c.drawCircle(x, y, r * 0.96f, p) }
+        override fun setAlpha(a: Int) = Unit
+        override fun setColorFilter(f: ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
+    }
     class Anillo(private val color: Int, private val d: Float, private val giro: Float = 0f) : Drawable() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }; private val o = RectF()
         override fun draw(c: Canvas) {

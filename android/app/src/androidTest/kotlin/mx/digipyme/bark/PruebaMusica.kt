@@ -82,6 +82,28 @@ class PruebaMusica : ConBark() {
         ins.startActivitySync(Intent(ctx, AudioActivity::class.java).setData(Uri.fromFile(File(ctx.cacheDir, "v_aac.mp4"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(1500); foto("23_audio_de_video")
     }
 
+    /** La pantalla grande: carátula, lo que sigue, favoritas, al azar sin cortar la que suena, y pasar a la otra sin silencio. */
+    @Test fun e_sonando() {
+        Enlaces.guardar(ctx, "Los de Prueba - Atardecer", "m4a", "audio/mp4") { o -> ins.context.assets.open("t_cancion.m4a").use { it.copyTo(o) } }
+        prender(); Ajustes(ctx).reproductor = "bark"; val l = b.canciones().sortedBy { it.titulo }; assertEquals(4, l.size); ver("canciones", "25_canciones")
+        val a = pantalla()!!; ins.runOnMainSync { Reproductor.tocar(ctx, l, l.indexOfFirst { it.titulo == "Atardecer" }) }; esperar(10_000, "que suene") { Reproductor.actual?.sonando == true }; esperar(8000, "carátula") { Reproductor.actual?.caratula != null }; foto("26_renglon")
+        toca(a, "Sonando: "); SystemClock.sleep(2500); foto("27_grande"); val s0 = vistas(a.window.decorView).filterIsInstance<mx.digipyme.bark.musica.Sonando>().single(); assertTrue(s0.isShown)
+        val e = s0.javaClass.getDeclaredField("espectro").apply { isAccessible = true }.get(s0) as mx.digipyme.bark.musica.Espectro; Log.i("BarkPrueba", "barras: ${e.barras.map { (it * 100).toInt() }}")
+        toca(a, "Me gusta"); esperar(3000, "favorita") { Listas(ctx).use { it.gusta(Reproductor.cancion!!.id) } }; toca(a, "Lo que sigue"); SystemClock.sleep(700); foto("28_cola"); toca(a, "Lo que sigue"); SystemClock.sleep(500)
+        val antes = Reproductor.cancion!!.id; val iba = Reproductor.actual!!.posicion; toca(a, "Aleatorio, apagado"); SystemClock.sleep(500); assertEquals(antes, Reproductor.cancion!!.id); assertEquals(0, Reproductor.indice); assertTrue(Reproductor.actual!!.posicion >= iba); assertEquals(4, Reproductor.cola.size)
+        toca(a, "Aleatorio, encendido"); SystemClock.sleep(300); assertEquals(l.map { it.id }, Reproductor.cola.map { it.id }); assertEquals(antes, Reproductor.cancion!!.id)
+        // Con el dedo: a un lado cambia, hacia abajo cierra.
+        val m = ctx.resources.displayMetrics; shell("input swipe ${m.widthPixels * 4 / 5} ${m.heightPixels * 2 / 5} ${m.widthPixels / 6} ${m.heightPixels * 2 / 5} 220"); esperar(6000, "cambiar con el dedo") { Reproductor.cancion!!.id != antes }; SystemClock.sleep(1500); foto("29_otra")
+        // Sin silencio entre una y otra.
+        val esta = Reproductor.cancion!!; ins.runOnMainSync { Reproductor.actual!!.irA(esta.duracion - 2500) }; esperar(15_000, "pasar sola a la siguiente") { Reproductor.cancion!!.id != esta.id && Reproductor.actual!!.sonando }; Log.i("BarkPrueba", "sin hueco: ya iba en ${Reproductor.actual!!.posicion} ms")
+        shell("input swipe ${m.widthPixels / 2} ${m.heightPixels / 3} ${m.widthPixels / 2} ${m.heightPixels * 5 / 6} 200"); esperar(5000, "cerrar hacia abajo") { !s0.isShown }; foto("29b_cerrada")
+        assertEquals("Apago la música en 30 minutos.", pedir("apaga la música en media hora")); assertTrue(Reproductor.apagaA > 0); assertEquals("Ya no la apago.", pedir("ya no apagues la música")); assertEquals("Van tus favoritas.", pedir("pon mis favoritas")); assertEquals(listOf("Atardecer"), Reproductor.cola.map { it.titulo })
+        assertEquals("La quité de tus favoritas.", pedir("ya no me gusta esta canción")); assertEquals("Aquí está lo que suena.", pedir("abre lo que está sonando")); SystemClock.sleep(2500); foto("29c_por_voz")
+    }
+    private fun vistas(v: android.view.View): List<android.view.View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { vistas(g.getChildAt(it)) } } ?: emptyList())
+    private fun pantalla(): MusicaActivity? { var a: MusicaActivity? = null; ins.runOnMainSync { a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MusicaActivity>().firstOrNull() }; return a }
+    private fun toca(a: MusicaActivity, dice: String) { var hay = false; ins.runOnMainSync { vistas(a.window.decorView).lastOrNull { it.isShown && it.isClickable && it.contentDescription?.startsWith(dice) == true }?.let { hay = true; it.performClick() } }; assertTrue("no encontré «$dice»", hay) }
+
     @Test fun d_reproductorPreferido() {
         val falso = "mx.digipyme.bark.test"; val t = Tocador(ctx) { i, _, l -> ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); l }
         val a = t.apps(); Log.i("BarkPrueba", "reproductores: ${a.map { "${it.nombre} ${it.busca}" }}"); assertTrue(a.any { it.paquete == falso && it.busca })

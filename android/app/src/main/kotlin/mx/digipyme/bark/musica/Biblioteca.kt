@@ -72,6 +72,10 @@ class Listas(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "musica.db
     fun agregar(id: Long, canciones: List<Long>) { for (c in canciones) writableDatabase.insertWithOnConflict("piezas", null, ContentValues().apply { put("lista", id); put("cancion", c) }, SQLiteDatabase.CONFLICT_IGNORE) }
     fun quitar(id: Long, canciones: List<Long>) { for (c in canciones) writableDatabase.delete("piezas", "lista=? AND cancion=?", arrayOf("$id", "$c")) }
     fun de(id: Long): List<Long> = readableDatabase.rawQuery("SELECT cancion FROM piezas WHERE lista=? ORDER BY id", arrayOf("$id")).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+    /** «Favoritas» es una lista como las demás: el corazón mete y saca la canción. */
+    fun gusta(cancion: Long): Boolean = readableDatabase.rawQuery("SELECT 1 FROM piezas p JOIN listas l ON l.id = p.lista WHERE l.nombre = ? AND p.cancion = ?", arrayOf(FAVORITAS, "$cancion")).use { it.moveToFirst() }
+    fun gustar(cancion: Long) { val id = crear(FAVORITAS); if (gusta(cancion)) quitar(id, listOf(cancion)) else agregar(id, listOf(cancion)) }
     fun nombres(): Map<Long, String> = readableDatabase.rawQuery("SELECT cancion, titulo FROM nombres", null).use { c -> buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) } }
     fun nombrar(cancion: Long, titulo: String) { writableDatabase.insertWithOnConflict("nombres", null, ContentValues().apply { put("cancion", cancion); put("titulo", titulo) }, SQLiteDatabase.CONFLICT_REPLACE) }
+    companion object { const val FAVORITAS = "Favoritas" }
 }

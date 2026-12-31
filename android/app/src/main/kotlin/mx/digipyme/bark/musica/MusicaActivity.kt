@@ -2,7 +2,6 @@ package mx.digipyme.bark.musica
 
 import android.app.Activity
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -25,11 +24,9 @@ import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import mx.digipyme.bark.Ajustes
@@ -56,24 +53,30 @@ class MusicaActivity : Activity() {
     private var lista: ListView? = null
     private var vacio: TextView? = null
     private var abajo: LinearLayout? = null
-    private var barra: SeekBar? = null
-    private var relojes: TextView? = null
+    private var cabeza: LinearLayout? = null
+    private var mini: Mini? = null
+    private lateinit var marco: FrameLayout
+    private val grande by lazy { Sonando(this, { cerrarGrande() }, { aLista(listOf(it)) }, { opciones(it) }).also { it.visibility = View.GONE; marco.addView(it, MATCH_PARENT, MATCH_PARENT) } }
+    private var abierta = false
     private var pendiente: (() -> Unit)? = null
     private var alLlegar: (() -> Unit)? = null
     private val principal = Handler(Looper.getMainLooper())
     private val caratulas = Executors.newFixedThreadPool(2)
     private val guardadas = object : LruCache<Long, Bitmap>(16 * 1024 * 1024) { override fun sizeOf(k: Long, v: Bitmap) = v.byteCount }
-    private val cambio: () -> Unit = { principal.post { if (!isDestroyed) { pie(); lista?.invalidateViews() } } }
-    private val reloj = object : Runnable { override fun run() { avance(); principal.postDelayed(this, 500) } }
+    private val cambio: () -> Unit = { principal.post { if (!isDestroyed) { pie(); if (sonaba != Reproductor.cancion?.id || eligiendo != elegia || eligiendo) { sonaba = Reproductor.cancion?.id; elegia = eligiendo; lista?.invalidateViews() } } } }
+    private var sonaba: Long? = null; private var elegia = false
+    private val reloj = object : Runnable { override fun run() { if (abierta) grande.avance() else mini?.avance(); principal.postDelayed(this, if (abierta) 250 else 500) } }
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); biblioteca = Biblioteca(this); pestana = b?.getString("pestana") ?: "canciones"; if (b == null) recibir(intent); armar(); leer() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); recibir(i); armar(); leer() }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("pestana", pestana) }
     override fun onStart() { super.onStart(); Pantallas.entra(); Reproductor.oir(cambio); principal.post(reloj); if (lista != null) { leer(); pie() } }
-    override fun onStop() { super.onStop(); Pantallas.sale(); Reproductor.dejarDeOir(cambio); principal.removeCallbacks(reloj) }
+    override fun onStop() { super.onStop(); Pantallas.sale(); Reproductor.dejarDeOir(cambio); if (abierta) grande.parar(); principal.removeCallbacks(reloj) }
     override fun onDestroy() { caratulas.shutdownNow(); super.onDestroy() }
         @Deprecated("Deprecated in Java") override fun onBackPressed() = atras()
-    private fun atras() { when { eligiendo -> dejarDeElegir(); dentro != null -> { dentro = null; armar(); pintar() }; busca.isNotEmpty() -> { busca = ""; armar(); pintar() }; else -> finish() } }
+    private fun atras() { when { abierta -> cerrarGrande(); eligiendo -> dejarDeElegir(); dentro != null -> { dentro = null; armar(); pintar() }; busca.isNotEmpty() -> { busca = ""; armar(); pintar() }; else -> finish() } }
+    private fun abrirGrande() { if (abierta || Reproductor.actual == null || Reproductor.cancion == null) return; abierta = true; grande.abrir(); grande.requestApplyInsets() }
+    private fun cerrarGrande() { if (!abierta) return; abierta = false; grande.esconder(); pie() }
     /** Lo que antes solo se conseguía hablando. */
     private fun mas() { Hud.dialogo(this).setItems(arrayOf("Elegir varias", "Sacar el audio de un video", "Descargar un enlace de audio", "Cómo se usa")) { _, i -> when (i) {
         0 -> { if (pestana != "canciones") { pestana = "canciones"; armar(); pintar() }; eligiendo = true; cambio() }
@@ -82,7 +85,9 @@ class MusicaActivity : Activity() {
 
     private fun recibir(i: Intent) {
         elegidas.clear(); eligiendo = false; busca = ""; dentro = null; val id = i.getStringExtra("cancion")?.toLongOrNull()
+        if (i.getStringExtra("ver") != "sonando") cerrarGrande()
         when (i.getStringExtra("ver")) {
+            "sonando" -> alLlegar = { abrirGrande() }
             "listas" -> pestana = "listas"; "recientes" -> { pestana = "canciones"; orden = "recientes" }
             "elegir" -> { pestana = "canciones"; alLlegar = { elegirReproductor() } }
             "renombrar" -> { pestana = "canciones"; alLlegar = { todas.firstOrNull { it.id == id }?.let { renombrar(it, i.getStringExtra("nuevo").orEmpty()) } } }
@@ -97,27 +102,40 @@ class MusicaActivity : Activity() {
     }
 
     // ------------------------------------------------------------ pantalla
+    /** La lista y lo de abajo se hacen una sola vez; al cambiar de pestaña solo cambia lo de arriba, y por eso no parpadea. */
     private fun armar() {
-        val c = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
-        c.addView(Hud.encabezado(this, tituloDe(), atras = { atras() }, acciones = if (dentro != null) emptyList() else listOf(Hud.accion(this, "Reproductor") { elegirReproductor() }, Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_mas, "Más opciones") { mas() })))
+        if (!::marco.isInitialized) { marco = FrameLayout(this).apply { setBackgroundColor(Hud.FONDO) }; setContentView(marco) }
         if (!biblioteca.conPermiso) {
+            val c = Hud.columna(this).apply { fitsSystemWindows = true }; c.addView(encabezado())
             c.addView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), 0); addView(Hud.panel(context, "Permiso").apply {
                 agregar(Hud.texto(context, "Para enseñarte tu música necesito ver los audios del teléfono. Se quedan aquí: no los subo a ningún lado.", 15f, Hud.SUAVE))
                 agregar(Hud.boton(context, "Dar permiso", Hud.VERDE) { requestPermissions(if (Build.VERSION.SDK_INT < 30) arrayOf(biblioteca.permiso, android.Manifest.permission.WRITE_EXTERNAL_STORAGE) else arrayOf(biblioteca.permiso), 1) }, 10, WRAP_CONTENT) }) })
-            lista = null; setContentView(c); return
+            lista = null; marco.removeAllViews(); marco.addView(c, MATCH_PARENT, MATCH_PARENT); marco.requestApplyInsets(); return
         }
-        if (dentro == null) c.addView(Hud.pestanas(this, listOf("canciones" to "Canciones", "artistas" to "Artistas", "listas" to "Listas"), pestana) { pestana = it; dejarDeElegir(false); armar(); pintar() })
-        if (pestana == "canciones" || dentro != null) c.addView(Hud.fila(this).apply { setPadding(dp(16), dp(12), dp(16), dp(6))
-            addView(Hud.campo(context, "Buscar canción o artista", busca).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT
-                addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable) { busca = s.toString(); pintar() }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit }) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-            if (dentro?.first != "lista") addView(Hud.boton(context, mapOf("nombre" to "A-Z", "recientes" to "Nuevas", "artista" to "Artista")[orden]!!) { orden = when (orden) { "nombre" -> "recientes"; "recientes" -> "artista"; else -> "nombre" }; armar(); pintar() }.apply { contentDescription = "Orden: $text. Toca para cambiarlo" })
-        })
-        vacio = Hud.texto(this, "", 15f, Hud.SUAVE).apply { setPadding(dp(16), dp(12), dp(16), dp(12)); visibility = View.GONE }; c.addView(vacio)
-        lista = ListView(this).apply { divider = null; adapter = Adaptador(); isFastScrollEnabled = true; clipToPadding = false }
-        c.addView(lista, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        abajo = Hud.columna(this).apply { setBackgroundColor(Hud.PANEL) }; c.addView(abajo)
-        setContentView(c); pie()
+        if (lista == null) {
+            val c = Hud.columna(this).apply { fitsSystemWindows = true }; cabeza = Hud.columna(this); c.addView(cabeza)
+            vacio = Hud.texto(this, "", 15f, Hud.SUAVE).apply { setPadding(dp(16), dp(12), dp(16), dp(12)); visibility = View.GONE }; c.addView(vacio)
+            lista = ListView(this).apply { divider = null; adapter = Adaptador(); isFastScrollEnabled = true; clipToPadding = false; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(16)) }
+            c.addView(lista, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            mini = Mini().also { it.visibility = View.GONE; c.addView(it) }; abajo = Hud.columna(this).apply { setBackgroundColor(Hud.PANEL); visibility = View.GONE }; c.addView(abajo)
+            marco.removeAllViews(); marco.addView(c, MATCH_PARENT, MATCH_PARENT); marco.requestApplyInsets()
+        } else lista!!.apply { alpha = 0.25f; animate().alpha(1f).setDuration(180); setSelection(0) }
+        cabeza!!.apply { removeAllViews(); addView(encabezado())
+            if (dentro == null) addView(Hud.pestanas(context, listOf("canciones" to "Canciones", "artistas" to "Artistas", "listas" to "Listas"), pestana) { pestana = it; dejarDeElegir(false); armar(); pintar() })
+            if (pestana == "canciones" || dentro != null) {
+                addView(Hud.fila(context).apply { setPadding(dp(16), dp(12), dp(16), dp(4))
+                    addView(Hud.campo(context, "Buscar canción o artista", busca).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT
+                        addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable) { busca = s.toString(); pintar() }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit }) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+                    if (dentro?.first != "lista") addView(Hud.boton(context, mapOf("nombre" to "A-Z", "recientes" to "Nuevas", "artista" to "Artista")[orden]!!) { orden = when (orden) { "nombre" -> "recientes"; "recientes" -> "artista"; else -> "nombre" }; armar(); pintar() }.apply { contentDescription = "Orden: $text. Toca para cambiarlo" })
+                })
+                addView(Hud.fila(context).apply { setPadding(dp(16), dp(4), dp(16), dp(6)); fun b(t: String, i: Int, color: Int, alAzar: Boolean) = addView(Hud.boton(context, t, color) { val l = filas.filterIsInstance<Cancion>(); if (l.isEmpty()) aviso("Aquí no hay canciones.") else Reproductor.tocar(context, l, revuelto = alAzar) }.apply { ctxIcono(this, i, color) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { if (!alAzar) marginEnd = dp(8) })
+                    b("Tocar todo", mx.digipyme.bark.R.drawable.i_tocar, Hud.VERDE, false); b("Al azar", mx.digipyme.bark.R.drawable.i_aleatorio, Hud.LINEA, true) })
+            }
+        }
+        pie()
     }
+    private fun ctxIcono(b: TextView, i: Int, color: Int) { val d = getDrawable(i)!!.mutate(); d.setTint(color); d.setBounds(0, 0, dp(18), dp(18)); b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(8); b.setPadding(dp(16), 0, dp(16), 0) }
+    private fun encabezado() = Hud.encabezado(this, tituloDe(), atras = { atras() }, acciones = if (dentro != null) emptyList() else listOf(Hud.accion(this, "Reproductor") { elegirReproductor() }, Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_mas, "Más opciones") { mas() }))
     private fun tituloDe() = dentro?.let { (q, n) -> if (q == "artista") n else Listas(this).use { l -> l.todas().firstOrNull { it.id == n.toLong() }?.nombre } ?: "Lista" } ?: "Música"
 
     private fun visibles(): List<Cancion> {
@@ -144,9 +162,10 @@ class MusicaActivity : Activity() {
 
     // ------------------------------------------------------------ abajo: lo que suena, o lo que elegiste
     private fun pie() {
-        val p = abajo ?: return; p.removeAllViews(); barra = null; relojes = null
+        if (abierta) grande.pon()
+        val p = abajo ?: return
         if (eligiendo) {
-            p.setPadding(dp(16), dp(10), dp(16), dp(12))
+            mini?.visibility = View.GONE; p.visibility = View.VISIBLE; p.removeAllViews(); p.setPadding(dp(16), dp(10), dp(16), dp(12))
             p.addView(Hud.texto(this, if (elegidas.isEmpty()) "Toca las que quieras" else "${elegidas.size} ${if (elegidas.size == 1) "elegida" else "elegidas"} · ${Almacen.peso(sel().sumOf { it.tamano })}", 15f))
             p.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(Hud.fila(context).apply {
                 fun mas(t: String, color: Int = Hud.LINEA, f: () -> Unit) = addView(Hud.boton(context, t, color, f), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8); topMargin = dp(8) })
@@ -155,25 +174,35 @@ class MusicaActivity : Activity() {
                 mas("Compartir") { conAlgo { compartir(it) } }; mas("Borrar", Hud.ROSA) { conAlgo { borrar(it) } }; mas("Todas") { filas.filterIsInstance<Cancion>().forEach { elegidas += it.id }; cambio() }; mas("Cancelar") { dejarDeElegir() }
             }) }); return
         }
-        val c = Reproductor.cancion; val r = Reproductor.actual
-        if (c == null || r == null) { p.setPadding(0, 0, 0, 0); return }
-        p.setPadding(dp(16), dp(10), dp(16), dp(10))
-        p.addView(Hud.fila(this).apply {
-            addView(Hud.columna(context).apply { addView(linea(c.titulo, 16f, Hud.TEXTO)); addView(linea(c.artista.ifBlank { SIN }, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            relojes = Hud.texto(context, "", 13f, Hud.SUAVE); addView(relojes)
-        })
-        barra = SeekBar(this).apply { max = c.duracion.toInt().coerceAtLeast(1); contentDescription = "Avance de la canción"; progressTintList = ColorStateList.valueOf(Hud.LINEA); thumbTintList = ColorStateList.valueOf(Hud.ACENTO)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar, v: Int, mio: Boolean) = Unit; override fun onStartTrackingTouch(s: SeekBar) { s.tag = true }; override fun onStopTrackingTouch(s: SeekBar) { s.tag = null; Reproductor.actual?.irA(s.progress.toLong()) } }) }
-        p.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
-        p.addView(Hud.fila(this).apply { gravity = Gravity.CENTER
-            fun b(icono: Int, dice: String, color: Int = Hud.TEXTO, f: () -> Unit) = addView(ImageButton(context).apply { setImageResource(icono); imageTintList = ColorStateList.valueOf(color); background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f)); contentDescription = dice; setOnClickListener { f() } }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
-            b(android.R.drawable.ic_media_previous, "Anterior") { r.anterior() }; b(if (r.sonando) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, if (r.sonando) "Pausa" else "Reproducir", Hud.VERDE) { if (r.sonando) r.pausar() else r.seguir() }; b(android.R.drawable.ic_media_next, "Siguiente") { r.siguiente() }
-            addView(Hud.boton(context, listOf("No repetir", "Repite una", "Repite todo")[Reproductor.repetir], if (Reproductor.repetir > 0) Hud.VERDE else Hud.LINEA) { Reproductor.repetir = (Reproductor.repetir + 1) % 3; pie() }.apply { textSize = 13f; setPadding(dp(8), 0, dp(8), 0) }, LinearLayout.LayoutParams(0, dp(48), 1.5f))
-        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
-        avance()
+        p.visibility = View.GONE; mini?.pon()
+    }
+
+    /** El renglón de lo que suena. Se toca o se desliza hacia arriba para verlo en grande. */
+    private inner class Mini : LinearLayout(this@MusicaActivity) {
+        private val raya = View(context).apply { setBackgroundColor(Hud.LINEA); pivotX = 0f; scaleX = 0f }
+        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
+        private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
+        private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.VERDE) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
+        private var cual = -1L; private var y0 = 0f
+        init {
+            orientation = VERTICAL; setBackgroundColor(Hud.PANEL); isClickable = true; isFocusable = true; setOnClickListener { abrirGrande() }
+            addView(raya, LayoutParams(MATCH_PARENT, dp(2)))
+            addView(Hud.fila(context).apply { setPadding(dp(16), dp(6), dp(6), dp(6)); addView(FrameLayout(context).apply { addView(foto, MATCH_PARENT, MATCH_PARENT); addView(letra, MATCH_PARENT, MATCH_PARENT) }, LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) })
+                addView(Hud.columna(context).apply { addView(nombre); addView(nota) }, LayoutParams(0, WRAP_CONTENT, 1f)); addView(play); addView(Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_sigue, "Siguiente") { Reproductor.actual?.siguiente() }) })
+        }
+        override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) y0 = e.rawY; return e.actionMasked == android.view.MotionEvent.ACTION_MOVE && y0 - e.rawY > dp(18) }
+        @android.annotation.SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent): Boolean { if (e.actionMasked == android.view.MotionEvent.ACTION_MOVE && y0 - e.rawY > dp(18)) { isPressed = false; cancelPendingInputEvents(); abrirGrande(); return true }; return super.onTouchEvent(e) }
+        fun pon() {
+            val c = Reproductor.cancion; val r = Reproductor.actual
+            if (c == null || r == null) { visibility = View.GONE; cual = -1; return }
+            if (visibility != View.VISIBLE) { visibility = View.VISIBLE; translationY = dp(40f); animate().translationY(0f).setDuration(200) }
+            if (cual != c.id) { cual = c.id; nombre.text = c.titulo; nota.text = c.artista.ifBlank { SIN }; contentDescription = "Sonando: ${c.nombre}. Toca para verla en grande"; avance() }
+            val b = r.caratula; foto.setImageBitmap(b); letra.text = if (b == null) c.titulo.take(1).uppercase() else ""; raya.setBackgroundColor(r.tinte ?: Hud.LINEA)
+            val s = r.sonando; play.setImageResource(if (s) mx.digipyme.bark.R.drawable.i_pausa else mx.digipyme.bark.R.drawable.i_tocar); play.contentDescription = if (s) "Pausa" else "Reproducir"
+        }
+        fun avance() { val r = Reproductor.actual ?: return; val d = Reproductor.cancion?.duracion ?: 0; if (visibility == View.VISIBLE && d > 0) raya.scaleX = (r.posicion.toFloat() / d).coerceIn(0f, 1f) }
     }
     private fun linea(t: String, tam: Float, color: Int) = Hud.texto(this, t, tam, color).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-    private fun avance() { val b = barra ?: return; val r = Reproductor.actual ?: return; if (b.tag == null) b.progress = r.posicion.toInt(); relojes?.text = "${AudioActivity.tiempo(r.posicion)} / ${AudioActivity.tiempo(Reproductor.cancion?.duracion ?: 0)}" }
 
     // ------------------------------------------------------------ elegir varias
     private fun sel() = todas.filter { it.id in elegidas }
@@ -264,7 +293,7 @@ class MusicaActivity : Activity() {
                     mas.visibility = View.VISIBLE; mas.text = if (eligiendo) (if (si) "✓" else "○") else "⋮"; mas.contentDescription = "Opciones de ${x.titulo}"; mas.setOnClickListener { if (eligiendo) marcar(x) else opciones(x) }
                     setOnClickListener { if (eligiendo) marcar(x) else tocar(x) }; setOnLongClickListener { marcar(x); true }; contentDescription = "${x.nombre}${if (si) ", elegida" else ""}${if (suena) ", sonando" else ""}"
                     if (cual != x.id) { cual = x.id; foto.setImageDrawable(null); letra.text = x.titulo.take(1).uppercase(); val b = guardadas.get(x.id); if (b != null) { foto.setImageBitmap(b); letra.text = "" } else if (Build.VERSION.SDK_INT >= 29) runCatching { caratulas.execute {
-                        val m = runCatching { contentResolver.loadThumbnail(x.uri, Size(dp(56), dp(56)), null) }.getOrNull() ?: return@execute; runOnUiThread { guardadas.put(x.id, m); if (cual == x.id) { foto.setImageBitmap(m); letra.text = "" } } } } }
+                        if (cual != x.id) return@execute; val m = runCatching { contentResolver.loadThumbnail(x.uri, Size(dp(56), dp(56)), null) }.getOrNull() ?: return@execute; runOnUiThread { guardadas.put(x.id, m); if (cual == x.id) { foto.setImageBitmap(m); letra.text = "" } } } } }
                 }
                 is Grupo -> {
                     cual = -1; foto.setImageDrawable(null); letra.text = x.nombre.take(1).uppercase(); nombre.text = x.nombre; nota.text = if (x.n == 1) "1 canción" else "${x.n} canciones"; mas.text = "⋮"; mas.visibility = if (x.que == "lista") View.VISIBLE else View.INVISIBLE; mas.contentDescription = "Opciones de ${x.nombre}"
