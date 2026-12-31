@@ -39,11 +39,12 @@ def pedir_a_otro(orden: dict) -> bool:
 
 
 def crear():
-    from escritorio import centro, editor, encima
+    from escritorio import centro, editor, encima, limpieza
     from escritorio.servidor import Servidor
     s = Servidor()
     editor.poner(s)
     centro.poner(s)
+    limpieza.poner(s)
     s.encima = encima.Encima(s)
     s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
     return s

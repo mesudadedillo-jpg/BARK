@@ -14,7 +14,7 @@ from escritorio import ia_texto, rutas
 from escritorio.archivero import Falla
 from nucleo import actualizador, aplicar
 
-PAGINAS = {"inicio": (1080, 760), "spotify": (440, 780), "respuestas": (980, 760), "voz": (760, 720), "actualizaciones": (760, 680), "guia": (880, 760)}
+PAGINAS = {"inicio": (1080, 760), "spotify": (440, 780), "respuestas": (980, 760), "voz": (760, 720), "actualizaciones": (760, 680), "guia": (880, 760), "limpieza": (1040, 780)}
 #: Otras formas de pedir cada una, por voz o en la línea de comandos.
 OTROS = {"herramientas": "inicio", "centro": "inicio", "musica": "spotify", "música": "spotify", "version": "actualizaciones", "ayuda": "guia"}
 
@@ -24,9 +24,10 @@ def abrir_pagina(s, nombre: str, **_):
     if nombre == "encima":
         from nucleo import mirada
         return s.encima.aparecer(mirada.ventana_de_trabajo())
-    if nombre not in PAGINAS:
-        nombre = "inicio"
-    return s.ventana("centro/index.html#" + nombre, tamano=PAGINAS[nombre])
+    base = nombre.split("/")[0]
+    if base not in PAGINAS:
+        nombre = base = "inicio"
+    return s.ventana("centro/index.html#" + nombre, tamano=PAGINAS[base])
 
 
 def _version() -> str:

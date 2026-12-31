@@ -83,7 +83,8 @@ if h:
     revisa("la ventana de trabajo sigue siendo la otra", mirada.ventana_de_trabajo() == hwnd, mirada.titulo_de(mirada.ventana_de_trabajo()))
 foto("62-encima")
 mirada._teclas(0x1B)
-time.sleep(1)
+time.sleep(1.5)
+foto("62b-tras-esc")
 revisa("Esc la esconde y regresa al programa", h and not u.IsWindowVisible(h) and mirada.ventana_actual() == hwnd, mirada.titulo_de(mirada.ventana_actual()))
 
 pagina = casa / "p.html"

@@ -2,10 +2,11 @@
 import { $, el, icono as icoBase, tostada, mensaje, preguntar, esperar, peso } from './js/ui.js';
 import { pedirA, decir, escuchar } from './js/puente.js';
 import { encima } from './encima.js';
+import { limpieza } from './limpieza.js';
 const EXTRA = { enviar: 'M4 12l16-8-6 16-3-7zM11 13l9-9', traducir: 'M3 5h10M8 3v2M11 5c-1 5-4 8-8 10M5 8c1 3 4 6 7 7M12 21l4.500-11L21 21M13.500 17.500h6', enlace: 'M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1', telefono: 'M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z', correo: 'M3 6h18v12H3zM3 7l9 6 9-6', seleccion: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8', encima: 'M3 5h18v14H3zM11 11h7v5h-7z', otra: 'M20 11A8 8 0 105.500 17.500M20 4v7h-7', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z', cerrar: 'M6 6l12 12M18 6L6 18', tarjetas: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', mezclar: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', repetir: 'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3', uno: 'M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3M11 10l1.5-1v6', musica: 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z', crear: 'M6 3h9l4 4v14H6zM14 3v5h5M12.500 11v6M9.500 14h6', anterior: 'M19 5v14L8 12zM5 5v14', siguiente: 'M5 5v14l11-7zM19 5v14' };
 const icono = n => { if (!EXTRA[n]) return icoBase(n); const s = icoBase('no'); s.firstChild.setAttribute('d', EXTRA[n]); return s; };
-const P = $('pagina'), quien = () => location.hash.slice(1) || 'inicio', tiempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const MENU = [['inicio', 'Herramientas', 'tarjetas'], ['respuestas', 'Respuestas', 'notas'], ['voz', 'Voz', 'voz'], ['actualizaciones', 'Actualizaciones', 'reloj'], ['guia', 'Cómo se usa', 'ayuda']];
+const P = $('pagina'), quien = () => location.hash.slice(1).split('/')[0] || 'inicio', tiempo = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const MENU = [['inicio', 'Herramientas', 'tarjetas'], ['limpieza', 'Limpieza', 'limpiar'], ['respuestas', 'Respuestas', 'notas'], ['voz', 'Voz', 'voz'], ['actualizaciones', 'Actualizaciones', 'reloj'], ['guia', 'Cómo se usa', 'ayuda']];
 let sale = null, version = '';
 const falla = e => tostada(mensaje(e), 6000);
 const pide = async (q, d, parte) => { try { return await pedirA('c:' + q, d, parte); } catch (e) { falla(e); return null; } };
@@ -19,7 +20,7 @@ const oir = t => pide('oir', { texto: t });
 
 export { pide, boton, ico, pieza, llave, linea, icono };
 const PAGINAS = {
-  encima,
+  encima, limpieza,
   async inicio() {
     P.replaceChildren(el('h1', {}, 'Herramientas'), el('p', {}, 'Todo funciona en tu PC, sin internet, salvo buscar canciones y bajar versiones.'));
     const r = await pide('inicio') || { atento: {}, recientes: [] }; version = r.version; menu();
@@ -30,6 +31,7 @@ const PAGINAS = {
       pieza('crear', 'Crear un documento', 'Con portada y formato', () => abre({ que: 'crear' })),
       pieza('escanear', 'Imagen a PDF', 'Recorta, aplana y mejora tus fotos', () => abre({ que: 'fotos' })),
       pieza('encima', 'Bark encima', 'Lee, corrige y copia en cualquier programa. Ctrl + Alt + B', () => abre({ pagina: 'encima' })),
+      pieza('limpiar', 'Limpieza', 'Qué ocupa tu disco y qué frena tu PC', () => abre({ pagina: 'limpieza' })),
       pieza('voz', 'Bark', 'La ventana principal, para platicar', () => pide('bark')),
       r.pendiente ? pieza('reloj', 'Versión nueva lista', 'Se instala al reiniciar', () => { location.hash = 'actualizaciones'; }) : null));
     P.append(el('h2', {}, 'Siempre atento'), el('div', { clase: 'c-caja' },

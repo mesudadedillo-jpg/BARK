@@ -669,8 +669,66 @@ def bark_encima(e):
         time.sleep(.3)
         assert Path(f"{sale}.boton").is_file(), "no se oprimió el botón"
         c.foto("40-encima-ordenes")
+        escondio = []
+        e.s.encima.esconder = lambda: escondio.append(1)
+        campo.press("Escape")
+        time.sleep(.6)
+        assert escondio, "Esc no la escondió"
     finally:
         p.kill()
+
+
+@prueba
+def limpieza(e):
+    """Con una casa de mentira: marcar, confirmar y que de verdad termine en la Papelera."""
+    import random
+    from nucleo import limpieza as L
+    casa = CASA / "casa"
+    for n in ("Descargas", "Documentos", "Imágenes"):
+        (casa / n).mkdir(parents=True)
+    dato = random.Random(4).randbytes(60_000)
+    (casa / "Documentos/Reporte de estadía.pdf").write_bytes(dato)
+    (casa / "Descargas/Reporte de estadía (1).pdf").write_bytes(dato)
+    (casa / "Descargas/instalador_zoom.exe").write_bytes(dato[:50_000])
+    (casa / "Descargas/pelicula.mkv.crdownload").write_bytes(b"0" * 40_000)
+    shutil.copy(MUESTRAS / "foto.jpg", casa / "Imágenes/Captura de pantalla 2025-03-02.jpg")
+    shutil.copy(MUESTRAS / "foto.jpg", casa / "Imágenes/Vacaciones.jpg")
+    os.environ["BARK_CASA_PRUEBA"] = str(casa)
+    vieja = Path(tempfile.gettempdir()) / "bark_sobra_vieja.tmp"
+    vieja.write_bytes(dato)
+    os.utime(vieja, (time.time() - 5 * 86400,) * 2)
+    try:
+        c = Centro(e, "limpieza")
+        c.espera("document.querySelectorAll('.c-pieza').length >= 6 && document.querySelectorAll('.l-medidas .c-caja').length >= 3 && document.querySelectorAll('.l-marca').length >= 2", timeout=60000)
+        c.foto("41-limpieza")
+        c.p.locator(".c-pieza", has_text="Archivos repetidos").click()
+        c.p.get_by_text("Reporte de estadía (1).pdf").wait_for()
+        assert c.js("document.querySelectorAll('.l-marca:checked').length") == 2 and c.js("[...document.querySelectorAll('.l-marca:checked')].some(x => /\\(1\\)/.test(x.getAttribute('aria-label')))")
+        c.foto("42-repetidos")
+        c.p.get_by_role("button", name="Mandar a la Papelera").click()
+        assert (casa / "Descargas/Reporte de estadía (1).pdf").exists(), "borró sin confirmar"
+        c.foto("43-confirmar")
+        antes = L.papelera()[0]
+        c.p.get_by_role("button", name="Mandarlos").click()
+        c.espera("/en la Papelera/.test(document.querySelector('#tostada').textContent)", timeout=30000)
+        assert not (casa / "Descargas/Reporte de estadía (1).pdf").exists() and (casa / "Documentos/Reporte de estadía.pdf").exists()
+        igual(L.papelera()[0], antes + 2)
+        c.p.get_by_role("button", name="Regresar").click()
+        c.p.locator(".c-pieza", has_text="Instaladores y descargas").click()
+        c.p.get_by_text("pelicula.mkv.crdownload").wait_for()
+        igual(c.js("document.querySelectorAll('.l-marca:checked').length"), 0)
+        c.p.get_by_role("button", name="Regresar").click()
+        c.p.get_by_role("button", name=re.compile("^Borrar ")).click(timeout=60000)
+        assert vieja.exists()
+        c.p.get_by_role("button", name="Borrar", exact=True).click()
+        c.espera("/Liberé/.test(document.querySelector('#tostada').textContent)", timeout=30000)
+        assert not vieja.exists()
+        c.p.get_by_role("button", name="Elegir", exact=True).click()
+        c.espera("document.querySelector('.llave') || /Ninguno/.test(document.body.innerText)", timeout=40000)
+        c.foto("44-arranque")
+    finally:
+        os.environ.pop("BARK_CASA_PRUEBA", None)
+        vieja.unlink(missing_ok=True)
 
 
 @prueba

@@ -129,7 +129,7 @@ if __name__ == "__main__":
 
 class TestOptimizacion(unittest.TestCase):
     def test_ordenes_de_optimizacion(self):
-        for frase in ("optimiza mi pc", "acelera la computadora", "mi pc va lenta", "limpia mi pc", "mejora el rendimiento de mi pc"):
+        for frase in ("optimiza mi pc", "acelera la computadora", "mejora el rendimiento de mi pc"):
             self.assertEqual(_accion_directa(frase), ("optimizar_pc", {}), frase)
         self.assertEqual(_accion_directa("optimiza la ram"), ("liberar_ram_avanzada", {}))
         self.assertEqual(_accion_directa("modo alto rendimiento"), ("plan_de_energia", {"modo": "alto rendimiento"}))

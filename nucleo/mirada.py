@@ -193,6 +193,38 @@ if ES_WINDOWS:
             _suelta(e)
         _suelta(u)
 
+    def _manda(h: int, que: int, a: int = 0, b=0) -> int:
+        """SendMessage que no se queda esperando a un programa trabado."""
+        r = ctypes.c_size_t()
+        _u.SendMessageTimeoutW(W.HWND(h), que, ctypes.c_size_t(a), b, 2, 400, ctypes.byref(r))
+        return r.value
+
+    def _clasico(m: Mirada) -> str:
+        """Los cuadros de texto de siempre (Edit y RichEdit) no siempre cuentan su selección: se les pregunta directo. → todo su texto"""
+        class _GUI(ctypes.Structure):
+            _fields_ = [("n", W.DWORD), ("f", W.DWORD), ("activa", W.HWND), ("foco", W.HWND), ("captura", W.HWND), ("menu", W.HWND), ("mueve", W.HWND), ("cursor", W.HWND), ("r", W.RECT)]
+        d = _GUI(n=ctypes.sizeof(_GUI))
+        _u.GetGUIThreadInfo(_u.GetWindowThreadProcessId(m.hwnd, None), ctypes.byref(d))
+        n = ctypes.create_unicode_buffer(80)
+        _u.GetClassNameW(W.HWND(d.foco), n, 80)
+        clase = n.value.lower()
+        if not d.foco or "edit" not in clase:
+            return ""
+        estilo = _u.GetWindowLongW(W.HWND(d.foco), -16)
+        if "rich" not in clase and estilo & 0x20:  # ES_PASSWORD
+            m.clave = True
+            return ""
+        m.editable = not estilo & 0x800  # ES_READONLY
+        largo = min(_manda(d.foco, 0x0E), 400000)
+        b = ctypes.create_unicode_buffer(largo + 2)
+        _manda(d.foco, 0x0D, largo + 1, b)
+        t = b.value.replace("\r\n", "\n") if "rich" in clase else b.value
+        x = _manda(d.foco, 0xB0)  # EM_GETSEL: dónde empieza y dónde acaba
+        i, j = x & 0xFFFF, x >> 16 & 0xFFFF
+        if i < j and not m.seleccion:
+            m.seleccion = t[i:j].replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+        return t
+
     def _todo(m: Mirada) -> None:
         """El texto a la vista. Primero el de documentos y cuadros de texto; si no hay, los letreros de la ventana."""
         u = _uia()
@@ -235,6 +267,8 @@ if ES_WINDOWS:
             _suelta(lista, cond)
             mejor = max(mejor, "\n".join(x for x in _unicos(letreros) if re.search(r"\w", x)), key=len)
         _suelta(raiz, u)
+        if len(mejor) < 60:
+            mejor = max(mejor, _clasico(m), key=len)
         m.texto = limpio(mejor)
 
     def _sin_acentos(t: str) -> str:
@@ -467,6 +501,8 @@ def mirar(hwnd: int = 0, tope: float = 0.9) -> Mirada:
     hwnd = hwnd or ventana_actual()
     m = Mirada(hwnd, titulo_de(hwnd), programa_de(hwnd))
     _con_tiempo(_seleccion, m, tope=tope)
+    if not m.seleccion and not m.clave:
+        _con_tiempo(_clasico, m, tope=0.6)
     return m
 
 
