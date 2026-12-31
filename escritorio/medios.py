@@ -198,9 +198,12 @@ class Taller:
                 p.d["falla"] = "" if falla == "Cancelado." else falla
                 p.guardar()
             self.di("m_fin", tipo=t["tipo"], id=t["id"], falla=falla, r=r)
-            if falla != "Cancelado." and not self.ventanas():
-                from nucleo import reloj
-                reloj.avisar_ahora(f"{falla} ({t['titulo']})" if falla else {"oir": f"Ya pasé a texto «{t['titulo']}».", "quemar": f"Tu video con subtítulos quedó en {(r or {}).get('lugar', 'Documentos › Bark')}.", "fotos": "Terminé con tus fotos.", "sacar": f"El audio de «{t['titulo']}» quedó en Documentos › Bark."}[t["tipo"]])
+            try:
+                if falla != "Cancelado." and not self.ventanas():
+                    from nucleo import reloj
+                    reloj.avisar_ahora(f"{falla} ({t['titulo']})" if falla else {"oir": f"Ya pasé a texto «{t['titulo']}».", "quemar": f"Tu video con subtítulos quedó en {(r or {}).get('lugar', 'Documentos › Bark')}.", "fotos": "Terminé con tus fotos.", "sacar": f"El audio de «{t['titulo']}» quedó en Documentos › Bark."}[t["tipo"]])
+            except OSError as e:
+                print(f"[MEDIOS] aviso: {e}")
             self.s.trabajos -= 1  # hasta aquí: sin ventanas ni trabajos, Bark se cierra
 
     # ------------------------------------------------------------ oír
