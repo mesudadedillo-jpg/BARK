@@ -83,7 +83,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
 
     private fun armarAbajo() {
         val x = p ?: return; abajo.removeAllViews(); val t = Tareas.de(x) ?: Tareas.quemando(x); lista.visibility = if (enEstilo) View.GONE else View.VISIBLE; (panel.parent as View).visibility = if (enEstilo) View.VISIBLE else View.GONE
-        if (t != null) { abajo.addView(Hud.boton(this, "Cancelar", Hud.ROSA) { Tareas.cancelar(t); cambio() }); return }
+        if (t != null) { abajo.addView(Hud.boton(this, "Cancelar") { Tareas.cancelar(t); cambio() }); return }
         if (!x.listo) { abajo.addView(Hud.boton(this, if (x.hechoMs > 0) "Seguir donde me quedé" else "Intentar otra vez") { intentar { Tareas.transcribir(this, x, true) }; cambio() }); return }
         val g = guardado
         abajo.addView(rejilla(listOf(Hud.boton(this, if (enEstilo) "Ver el texto" else "Cómo se ven") { enEstilo = !enEstilo; if (enEstilo) armarEstilo(); armarAbajo(); cambio() }, Hud.boton(this, "Agregar uno") { agregarUno() }, Hud.boton(this, "Guardar SRT") { srt() },

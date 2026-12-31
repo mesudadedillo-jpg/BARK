@@ -46,10 +46,10 @@ class MediosActivity : PantallaMedios() {
         val t: Trabajo? = Tareas.actual ?: Tareas.cola.peek(); val clave = "${t.hashCode()} ${Tareas.grabando > 0} ${Tareas.ultimo.hashCode()} ${Tareas.cola.size}"
         if (clave != pintado) {
             pintado = clave; enCurso.removeAllViews()
-            if (Tareas.grabando > 0) enCurso.addView(Hud.panel(this, "Grabando").apply { agregar(Hud.texto(context, "", 30f, Hud.LINEA, true).apply { tag = "reloj" }); agregar(Hud.boton(context, "Terminar y pasar a texto", Hud.ROSA) { ServicioMedios.terminar(context) }, 10) })
+            if (Tareas.grabando > 0) enCurso.addView(Hud.panel(this, "Grabando").apply { agregar(Hud.texto(context, "", 30f, Hud.LINEA, true).apply { tag = "reloj" }); agregar(Hud.boton(context, "Terminar y pasar a texto") { ServicioMedios.terminar(context) }, 10) })
             if (t != null) enCurso.addView(Hud.panel(this, when (t) { is Trabajo.Transcribir -> "Pasando a texto"; is Trabajo.Quemar -> "Poniendo subtítulos"; is Trabajo.Imagenes -> "Trabajando en tus fotos" }).apply {
                 agregar(Hud.texto(context, t.titulo, 16f)); agregar(barra().apply { tag = "barra" }, 10); agregar(Hud.texto(context, "", 13f, Hud.SUAVE).apply { tag = "falta" }, 6)
-                agregar(rejilla(listOf(Hud.boton(context, "Ver") { ver(t) }, Hud.boton(context, "Cancelar", Hud.ROSA) { Tareas.cancelar(t) })), 10) })
+                agregar(rejilla(listOf(Hud.boton(context, "Ver") { ver(t) }, Hud.boton(context, "Cancelar") { Tareas.cancelar(t) })), 10) })
             recientes()
         }
         enCurso.findViewWithTag<TextView>("reloj")?.text = "${Subtitulos.minuto(System.currentTimeMillis() - Tareas.grabando)}  ${"▮".repeat((Tareas.nivel * 24).toInt().coerceIn(0, 12))}"

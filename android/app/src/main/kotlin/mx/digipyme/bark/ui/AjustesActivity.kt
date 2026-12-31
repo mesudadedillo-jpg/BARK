@@ -234,7 +234,7 @@ class AjustesActivity : Activity() {
             val id = a.datos.getLong("bajando_${m.clave}", -1)
             agregar(Hud.fila(context).apply {
                 when {
-                    id >= 0 && !listo -> { addView(Hud.boton(context, "Cancelar descarga", Hud.ROSA) { sistema<DownloadManager>().remove(id); a.datos.edit().remove("bajando_${m.clave}").apply(); armar() }); seguir(m, id, estado) }
+                    id >= 0 && !listo -> { addView(Hud.boton(context, "Cancelar descarga") { sistema<DownloadManager>().remove(id); a.datos.edit().remove("bajando_${m.clave}").apply(); armar() }); seguir(m, id, estado) }
                     listo -> {
                         if (m != activo) addView(Hud.boton(context, "Usar") { a.modelo = m.clave; a.velocidadModelo = 0f; armar() })
                         addView(Hud.boton(context, "Borrar", Hud.ROSA) { preguntar("¿Borro ${m.nombre}? Tendrías que bajarlo otra vez.") { Catalogo.borrar(context, m); armar() } })

@@ -115,7 +115,7 @@ class FotosActivity : PantallaMedios() {
     private fun pintarPie() {
         pie.removeAllViews(); pie.tag = null; val t = trabajo
         if (fotos.isEmpty()) { pie.addView(Hud.boton(this, "Elegir fotos", Hud.VERDE) { pedirFotos() }); return }
-        if (t != null && !t.acabo) { pie.addView(Hud.boton(this, "Cancelar", Hud.ROSA) { Tareas.cancelar(t) }); return }
+        if (t != null && !t.acabo) { pie.addView(Hud.boton(this, "Cancelar") { Tareas.cancelar(t) }); return }
         if (t != null) { pie.tag = "hecho"; pie.addView(rejilla(listOfNotNull(if (t.hechas.isNotEmpty()) Hud.boton(this, "Compartir", Hud.VERDE) { startActivity(Archivos.compartir(t.hechas.map { it.uri }, "image/*")) } else null, if (t.hechas.isNotEmpty()) Hud.boton(this, "Ver") { ver(t.hechas[0]) } else null, Hud.boton(this, "Hacerle otra cosa") { trabajo = null; val o = original; if (o == null) poner(fotos) else { foto.poner(o, if (que == Que.FONDO) recorte else null); pintar() } }), 3)); return }
         if (trabajando.isNotEmpty()) return
         if (que == Que.FONDO && fotos.size == 1 && recorte == null) { pie.addView(Hud.boton(this, "Elegir otra foto") { pedirFotos() }); return }
