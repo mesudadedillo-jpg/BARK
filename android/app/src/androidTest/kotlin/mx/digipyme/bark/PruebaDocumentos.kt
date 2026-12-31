@@ -91,10 +91,7 @@ class PruebaDocumentos : ConBark() {
     private val PIXEL = "(()=>{const c=app.vista.caja.children[0].querySelector('canvas');return [c.width,c.height,...c.getContext('2d').getImageData(4,4,1,1).data]})()"
     private val MEDIO = "(()=>{const r=app.vista.sel.e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"
     /** Un toque de verdad en un punto de la página web. */
-    /** En el emulador a veces se atora otra app (su pantalla de inicio) y su aviso tapa la nuestra: se cierra. Si la atorada fuera Bark, se queda y la prueba falla. */
-    private fun sinAvisosAjenos() { val f = shell("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus" in it }.orEmpty(); if ("Not Responding" !in f || "mx.digipyme.bark" in f) return; Log.w("BarkPrueba", "se atoró otra app: $f")
-        shell("am force-stop " + Regex("Not Responding: ([\\w.]+)").find(f)?.groupValues?.get(1).orEmpty()); SystemClock.sleep(1200) }
-    private fun tocar(donde: String) { sinAvisosAjenos(); val o = JSONObject(js("const a=$donde;return {x:a[0],y:a[1]}")); val a = pantalla()!!; val p = IntArray(2); ins.runOnMainSync { a.web!!.getLocationOnScreen(p) }; val d = ctx.resources.displayMetrics.density; shell("input tap ${(p[0] + o.getDouble("x") * d).toInt()} ${(p[1] + o.getDouble("y") * d).toInt()}"); SystemClock.sleep(300) }
+    private fun tocar(donde: String) { val o = JSONObject(js("const a=$donde;return {x:a[0],y:a[1]}")); val a = pantalla()!!; val p = IntArray(2); ins.runOnMainSync { a.web!!.getLocationOnScreen(p) }; val d = ctx.resources.displayMetrics.density; shell("input tap ${(p[0] + o.getDouble("x") * d).toInt()} ${(p[1] + o.getDouble("y") * d).toInt()}"); SystemClock.sleep(300) }
     private fun pieza(lista: String, busca: String) = "(await (async()=>{const v=app.vista,x=(await v.p.objetos(0)).$lista.find(x=>$busca);ok(x,'no la encontró');const r=v.vista4(0,x.caja),h=v.caja.children[0].getBoundingClientRect(),k=h.width/v.vps[0].width;return [h.left+(r[0]+Math.min(r[2]/2,90))*k,h.top+(r[1]+Math.min(r[3]/2,12))*k]})())"
 
     /** Un PDF se edita tocándolo: sin elegir herramienta, sobre lo que ya traía. */
@@ -144,7 +141,7 @@ class PruebaDocumentos : ConBark() {
     /** Pasa un archivo de prueba a la página y regresa su número. */
     private fun dar(n: String): String { val (id, f) = Archivero(ctx).nuevo(); ins.context.assets.open("documentos/$n").use { e -> f.outputStream().use { e.copyTo(it) } }; return id }
     /** Arrastra con el dedo de verdad, de un punto a otro de la página. */
-    private fun arrastrar(desde: String, hasta: String) { sinAvisosAjenos()
+    private fun arrastrar(desde: String, hasta: String) {
         val o = JSONObject(js("const a=($desde),b=($hasta);return {x:a[0],y:a[1],u:b[0],v:b[1]}")); val a = pantalla()!!; val p = IntArray(2); ins.runOnMainSync { a.web!!.getLocationOnScreen(p) }; val d = ctx.resources.displayMetrics.density
         fun x(k: String) = (p[0] + o.getDouble(k) * d).toInt()
         fun y(k: String) = (p[1] + o.getDouble(k) * d).toInt()
