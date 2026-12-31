@@ -108,7 +108,7 @@ class Disco(ctx: Context, private val espectro: Espectro) : View(ctx) {
 @android.annotation.SuppressLint("ViewConstructor")
 class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: (Cancion) -> Unit, private val opciones: (Cancion) -> Unit) : FrameLayout(ctx) {
     private val espectro = Espectro(); private val disco = Disco(ctx, espectro)
-    private val titulo = linea("", 22f, Hud.TEXTO).apply { gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1; isSelected = true; typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }
+    private val titulo = linea("", 22f, Hud.TEXTO).apply { gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1; isSelected = true; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val artista = linea("", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }
     private val va = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE); private val falta = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE)
     private val barra = SeekBar(ctx).apply { contentDescription = "Avance de la canción"; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {

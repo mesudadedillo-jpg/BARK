@@ -29,6 +29,8 @@ class Largas(private val interpretar: (String) -> Orden?, /** ¿Hay una app con 
             if (o is Orden.Preguntar) { aMedias = aMedias ?: conHoraDeAntes(corto, antes) ?: o; continue }
             return Quiza(o)
         }
+        // Una herramienta que entendió la frase entera, de principio a fin, sabe más que las palabras sueltas: «comprime las últimas 2 fotos a menos de 40 kb».
+        if (entera is Orden.Propia && entera.datos.values.all { it.split(' ').size <= 4 }) return Quiza(entera)
         // Nadie la dijo con sus palabras, pero hay palabras clave de una herramienta: primero en cada pedazo, que es donde se entiende de qué habla.
         for (x in listOf(t) + pedazos(t)) quiza(x)?.let { return it }
         for ((si, orden) in PISTAS) if (si.all { it.containsMatchIn(t) }) interpretar(orden)?.let { return Quiza(it) }

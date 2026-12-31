@@ -59,6 +59,8 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     private var primerPlano = false
     @Volatile private var turno = 0
     @Volatile private var preparado = false
+    /** Ya se cerró. Si su dictado termina de cargar después, no debe tocar nada: puede haber otro servicio encendido y lo daría por apagado. */
+    @Volatile private var cerrado = false
     private var soloUnaVez = false // se tocó el orbe con la escucha continua apagada
 
     override val hablando get() = voz.hablando
@@ -93,9 +95,10 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     private fun cargarOido() {
         var falla = ""
         if (oidoPropio()) try {
-            Modelos.preparar(this) { Centro.fijar(Estado.CARGANDO, "Primera vez: guardando mis modelos, $it %") }
+            Modelos.preparar(this) { if (!cerrado) Centro.fijar(Estado.CARGANDO, "Primera vez: guardando mis modelos, $it %") }
             oido = Oido.tomar(this).also { it.transcribir(FloatArray(8000)) } // la primera pasada siempre es la lenta: que no te toque a ti
         } catch (e: Throwable) { Log.e("Bark", "dictado", e); falla = e.message.orEmpty() }
+        if (cerrado) return
         if (oido == null && !oidoAndroid.disponible) { Centro.fijar(Estado.APAGADO, "No pude cargar mi dictado y este teléfono no trae otro. Escríbeme y te contesto igual. $falla"); return }
         preparado = true
         principal.post { evaluar(); if (porSaludar) { porSaludar = false; saludar() } }
@@ -171,6 +174,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
 
     /** Enciende o suelta el micrófono según los ajustes y el estado del teléfono. */
     fun evaluar() {
+        if (cerrado) return
         principal.removeCallbacks(finPausa)
         if (!preparado) return
         val permiso = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -337,7 +341,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     }
 
     override fun onDestroy() {
-        actual = null; turno++
+        cerrado = true; actual = null; turno++
         principal.removeCallbacksAndMessages(null); unregisterReceiver(condiciones)
         escucha.detener(); oidos.execute { oido?.cerrar(); oido = null }; oidos.shutdown(); cola.execute { voz.cerrar(); modelo.cerrar(); memoria.close() }; cola.shutdown()
         if (despierto.isHeld) despierto.release()

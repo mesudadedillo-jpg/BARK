@@ -42,4 +42,11 @@ class LargasTest {
         val (n, bien, falsas) = medir("largas_a.txt"); medir("largas_b.txt"); val (m, bien2, falsas2) = medir("largas_c.txt")
         assertTrue("solo $bien de $n", bien >= n * 0.93); assertTrue("$falsas pláticas tomadas por orden", falsas <= 1); assertTrue("solo $bien2 de $m", bien2 >= m * 0.8); assertTrue("$falsas2 pláticas tomadas por orden", falsas2 <= 2)
     }
+
+    /** Lo que una herramienta pone como ejemplo se hace igual aunque sea largo, sin preguntar de más. */
+    @Test fun losEjemplosLargosSeRespetan() {
+        val extra = listOf("comprime las últimas 2 fotos a menos de 40 kb", "convierte las últimas 3 fotos que tomé a png", "pasa a texto el último audio de whatsapp que me mandaron"); val l = Largas({ Enrutador.interpretar(it) }, ::esApp, Modulos::quiza); val fallas = ArrayList<String>()
+        for (e in (Modulos.TODOS.flatMap { it.ejemplos + it.guias.flatMap { g -> g.di } } + extra).filter { it.split(' ').size >= 7 && Enrutador.varias(it, ::esApp) == null }) { val o = Enrutador.interpretar(e) as? Orden.Propia ?: continue; val r = l.buscar(e, o); val q = r?.orden as? Orden.Propia; if (r?.pregunta != null || q?.modulo != o.modulo || q.accion != o.accion || q.datos.keys != o.datos.keys) fallas += "«$e» → ${r?.orden} ${r?.pregunta.orEmpty()}, no $o" }
+        assertTrue(fallas.joinToString("\n"), fallas.isEmpty())
+    }
 }
