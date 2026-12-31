@@ -53,6 +53,7 @@ class Mirada:
     editable: bool = False
     clave: bool = False
     pagina: str = ""
+    cuadro: str = ""  # lo que hay en el cuadro de texto donde estaba escribiendo
     cuando: float = field(default_factory=time.monotonic)
 
     @property
@@ -199,8 +200,8 @@ if ES_WINDOWS:
         _u.SendMessageTimeoutW(W.HWND(h), que, ctypes.c_size_t(a), b, 2, 400, ctypes.byref(r))
         return r.value
 
-    def _clasico(m: Mirada) -> str:
-        """Los cuadros de texto de siempre (Edit y RichEdit) no siempre cuentan su selección: se les pregunta directo. → todo su texto"""
+    def _clasico(m: Mirada) -> None:
+        """Los cuadros de texto de siempre (Edit y RichEdit) no siempre cuentan su selección: se les pregunta directo."""
         class _GUI(ctypes.Structure):
             _fields_ = [("n", W.DWORD), ("f", W.DWORD), ("activa", W.HWND), ("foco", W.HWND), ("captura", W.HWND), ("menu", W.HWND), ("mueve", W.HWND), ("cursor", W.HWND), ("r", W.RECT)]
         d = _GUI(n=ctypes.sizeof(_GUI))
@@ -208,24 +209,22 @@ if ES_WINDOWS:
         n = ctypes.create_unicode_buffer(80)
         _u.GetClassNameW(W.HWND(d.foco), n, 80)
         clase = n.value.lower()
-        print("[MIRADA] clasico", d.foco, clase, m.hwnd, threading.current_thread().name, flush=True)
         if not d.foco or "edit" not in clase:
-            return ""
+            return
         estilo = _u.GetWindowLongW(W.HWND(d.foco), -16)
         if "rich" not in clase and estilo & 0x20:  # ES_PASSWORD
             m.clave = True
-            return ""
+            return
         m.editable = not estilo & 0x800  # ES_READONLY
         largo = min(_manda(d.foco, 0x0E), 400000)
         b = ctypes.create_unicode_buffer(largo + 2)
         _manda(d.foco, 0x0D, largo + 1, b)
         t = b.value.replace("\r\n", "\n") if "rich" in clase else b.value
-        print("[MIRADA]   largo", largo, len(t), flush=True)
         x = _manda(d.foco, 0xB0)  # EM_GETSEL: dónde empieza y dónde acaba
         i, j = x & 0xFFFF, x >> 16 & 0xFFFF
         if i < j and not m.seleccion:
             m.seleccion = t[i:j].replace("\r\n", "\n").replace("\r", "\n").strip("\n")
-        return t
+        m.cuadro = t
 
     def _todo(m: Mirada) -> None:
         """El texto a la vista. Primero el de documentos y cuadros de texto; si no hay, los letreros de la ventana."""
@@ -502,7 +501,7 @@ def mirar(hwnd: int = 0, tope: float = 0.9) -> Mirada:
     hwnd = hwnd or ventana_actual()
     m = Mirada(hwnd, titulo_de(hwnd), programa_de(hwnd))
     _con_tiempo(_seleccion, m, tope=tope)
-    if not m.seleccion and not m.clave:
+    if not m.clave:  # ahora, porque al salir Bark ese programa ya no dice en qué cuadro estaba
         _con_tiempo(_clasico, m, tope=0.6)
     return m
 
@@ -510,11 +509,9 @@ def mirar(hwnd: int = 0, tope: float = 0.9) -> Mirada:
 def leer(m: Mirada, tope: float = 3.5) -> str:
     """Todo el texto a la vista en esa ventana. Se pide solo cuando hace falta."""
     if ES_WINDOWS and m.hwnd and not m.texto and not m.clave:
-        cuadro: list[str] = []
-        _con_tiempo(lambda: cuadro.append(_clasico(m)), tope=0.6)
         _con_tiempo(_todo, m, tope=tope)
-        if cuadro and len(m.texto) < 60:
-            m.texto = max(m.texto, limpio(cuadro[0]), key=len)
+        if len(m.texto) < 60:
+            m.texto = max(m.texto, limpio(m.cuadro), key=len)
     return m.texto
 
 
