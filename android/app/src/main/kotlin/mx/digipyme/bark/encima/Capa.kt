@@ -41,7 +41,7 @@ import kotlin.math.sin
 class Contorno(ctx: Context) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val o = RectF(); private val m = Matrix(); private var luz: SweepGradient? = null
-    private var nivel = 0f; private val t0 = SystemClock.uptimeMillis()
+    private var nivel = 0f; private val ritmo = mx.digipyme.bark.ui.Ritmo(); private val t0 = SystemClock.uptimeMillis()
     /** Lo que encontró en la pantalla (un código), para rodearlo también. */
     var marcas: List<IntArray> = emptyList(); set(v) { field = v; invalidate() }
 
@@ -63,7 +63,7 @@ class Contorno(ctx: Context) : View(ctx) {
             o.set(g / 2, g / 2, width - g / 2, height - g / 2); c.drawRoundRect(o, r, r, p)
         }
         for (b in marcas) { p.strokeWidth = 3 * d; p.alpha = (150 + 105 * aire).toInt(); o.set(b[0].toFloat(), b[1].toFloat(), b[2].toFloat(), b[3].toFloat()); c.drawRoundRect(o, 14 * d, 14 * d, p); p.strokeWidth = 9 * d; p.alpha = 50; c.drawRoundRect(o, 14 * d, 14 * d, p) }
-        if (isShown) postInvalidateDelayed(if (viva == 1f) 24L else 48L)
+        ritmo.sigue(this, if (viva == 1f) 16L else 33L)
     }
     private companion object { const val AZUL = 0xFF2A7BFF.toInt() }
 }

@@ -18,10 +18,19 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** Cada cuánto se vuelve a dibujar algo que se mueve. Si el teléfono no alcanza a dibujar tan seguido, espera más para dejarle aire al resto de la app. */
+class Ritmo {
+    private var antes = 0L; private var pedido = 0L; private var extra = 0L
+    fun sigue(v: View, cada: Long) {
+        val ya = android.os.SystemClock.uptimeMillis(); if (pedido > 0) extra = if (ya - antes - pedido > 40) minOf(extra + 30, 250) else maxOf(0, extra - 2)
+        antes = ya; pedido = cada + extra; if (v.isShown) v.postInvalidateDelayed(pedido) else pedido = 0
+    }
+}
+
 /** El núcleo de Bark: el mismo orbe de la PC, que late con tu voz y con la suya. */
 class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus arcos. */ private val chico: Boolean = false) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var dibujado = 0L; private var pedido = 0L; private var extra = 0L
+    private val ritmo = Ritmo()
     private val o = RectF()
     private val desfase = FloatArray(BARRAS) { Random.nextFloat() * TAU }
     private val ondas = ArrayList<FloatArray>() // edad, radio inicial
@@ -98,10 +107,7 @@ class OrbeView(ctx: Context, /** Para lugares pequeños: solo el núcleo y sus a
         p.style = Paint.Style.STROKE; p.color = col; c.drawCircle(cx, cy, rc, p)
 
         // En reposo se dibuja más lento para cuidar la batería.
-        // Y si el teléfono no alcanza a dibujar tan seguido, se espera más para dejarle aire al resto de la app.
-        val ya = android.os.SystemClock.uptimeMillis(); if (pedido > 0) extra = if (ya - dibujado - pedido > 40) minOf(extra + 30, 250) else maxOf(0, extra - 2)
-        dibujado = ya; pedido = extra + when (e) { Estado.APAGADO, Estado.PAUSADO, Estado.OCUPADO -> 120L; Estado.ESPERA -> 33L; else -> 16L }
-        if (isShown) postInvalidateDelayed(pedido) else pedido = 0
+        ritmo.sigue(this, when (e) { Estado.APAGADO, Estado.PAUSADO, Estado.OCUPADO -> 120L; Estado.ESPERA -> 33L; else -> 16L })
     }
 
     private fun radial(c: Canvas, cx: Float, cy: Float, a: Float, r1: Float, r2: Float) = c.drawLine(cx + cos(a) * r1, cy + sin(a) * r1, cx + cos(a) * r2, cy + sin(a) * r2, p)
