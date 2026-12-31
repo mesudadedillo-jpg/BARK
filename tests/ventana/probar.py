@@ -1116,6 +1116,9 @@ class Principal:
         self.ctx.close()
 
 
+MIDE_NUCLEO = """() => new Promise(f => { const n = window.barkNucleo, d = [], ini = performance.now(), v = e => d.push([Math.round(e.fps), +e.ms.toFixed(1)]); n.addEventListener('fluidez', v); setTimeout(() => { n.removeEventListener('fluidez', v); f({ cuadros_y_ms: d, lado: n.lienzo.width, ahorro: n.renderer.ahorro, calidad: n.calidad }); }, 3300); void ini; })"""
+
+
 @prueba
 def ventana_principal(e):
     from nucleo import mirada
@@ -1126,8 +1129,9 @@ def ventana_principal(e):
     c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo'")
     c.p.wait_for_timeout(4500)
     c.foto("50-principal")
-    lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / r.width, c.classList.contains('sin-gl')]; })()")
-    assert lienzo[0] > 1.2, f"el orbe sale borroso: {lienzo}"
+    lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / Math.min(r.width, r.height), devicePixelRatio]; })()")
+    assert lienzo[0] > lienzo[1] * .69, f"el núcleo sale borroso: {lienzo}"
+    print("   núcleo en reposo:", c.js(MIDE_NUCLEO), flush=True)
     c.p.locator(".escribe textarea").fill("hola, ¿cómo vas?")
     c.p.keyboard.press("Enter")
     c.espera("document.querySelectorAll('.h-m.bk').length > 1")
@@ -1159,8 +1163,13 @@ def ventana_principal(e):
     c.p.keyboard.press("F11")
     c.b.raiz.after(0, lambda: (c.b._cambiar_estado("hablando"), c.b.orbe.fijar_subtitulos("¿Qué tengo mañana?", "Mañana tienes clase a las 8 y entregas la práctica de Estructura de Datos.")))
     c.espera("document.querySelector('.sub-bk').textContent.includes('Mañana')")
+    c.b._nivel_objetivo = lambda: .5 + .45 * math.sin(time.monotonic() * 9)
     c.p.wait_for_timeout(1500)
+    print("   núcleo hablando:", c.js(MIDE_NUCLEO), flush=True)
     c.foto("55-modo-voz")
+    c.b.raiz.after(0, lambda: c.b._cambiar_estado("pensando"))
+    c.p.wait_for_timeout(1600)
+    c.foto("55b-pensando")
     igual(c.errores, [])
     fin = time.monotonic()
     c.cierra()

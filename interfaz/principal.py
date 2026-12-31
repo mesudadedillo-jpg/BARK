@@ -181,7 +181,7 @@ class VentanaPagina(VentanaBark):
         if self.estado in ("escuchando", "hablando"):
             self.avisa("nivel", n=round(self._nivel_objetivo(), 3))
         self._vigilar()
-        self.raiz.after(66, self._animar)
+        self.raiz.after(33, self._animar)  # el núcleo sigue cada sílaba
 
     def _vigilar(self) -> None:
         """Cerrar la ventana cierra a Bark; si hay un documento abierto, espera a que lo cierres."""
