@@ -13,7 +13,7 @@ from config import config
 # Los colores de la guía de estilo (escritorio/web/editor/estilo/variables.css)
 FONDO, PANEL, ALTO, CONTROL, HUECO = "#000000", "#0A0F18", "#101827", "#18233A", "#04070C"
 BORDE, FUERTE, METAL = "#22304A", "#3A4E70", "#5A6C8A"
-LINEA, PENSANDO, HABLANDO, TINTA = "#00CFFF", "#B66BFF", "#D27BFF", "#00131C"
+LINEA, PENSANDO, TINTA = "#00CFFF", "#B66BFF", "#00131C"
 TEXTO, SUAVE = "#E8F2FB", "#A0B2C7"
 TECNICA = "Bahnschrift"  # títulos, estados y números
 _RUTA = os.path.join(config.CARPETA_BD, "presentando.json")
@@ -84,14 +84,14 @@ def hacer_placa(ventana, c: int, relleno: str = PANEL, orilla: str = FUERTE):
 
 
 def logo(lado: int, estado: str = "", fondo: str = PANEL):
-    """El logo en chico, con el color del estado: cian en reposo, morado al pensar o hablar y apagado sin micrófono. Regresa una imagen de Pillow."""
+    """El logo en chico, con el color del estado: cian en reposo y al hablar, morado al pensar y apagado sin micrófono. Regresa una imagen de Pillow."""
     from PIL import Image, ImageEnhance
     with Image.open(os.path.join(config.CARPETA_BASE, "interfaz", "recursos", "bark.png")) as i:
         i = i.convert("RGBA")
     alfa, c = i.getchannel("A"), i.convert("RGB")
-    if estado in ("pensando", "hablando"):
+    if estado == "pensando":
         _, s, v = c.convert("HSV").split()
-        c = Image.merge("HSV", (Image.new("L", c.size, 196 if estado == "pensando" else 205), s, v)).convert("RGB")
+        c = Image.merge("HSV", (Image.new("L", c.size, 196), s, v)).convert("RGB")
     elif estado in ("silenciado", "apagado"):
         c = ImageEnhance.Brightness(ImageEnhance.Color(c).enhance(0)).enhance(.55)
     capa = Image.new("RGB", c.size, fondo)

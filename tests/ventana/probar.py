@@ -41,6 +41,16 @@ COPIADOS: list[str] = []
 dialogos.copiar_archivo = lambda ruta: COPIADOS.append(ruta) or True
 
 
+CORTADAS = """(() => { const mal = [], papel = '.dia,.escrito,.pag,.hoja,.rejilla,.v-hoja,.v-codigo,.sp-clip,.muestras i,.port-v';
+  for (const e of document.querySelectorAll('body *')) {
+    const n = [...e.childNodes].filter(x => x.nodeType === 3 && x.data.trim()); if (!n.length || e.closest(papel) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const q = document.createRange(); q.selectNodeContents(e); const r = q.getBoundingClientRect(); if (!r.width) continue; const quien = (e.className?.baseVal ?? e.className ?? '') || e.tagName, t = e.textContent.trim().slice(0, 40);
+    for (let a = e, k = 0; a && a !== document.body && k < 4; a = a.parentElement, k++) { const s = getComputedStyle(a), b = a.getBoundingClientRect(); if (/auto|scroll/.test(s.overflowX + s.overflowY)) break;
+      if (s.textOverflow === 'ellipsis') break; const corta = s.overflowX === 'hidden' || s.overflowX === 'clip', caja = a.matches('button,.chip,.k,.c-pieza,.e-carta,.b1,.b2');
+      if ((corta || caja) && (r.right > b.right + 1.5 || r.left < b.left - 1.5 || r.bottom > b.bottom + 2.5 || r.top < b.top - 2.5)) { mal.push(quien + ': ' + t); break; } }
+  } return mal; })()"""
+
+
 class Editor:
     def __init__(self, navegador, servidor):
         self.s = servidor
@@ -72,7 +82,26 @@ class Editor:
 
     def foto(self, nombre):
         self.p.wait_for_timeout(350)
+        if not nombre.startswith("MAL"):
+            self.cortadas(nombre)
         self.p.screenshot(path=str(SALIDA / f"{nombre}.png"))
+
+    def con_zoom(self, nombre, ancho=1093, alto=560, escala=1.25):
+        """La misma ventana en una laptop de 1366 × 768 al 125 %, y qué letras quedaron cortadas o se salen."""
+        c = self.ctx.new_cdp_session(self.p)
+        c.send("Emulation.setDeviceMetricsOverride", {"width": ancho, "height": alto, "deviceScaleFactor": escala, "mobile": False})
+        self.p.wait_for_timeout(700)
+        (SALIDA / f"{nombre}-zoom.png").write_bytes(__import__("base64").b64decode(c.send("Page.captureScreenshot", {"format": "png"})["data"]))
+        self.cortadas(nombre + "-zoom")
+        c.send("Emulation.clearDeviceMetricsOverride")
+        c.detach()
+        self.p.wait_for_timeout(300)
+
+    def cortadas(self, nombre):
+        l = self.p.evaluate(CORTADAS)
+        if l:
+            print("   CORTADAS", nombre, l[:12], flush=True)
+        return l
 
     def abre(self, nombre, editar=True):
         ELIGE[:] = [str(MUESTRAS / nombre)]
@@ -108,6 +137,7 @@ def igual(a, b):
 @prueba
 def inicio(e):
     e.foto("01-inicio")
+    e.con_zoom("01-inicio")
     assert e.js("document.querySelectorAll('.tarjeta').length") >= 6
     assert not e.js("/tel[eé]fono|galer[ií]a|\\bdedo\\b/i.test(document.body.innerText)"), "queda texto de teléfono"
 
@@ -116,6 +146,7 @@ def inicio(e):
 def word_escribir_y_guardar(e):
     e.abre("base.docx")
     e.foto("02-word")
+    e.con_zoom("02-word")
     e.js("import(new URL('js/revisor.js', location.href)).then(m => m.corrector()).then(() => 1)")
     p = e.p.locator(".escrito .cuerpo .p").first
     p.click()
@@ -271,6 +302,7 @@ def ia_con_vista_previa(e):
         e.p.keyboard.press("Enter")
         e.p.wait_for_selector(".propone .b1")
         e.foto("12-asistente")
+        e.con_zoom("12-asistente")
         igual(p.inner_text(), antes)
         e.p.locator(".propone .b1").click()
         assert "Mejorado." in p.inner_text(), p.inner_text()
@@ -310,6 +342,7 @@ def externa_pregunta_antes(e):
 def excel(e):
     e.abre("base.xlsx")
     e.foto("14-excel")
+    e.con_zoom("14-excel")
     e.js("window.barkPc.app.pideme('pon 25 en la celda b2')")
     e.p.wait_for_timeout(500)
     b = e.js("(async () => { const v = window.barkPc.app.vista; return v.x.mostrar(v.h, 2, 2); })()")
@@ -320,6 +353,7 @@ def excel(e):
 def powerpoint(e):
     e.abre("base.pptx")
     e.foto("15-powerpoint")
+    e.con_zoom("15-powerpoint")
     n = e.js("window.barkPc.app.vista.p.dias.length")
     e.p.locator("#pestanas-c button", has_text="Insertar").click()
     e.p.locator("#cinta .hb", has_text="Duplicar").click()
@@ -334,6 +368,7 @@ def pdf(e):
     e.abre("tres.pdf")
     e.p.wait_for_timeout(1200)
     e.foto("17-pdf")
+    e.con_zoom("17-pdf")
     n = e.js("window.barkPc.app.vista.p.n")
     e.js("window.barkPc.app.pideme('borra la página 2')")
     e.espera("n => window.barkPc.app.vista.p.n === n - 1", arg=n, timeout=20000)
@@ -433,6 +468,7 @@ def imagen_a_pdf(e):
     e.espera("document.querySelectorAll('.ip-fil img').length === 8")
     e.p.wait_for_timeout(600)
     e.foto("52-imagen-a-pdf")
+    e.con_zoom("52-imagen-a-pdf")
     # a mano
     e.p.locator(".ip-lado .chip", has_text="A mano").click()
     asa = e.p.locator(".ip-asa").nth(2)
@@ -777,6 +813,7 @@ def tu_dia(e):
     c.espera("document.querySelectorAll('.d-mes button').length === 42 && document.querySelector('.d-mes .evento')")
     igual(c.js("Math.round((document.querySelector('.d-mes .evento').closest('button').getBoundingClientRect().left - document.querySelector('.d-mes button').getBoundingClientRect().left) / document.querySelector('.d-mes button').offsetWidth)"), m.weekday())
     c.foto("73-mes")
+    c.con_zoom("73-mes")
     c.p.locator(".d-pesta button", has_text="Alarmas").click()
     c.p.get_by_role("button", name="Nueva alarma").click()
     c.p.locator("#cajon input[type=time]").fill("06:30")
@@ -791,12 +828,14 @@ def tu_dia(e):
     a = D.ALARMAS.leer()[0]
     igual((a["minuto"], a["dias"], a["sonido"], a["activa"]), (390, 31, "bark:campana", True))
     c.foto("75-alarmas")
+    c.con_zoom("75-alarmas")
     c.p.locator(".d-pesta button", has_text="Notas").click()
     c.p.get_by_role("button", name="Nueva", exact=True).click()
     c.p.get_by_label("Título").fill("Súper")
     c.p.get_by_label("Nota", exact=True).fill("Leche\nPan\nHuevos")
     c.espera("document.querySelectorAll('.d-notas button').length === 1 && /Súper/.test(document.querySelector('.d-notas').textContent)")
     c.foto("76-notas")
+    c.con_zoom("76-notas")
     c.p.get_by_role("button", name="Borrar", exact=True).click()
     c.p.get_by_role("button", name="Borrarla").click()
     c.espera("!document.querySelector('.d-notas button')")
@@ -856,6 +895,7 @@ def audio_a_texto(e):
     p.press("Enter")
     c.p.wait_for_timeout(500)
     c.foto("82-transcripcion")
+    c.con_zoom("82-transcripcion")
     from escritorio.medios import Proyecto
     igual(Proyecto.todos()[0].parrafos()[0]["t"], "Buenos días a todos.")
     c.p.get_by_role("button", name="Guardar").click()
@@ -1130,6 +1170,7 @@ def ventana_principal(e):
     c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo'")
     c.p.wait_for_timeout(4500)
     c.foto("50-principal")
+    c.con_zoom("50-principal")
     lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / Math.min(r.width, r.height), devicePixelRatio]; })()")
     assert lienzo[0] > lienzo[1] * .64, f"el núcleo sale borroso: {lienzo}"
     print("   núcleo en reposo:", c.js(MIDE_NUCLEO), flush=True)
@@ -1138,6 +1179,7 @@ def ventana_principal(e):
     c.espera("document.querySelectorAll('.h-m.bk').length > 1")
     c.p.wait_for_timeout(600)
     c.foto("51-principal-chat")
+    c.con_zoom("51-principal-chat")
     assert "**" not in c.p.locator(".hilo").inner_text() and c.dichas, c.p.locator(".hilo").inner_text()
     c.p.locator(".escribe textarea").fill("borra lo que sobra")
     c.p.keyboard.press("Enter")
@@ -1148,6 +1190,7 @@ def ventana_principal(e):
     c.p.locator("#menu button", has_text="Ajustes").click()
     c.p.wait_for_selector(".a-clave")
     c.foto("53-ajustes")
+    c.con_zoom("53-ajustes")
     antes = c.b.leer_respuestas.get()
     c.p.get_by_role("switch", name="Leer mis respuestas en voz alta").click()
     c.espera("!document.querySelector('#tostada').hidden")
@@ -1157,6 +1200,7 @@ def ventana_principal(e):
         c.js("k => { location.hash = k; }", pagina)
         c.p.wait_for_selector(espera, timeout=20000)
         c.foto(f"54-{pagina}")
+        c.con_zoom(f"54-{pagina}")
         igual(c.p.title(), "Bark")
     c.js("location.hash = 'bark'")
     c.p.wait_for_selector(".h-m.bk")

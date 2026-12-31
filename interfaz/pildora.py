@@ -2,7 +2,7 @@
 pildora.py
 Indicador flotante de «siempre atento»: una pastilla pequeña que siempre dice qué hace Bark.
 
-El logo cambia de color: cian = esperando su nombre o escuchándote · morado = pensando · magenta = hablando
+El logo cambia de color: cian = esperando, escuchándote o hablando · morado = pensando
 Gris = micrófono apagado de verdad.
 Clic: silenciar o volver a escuchar. Arrastrar: moverla. Clic derecho: menú.
 """
@@ -18,7 +18,7 @@ ASPECTO = {
     "atento": (pantalla.METAL, "Bark · atento"),
     "capturando": (pantalla.LINEA, "Te escucho…"),
     "pensando": (pantalla.PENSANDO, "Pensando…"),
-    "hablando": (pantalla.HABLANDO, "Hablando · di «Bark» para interrumpir"),
+    "hablando": (pantalla.LINEA, "Hablando · di «Bark» para interrumpir"),
     "silenciado": (pantalla.BORDE, "Micrófono apagado · clic para escuchar"),
     "apagado": (pantalla.BORDE, "Cerrando…"),
 }
