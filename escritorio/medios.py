@@ -193,7 +193,6 @@ class Taller:
                 print(f"[MEDIOS] {t['tipo']}: {type(e).__name__}: {e}")
                 falla = "Algo salió mal con ese archivo. El original sigue intacto."
             self.actual = None
-            self.s.trabajos -= 1
             if t["id"] in Proyecto.vivos and t["tipo"] == "oir":
                 p = Proyecto.vivos[t["id"]]
                 p.d["falla"] = "" if falla == "Cancelado." else falla
@@ -202,6 +201,7 @@ class Taller:
             if falla != "Cancelado." and not self.ventanas():
                 from nucleo import reloj
                 reloj.avisar_ahora(f"{falla} ({t['titulo']})" if falla else {"oir": f"Ya pasé a texto «{t['titulo']}».", "quemar": f"Tu video con subtítulos quedó en {(r or {}).get('lugar', 'Documentos › Bark')}.", "fotos": "Terminé con tus fotos.", "sacar": f"El audio de «{t['titulo']}» quedó en Documentos › Bark."}[t["tipo"]])
+            self.s.trabajos -= 1  # hasta aquí: sin ventanas ni trabajos, Bark se cierra
 
     # ------------------------------------------------------------ oír
     def oir(self, p: Proyecto) -> dict:
