@@ -32,4 +32,6 @@ class PantallasTest {
     }
 
     @Test fun lasGuiasEstanEnUnTema() { assertEquals(Guias.TODAS.size, Guias.POR_TEMA.sumOf { it.second.size }); for (g in Guias.TODAS) Indice.herramienta(g.titulo); assertEquals(Indice.HERRAMIENTAS.size, Indice.HERRAMIENTAS.map { it.titulo }.toSet().size) }
+
+    @Test fun laBarraTraeTodo() { val b = Indice.POR_TEMA.flatMap { it.second }.map { it.titulo }; assertEquals(emptySet<String>(), Indice.HERRAMIENTAS.map { it.titulo }.toSet() - b.toSet()); assertEquals(b.size, b.toSet().size) }
 }

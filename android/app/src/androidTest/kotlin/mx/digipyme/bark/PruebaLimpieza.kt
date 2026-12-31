@@ -63,6 +63,12 @@ class PruebaLimpieza : ConBark() {
         val tirados = a.papelera().filter { "barkprueba" in it.ruta }; Log.i("BarkPrueba", "papelera: ${tirados.map { it.nombre to it.ruta }}"); assertEquals(3, tirados.size); ver("papelera", "18_papelera")
         assertEquals(1, a.restaurar(tirados.filter { "tarea" in it.nombre }).hechas); assertTrue(File("$bajadas/tarea.pdf".replace("/sdcard", Environment.getExternalStorageDirectory().path)).exists())
         assertEquals(2, a.borrar(a.papelera().filter { "barkprueba" in it.ruta }).hechas); assertEquals(0, a.papelera().count { "barkprueba" in it.ruta }); assertEquals(3, mias().size)
+
+        // Basura que Android no tiene en su índice: una caché oculta y una carpeta vacía.
+        shell("mkdir -p $raiz/.cache $raiz/hueca"); shell("dd if=/dev/zero of=$raiz/.cache/viejo.bin bs=1024 count=300"); shell("touch -t 202601010000 $raiz/.cache/viejo.bin"); shell("touch -t 202601010000 $raiz/hueca")
+        val t0 = System.nanoTime(); val r = a.recorrer({ _, _ -> }, { true }); Log.i("BarkPrueba", "recorrido: ${r.archivos.size} archivos en ${(System.nanoTime() - t0) / 1_000_000} ms; ${r.basura.map { (c, l) -> "$c ${l.size}" }}")
+        val cache = r.basura[mx.digipyme.bark.limpieza.Rastreo.Clase.CACHE].orEmpty().filter { "barkprueba" in it.ruta }; assertEquals(listOf("viejo.bin"), cache.map { it.ruta.substringAfterLast('/') }); assertTrue(r.basura[mx.digipyme.bark.limpieza.Rastreo.Clase.VACIOS].orEmpty().any { it.carpeta && it.ruta.endsWith("/hueca") })
+        ver("faciles", "16_basura"); val c = a.comoCosas(cache, emptyMap(), 0); assertTrue(c[0].suelto); assertEquals(1, a.tirar(c).hechas); assertTrue(!File(cache[0].ruta).exists())
         shell("rm -rf $raiz $bajadas")
     }
 }

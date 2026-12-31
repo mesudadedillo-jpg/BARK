@@ -118,7 +118,7 @@ object Hud {
         minHeight = ctx.dp(48); minWidth = ctx.dp(72); setPadding(ctx.dp(16), ctx.dp(8), ctx.dp(16), ctx.dp(8)); isClickable = true; isFocusable = true
         background = RippleDrawable(ColorStateList.valueOf(mezclar(color, FONDO, 0.4f)), Bisel(mezclar(color, FONDO, 0.78f), mezclar(color, FONDO, 0.45f), ctx.dp(1f), color), null)
         setOnClickListener { alTocar() }
-    }
+    }.seHunde()
 
     fun columna(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     fun fila(ctx: Context) = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -153,6 +153,11 @@ object Hud {
     /** Acción de texto para el encabezado. */
     fun accion(ctx: Context, t: String, color: Int = LINEA, alTocar: () -> Unit) = boton(ctx, t, color, alTocar).apply { minHeight = ctx.dp(40); minimumHeight = ctx.dp(40); minWidth = ctx.dp(48); setPadding(ctx.dp(12), ctx.dp(4), ctx.dp(12), ctx.dp(4)); textSize = 14f; layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ctx.dp(4) } }
 
+    /** Al tocar algo se hunde un poco y regresa: se siente que respondió, sin esperar a que abra. */
+    private fun <T : View> T.seHunde(): T = apply {
+        fun va(a: Float, ms: Long) = android.animation.AnimatorSet().apply { playTogether(android.animation.ObjectAnimator.ofFloat(this@seHunde, View.SCALE_X, a), android.animation.ObjectAnimator.ofFloat(this@seHunde, View.SCALE_Y, a)); duration = ms; interpolator = android.view.animation.DecelerateInterpolator() }
+        stateListAnimator = android.animation.StateListAnimator().apply { addState(intArrayOf(android.R.attr.state_pressed), va(0.95f, 70)); addState(intArrayOf(), va(1f, 160)) }
+    }
     private fun tocable(ctx: Context, relleno: Int = PANEL, borde: Int = BORDE) = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(relleno, borde, ctx.dp(1f)), null)
 
     /** Un renglón grande que se toca completo: icono, nombre, para qué sirve y la flecha de que lleva a otro lado. */
@@ -161,14 +166,23 @@ object Hud {
         if (icono != 0) addView(icono(ctx, icono).apply { background = Anillo(LINEA, ctx.dp(1f), titulo.hashCode() % 360f); val m = ctx.dp(8); setPadding(m, m, m, m) }, LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply { marginEnd = ctx.dp(12) })
         addView(columna(ctx).apply { addView(texto(ctx, titulo, 16f)); if (nota.isNotBlank()) addView(texto(ctx, nota, 13f, colorNota)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(icono(ctx, R.drawable.i_entrar, 20, TENUE)); setOnClickListener { alTocar() }
-    }
+    }.seHunde()
+
+    /** La barra que abre todas las herramientas: se lee de lejos y se distingue de los botones. */
+    fun barraHerramientas(ctx: Context, titulo: String, nota: String, flecha: View, alTocar: () -> Unit) = fila(ctx).apply {
+        background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), Bisel(mezclar(LINEA, FONDO, 0.8f), LINEA_SUAVE, ctx.dp(1f)), null); setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(12), ctx.dp(8)); minimumHeight = ctx.dp(52); isClickable = true; isFocusable = true
+        addView(icono(ctx, R.drawable.i_opciones, 22).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = ctx.dp(12) })
+        addView(texto(ctx, titulo, 17f).apply { typeface = FUERTE }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(texto(ctx, nota, 13f, SUAVE).apply { gravity = Gravity.END; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(10); marginEnd = ctx.dp(8) })
+        addView(flecha); contentDescription = "$titulo. Toca para ver todo lo que hago."; setOnClickListener { alTocar() }
+    }.seHunde()
 
     /** Un cuadro con icono y nombre, para ver de un vistazo lo que hay. */
     fun cuadro(ctx: Context, titulo: String, icono: Int, alTocar: () -> Unit) = columna(ctx).apply {
         background = tocable(ctx); gravity = Gravity.CENTER; setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(7)); minimumHeight = ctx.dp(84); isClickable = true; isFocusable = true
         addView(icono(ctx, icono, 42).apply { background = Anillo(LINEA, ctx.dp(1f), titulo.hashCode() % 360f); val m = ctx.dp(10); setPadding(m, m, m, m) }); addView(texto(ctx, titulo, 13f).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setLineSpacing(0f, 1f) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ctx.dp(5) })
         contentDescription = titulo; setOnClickListener { alTocar() }
-    }
+    }.seHunde()
 
     /** Renglones de [porFila] vistas del mismo ancho y alto, para que en una pantalla angosta no se salga nada. */
     fun rejilla(ctx: Context, vistas: List<View>, porFila: Int = 2, hueco: Int = 8) = columna(ctx).apply {

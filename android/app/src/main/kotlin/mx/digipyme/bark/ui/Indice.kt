@@ -76,6 +76,7 @@ object Indice {
         h("Listas de música", "Tus listas de canciones", R.drawable.i_musica, "playlist lista", MusicaActivity::class.java, "ver" to "listas"),
         h("Pendientes", "Lo que te falta por hacer", R.drawable.i_nota, "tareas lista por hacer", NotasActivity::class.java, "ver" to "pendientes"),
         h("Recuerdos y números", "Lo que me pediste recordar de ti", R.drawable.i_persona, "memoria contactos telefonos dictados sabes de mi", NotasActivity::class.java, "ver" to "recuerdos"),
+        h("Buscar basura", "En todo el teléfono, también lo oculto", R.drawable.i_limpiar, "basura temporales cache ocultos carpetas vacias chatarra sobras", LimpiarActivity::class.java, "ver" to "faciles"),
         h("Archivos repetidos", "Copias idénticas; siempre queda una", R.drawable.i_limpiar, "duplicados copias iguales", LimpiarActivity::class.java, "ver" to "repetidos"),
         h("Archivos pesados", "Lo que más espacio ocupa", R.drawable.i_limpiar, "grandes espacio", LimpiarActivity::class.java, "ver" to "pesados"),
         h("Papelera", "Lo borrado, por 30 días", R.drawable.i_borrar, "recuperar restaurar regresar borrado", LimpiarActivity::class.java, "ver" to "papelera"),
@@ -86,6 +87,16 @@ object Indice {
     )
 
     val HERRAMIENTAS = PRINCIPAL + DENTRO
+
+    /** Lo que sale en la barra «Herramientas»: todo, por temas. Una prueba revisa que no falte ninguna. */
+    val POR_TEMA: List<Pair<String, List<Opcion>>> by lazy {
+        val m = (HERRAMIENTAS + AJUSTES.filter { it.a.con.toMap()["cual"] == null }).associateBy { it.titulo }; fun l(t: String, vararg o: String) = t to o.map { m.getValue(it) }
+        listOf(l("Documentos", "Documentos", "Abrir un documento", "Crear un documento", "Escanear", "Fotos a PDF", "Unir PDF", "Portadas"),
+            l("Música, video y fotos", "Música", "Listas de música", "Reproductor preferido", "Audio a texto", "Subtítulos", "Audio de un video", "Fotos"),
+            l("Tu día", "Notas y pendientes", "Pendientes", "Recordatorios", "Recuerdos y números", "Conectores", "Mis órdenes"),
+            l("Tu teléfono", "Limpiar", "Buscar basura", "Archivos repetidos", "Archivos pesados", "Papelera", "Revisar mis apps", "Apps que no uso", "Avisos de limpieza"),
+            l("Bark", "Asistente en pantalla", "Escucha", "Voz", "IA externa", "Permisos opcionales", "Qué puedo hacer", "Todo"))
+    }
 
     private fun a(s: Seccion, t: String, nota: String, palabras: String) = Opcion(t, nota, s.icono, palabras, "Ajustes · ${s.titulo}", Destino(AjustesActivity::class.java, "ir" to s.id, "cual" to t))
 

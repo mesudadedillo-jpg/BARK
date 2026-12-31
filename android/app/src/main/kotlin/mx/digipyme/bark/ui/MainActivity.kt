@@ -41,6 +41,10 @@ class MainActivity : Activity(), Centro.Oyente {
     private lateinit var permiso: LinearLayout
     private lateinit var interruptor: TextView
     private lateinit var sonido: TextView
+    private lateinit var marco: android.widget.FrameLayout
+    private lateinit var flecha: View
+    private lateinit var barra: View
+    private var cajon: View? = null
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -87,6 +91,9 @@ class MainActivity : Activity(), Centro.Oyente {
             addView(Hud.botonIcono(context, R.drawable.i_buscar, "Buscar una opción") { startActivity(Intent(context, BuscarActivity::class.java).putExtra("teclado", true)) })
             addView(Hud.botonIcono(context, R.drawable.i_ajustes, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
+        flecha = Hud.icono(this, R.drawable.i_entrar, 22, Hud.LINEA).apply { rotation = 90f }
+        barra = Hud.barraHerramientas(this, "Herramientas", "Todo lo que hago", flecha) { herramientas(cajon?.visibility != View.VISIBLE) }
+        raiz.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(2), dp(16), dp(4)) })
         val c = Hud.columna(this).apply { setPadding(0, 0, 0, dp(12)) }
         val o = OrbeView(this).apply { contentDescription = "Orbe de Bark. Toca para hablar o para interrumpir."; setOnClickListener { tocar() } }
         orbe = o; c.addView(o, LinearLayout.LayoutParams(MATCH_PARENT, dp((resources.configuration.screenHeightDp * 0.21f).toInt().coerceIn(130, 210))))
@@ -137,9 +144,27 @@ class MainActivity : Activity(), Centro.Oyente {
         raiz.addView(Hud.fila(this).apply {
             setPadding(dp(16), dp(8), dp(8), dp(10)); addView(campo, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.botonIcono(context, R.drawable.i_enviar, "Enviar", Hud.LINEA) { enviar() }, LinearLayout.LayoutParams(dp(52), dp(52)))
         })
-        setContentView(raiz); raiz.isFocusableInTouchMode = true; raiz.requestFocus() // que el teclado no salga solo
+        cajon = null; marco = android.widget.FrameLayout(this).apply { addView(raiz, MATCH_PARENT, MATCH_PARENT) }; setContentView(marco); raiz.isFocusableInTouchMode = true; raiz.requestFocus() // que el teclado no salga solo
         cambio()
     }
+    /** La barra de arriba: baja un cajón con todas las herramientas por temas. Se arma la primera vez y se queda listo. */
+    private fun herramientas(abrir: Boolean) {
+        val v = cajon ?: run { if (!abrir) return; cajonNuevo().also { cajon = it; marco.addView(it, android.widget.FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = IntArray(2).let { p -> barra.getLocationInWindow(p); val m = IntArray(2); marco.getLocationInWindow(m); p[1] - m[1] + barra.height } }); it.visibility = View.GONE } }
+        currentFocus?.let { if (it is android.widget.EditText) sinTeclado(it) }
+        val suave = android.view.animation.DecelerateInterpolator(1.6f); flecha.animate().rotation(if (abrir) 270f else 90f).setDuration(180).setInterpolator(suave)
+        barra.contentDescription = if (abrir) "Herramientas, abierto. Toca para cerrar." else "Herramientas. Toca para ver todo lo que hago."
+        if (abrir) { v.visibility = View.VISIBLE; v.alpha = 0f; v.translationY = -dp(28).toFloat(); v.animate().alpha(1f).translationY(0f).setDuration(200).setInterpolator(suave).withEndAction(null) }
+        else v.animate().alpha(0f).translationY(-dp(20).toFloat()).setDuration(140).setInterpolator(suave).withEndAction { v.visibility = View.GONE }
+        rollo.importantForAccessibility = if (abrir) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+    private fun cajonNuevo(): View {
+        val k = resources.configuration; val porFila = (k.screenWidthDp / (112 * k.fontScale.coerceAtLeast(1f))).toInt().coerceIn(2, 5)
+        val c = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), dp(32)) }
+        for ((t, l) in Indice.POR_TEMA) { c.addView(Hud.grupo(this, t)); c.agregar(Hud.rejilla(this, l.map { x -> Hud.cuadro(this, x.titulo, x.icono) { startActivity(x.a.intent(this)) } }, porFila), 8) }
+        return ScrollView(this).apply { setBackgroundColor(Hud.FONDO); isClickable = true; isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(20)); addView(c) }
+    }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() { if (cajon?.visibility == View.VISIBLE) herramientas(false) else @Suppress("DEPRECATION") super.onBackPressed() }
+
     private fun sinTeclado(v: View) { sistema<InputMethodManager>().hideSoftInputFromWindow(v.windowToken, 0); v.clearFocus() }
 
     private var dicho = ""
