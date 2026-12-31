@@ -63,7 +63,7 @@ export class Paquete {
   imagen(n) {
     if (!n) return null; if (this.urls.has(n)) return this.urls.get(n);
     const m = MIME[n.split('.').pop().toLowerCase()]; let u = null;
-    if (m && !m.includes('tiff')) { const b = this.zip.bytes(n); if (b) u = URL.createObjectURL(new Blob([b], { type: m })); }
+    if (m && !m.includes('tiff')) u = this.zip.url(n, m); if (!u && m && !m.includes('tiff')) { const b = this.zip.bytes(n); if (b) u = URL.createObjectURL(new Blob([b], { type: m })); }
     this.urls.set(n, u); return u;
   }
   agregarRel(parte, tipo, destino, externo) {

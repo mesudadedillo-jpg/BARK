@@ -47,7 +47,7 @@ export class VWord {
   claveDe(x) { return x.dataset.x + (x.dataset.f || ''); }
   async lee(x, avance) { const f = this.d.fotoDe(x), k = this.claveDe(x), o = await leerImagen(await f.bytes(), f.rec, +x.dataset.w0, +x.dataset.h0, avance); (this.leidas ??= new Map()).set(k, o); if (this.leidas.size > 1) { const v = this.leidas.keys().next().value; this.leidas.delete(v); } return o; }
   /** Imágenes tan grandes que pueden ser hojas escaneadas. */
-  hojasFoto() { const s = this.d.secciones[0], W = s.w - s.ml - s.mr; return [...this.cont.querySelectorAll('.cuerpo .objeto')].filter(x => +x.dataset.w0 > W * .55 && +x.dataset.h0 > 130 && x.querySelector(':scope>img') && this.d.fotoDe(x)); }
+  hojasFoto() { const s = this.d.secciones[0], W = s.w - s.ml - s.mr; return [...this.cont.querySelectorAll('.cuerpo .objeto')].filter(x => +x.dataset.w0 > W * .55 && +x.dataset.h0 > 130 && x.querySelector('img') && this.d.fotoDe(x)); }
   /** Al entrar a editar: si el documento trae hojas en imagen, se lee la primera sola y se ofrece pasarla a texto. */
   async leeSola() {
     if (this.ofrecido || this.leyendo || document.body.classList.contains('viendo')) return; const l = this.hojasFoto(); if (!l.length) return; const V = this.v0.getBoundingClientRect(), x = l.find(q => { const r = q.getBoundingClientRect(); return r.bottom > V.top && r.top < V.bottom; }) || l[0], mia = this.leyendo = {}, dice = el('span', {}, 'Reconociendo el texto…'); mia.chip = el('div', { clase: 'leyendo' }, el('i', {}), dice, el('button', { type: 'button', 'aria-label': 'Cancelar', on: { click: async () => { mia.no = this.ofrecido = true; mia.chip.remove(); this.leyendo = null; (await import('./ocr.js')).cerrarOcr(); } } }, icono('no'))); this.v0.parentElement.append(mia.chip);
@@ -55,7 +55,7 @@ export class VWord {
   }
   otra(i) { const w = +this.img.dataset.w0; this.cambiaImagen({ img: this.d.imagenDistinta(this.img, i.bytes, i.ext), rec: [0, 0, 0, 0], w, h: w * i.h / i.w }); }
   async recorta(x = this.img) { const f = this.d.fotoDe(x), W = +x.dataset.w0, H = +x.dataset.h0, a = f.rec, r = await recortar(f.url, a); if (!r) return null; const kx = (100 - r[0] - r[2]) / (100 - a[0] - a[2]), ky = (100 - r[1] - r[3]) / (100 - a[1] - a[3]); let w = W * kx, h = H * ky; const k = Math.min(1, 468 / w); w *= k; h *= k; const c = { rec: r, w, h }; if (x === this.img) this.cambiaImagen(c); return c; }
-  async gira() { const f = this.d.fotoDe(this.img), g = await girar(f.bytes(), 90), [l, t, r, b] = f.rec, W = +this.img.dataset.w0, H = +this.img.dataset.h0, k = Math.min(1, 468 / H); this.cambiaImagen({ img: this.d.imagenDistinta(this.img, g.bytes, g.ext), rec: [b, l, t, r], w: H * k, h: W * k }); }
+  async gira() { const f = this.d.fotoDe(this.img), g = await girar(await f.bytes(), 90), [l, t, r, b] = f.rec, W = +this.img.dataset.w0, H = +this.img.dataset.h0, k = Math.min(1, 468 / H); this.cambiaImagen({ img: this.d.imagenDistinta(this.img, g.bytes, g.ext), rec: [b, l, t, r], w: H * k, h: W * k }); }
   /** En las hojas de verdad: ahí se arrastra y queda justo donde se suelta. */
   async moverLibre() { const id = this.img.dataset.x; this.sueltaImagen(true); await this.app.modo('hojas'); this.app.hojasV?.elige?.(id); }
   guardaSel() { const r = this.r.rango()?.cloneRange(); return () => { if (!r) return; const z = this.r.zonaDe(r.commonAncestorContainer); z?.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }; }

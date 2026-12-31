@@ -36,7 +36,29 @@ class Archivero(private val ctx: Context) {
     init { val ayer = System.currentTimeMillis() - 86_400_000; trabajo.listFiles()?.forEach { if (it.lastModified() < ayer) it.delete() } }
 
     fun de(id: String): File { if (!id.matches(Regex("[a-z0-9]{1,24}"))) throw Falla("No encontré ese archivo."); return File(trabajo, id) }
-    fun nuevo(): Pair<String, File> { val id = "d" + java.lang.Long.toString(System.nanoTime(), 36) + (cuenta++); return id to File(trabajo, id) }
+    fun nuevo(): Pair<String, File> { val id = "d" + java.lang.Long.toString(System.nanoTime(), 36) + (cuenta++); mios += id; return id to File(trabajo, id) }
+    private val mios = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    /** Los archivos de trabajo pesados se tiran en cuanto dejan de usarse. */
+    fun tirar(ids: Collection<String>) = ids.forEach { runCatching { de(it).delete() }; mios -= it }
+    fun tirarTodo() = tirar(mios.toList())
+    /** ¿Caben [n] bytes más, dejando algo libre para que el teléfono siga trabajando bien? */
+    fun cabe(n: Long) = trabajo.usableSpace > n + HOLGURA
+
+    // ------------------------------------------------------------ archivos pesados: se leen y se arman por partes
+    /** [n] bytes desde [i]; sin [n], hasta el final. */
+    fun rango(id: String, i: Long, n: Long): InputStream { val e = java.io.FileInputStream(de(id)); try { e.channel.position(i) } catch (x: Exception) { e.close(); throw x }; return if (n < 0) e else Tramo(e, n) }
+    /** Dónde empiezan los datos de una parte de un ZIP: [pos] es su encabezado. */
+    private fun datos(r: java.io.RandomAccessFile, pos: Long): Long { r.seek(pos); val b = ByteArray(30); r.readFully(b); val s = { k: Int -> (b[k].toInt() and 255) or ((b[k + 1].toInt() and 255) shl 8) }; if (s(0) != 0x4b50 || s(2) != 0x0403) throw IOException("sin encabezado"); return pos + 30 + s(26) + s(28) }
+    /** Una parte de un ZIP, ya descomprimida. */
+    fun parteZip(id: String, pos: Long, c: Long, m: Int): InputStream { val ini = java.io.RandomAccessFile(de(id), "r").use { datos(it, pos) }; val e = rango(id, ini, c); return if (m == 8) java.util.zip.InflaterInputStream(e, java.util.zip.Inflater(true), 1 shl 16) else e }
+    fun largoZip(id: String, pos: Long): Long = java.io.RandomAccessFile(de(id), "r").use { datos(it, pos) }
+    /** Agrega a [s] un tramo de otro archivo, sin pasarlo por la memoria. */
+    fun copiarTramo(s: java.io.FileOutputStream, id: String, pos: Long, mas: Long, n: Long, zip: Boolean) { val ini = (if (zip) largoZip(id, pos) else pos) + mas; java.io.FileInputStream(de(id)).use { e -> val c = e.channel; var i = 0L; while (i < n) { val k = c.transferTo(ini + i, n - i, s.channel); if (k <= 0) throw IOException("se acabó antes"); i += k } } }
+    private class Tramo(private val e: InputStream, private var n: Long) : InputStream() {
+        override fun read(): Int { if (n <= 0) return -1; val b = e.read(); if (b >= 0) n--; return b }
+        override fun read(b: ByteArray, o: Int, l: Int): Int { if (n <= 0) return -1; val k = e.read(b, o, minOf(l.toLong(), n).toInt()); if (k > 0) n -= k; return k }
+        override fun available() = minOf(n, Int.MAX_VALUE.toLong()).toInt(); override fun close() = e.close()
+    }
 
     fun info(u: Uri): Info {
         var nombre: String? = null; var tam = -1L; var marcas = 0
@@ -51,12 +73,13 @@ class Archivero(private val ctx: Context) {
     }
 
     /** Copia el archivo a un lugar propio para leerlo sin tocar el original. */
-    fun traer(u: Uri): JSONObject {
-        val i = info(u); if (i.tam > TOPE) throw Falla("«${i.nombre}» pesa ${i.tam / 1_000_000} MB. Aquí abro hasta ${TOPE / 1_000_000} MB."); val (id, f) = nuevo()
-        try { abrir(u).use { e -> f.outputStream().use { s -> val b = ByteArray(1 shl 16); var t = 0L; while (true) { val n = e.read(b); if (n < 0) break; t += n; if (t > TOPE) throw Falla("«${i.nombre}» es muy grande. Aquí abro hasta ${TOPE / 1_000_000} MB."); s.write(b, 0, n) } } } }
-        catch (e: Falla) { f.delete(); throw e } catch (e: SecurityException) { f.delete(); throw Falla("Android ya no me deja leer «${i.nombre}». Ábrelo otra vez desde donde está.", "permiso") } catch (e: Exception) { f.delete(); throw Falla(if (e is java.io.FileNotFoundException) "«${i.nombre}» ya no está ahí. Pudo moverse o borrarse." else "No pude leer «${i.nombre}».") }
+    fun traer(u: Uri, avance: ((String, Long, Long) -> Unit)? = null): JSONObject {
+        val i = info(u); if (i.tam > 0 && !cabe(i.tam)) throw Falla(sinLugar(i.nombre, i.tam), "espacio"); val (id, f) = nuevo()
+        try { abrir(u).use { e -> f.outputStream().use { s -> val b = ByteArray(1 shl 18); var t = 0L; var dicho = 0L; while (true) { val n = e.read(b); if (n < 0) break; t += n; s.write(b, 0, n); if (avance != null && t - dicho > 20_000_000) { dicho = t; avance(i.nombre, t, i.tam) } } } } }
+        catch (e: Falla) { f.delete(); throw e } catch (e: SecurityException) { f.delete(); throw Falla("Android ya no me deja leer «${i.nombre}». Ábrelo otra vez desde donde está.", "permiso") } catch (e: Exception) { val lleno = !cabe(0); f.delete(); throw if (lleno) Falla(sinLugar(i.nombre, i.tam), "espacio") else Falla(if (e is java.io.FileNotFoundException) "«${i.nombre}» ya no está ahí. Pudo moverse o borrarse." else "No pude leer «${i.nombre}».") }
         return JSONObject().put("id", id).put("nombre", i.nombre).put("ext", i.ext).put("tam", f.length()).put("uri", u.toString()).put("escribible", i.escribible)
     }
+    private fun sinLugar(n: String, tam: Long) = "Para abrir «$n»${if (tam > 0) ", de ${tam / 1_000_000} MB," else ""} hace falta espacio y a tu teléfono le quedan ${trabajo.usableSpace / 1_000_000} MB. Con «Limpiar» de Bark puedes liberar."
     private fun abrir(u: Uri): InputStream = if (u.scheme == "file") File(u.path!!).inputStream() else r.openInputStream(u) ?: throw IOException("vacío")
 
     // ------------------------------------------------------------ guardar
@@ -83,7 +106,7 @@ class Archivero(private val ctx: Context) {
     fun en(u: Uri, f: File): JSONObject { try { escribir(u, f) } catch (e: Exception) { throw Falla("No pude guardar ahí. Prueba con otra carpeta.") }; return listo(u, info(u).nombre, "la carpeta que elegiste") }
     /** Cambia el original. Antes guarda un respaldo y, si algo falla, lo regresa. */
     fun original(u: Uri, f: File): JSONObject {
-        val i = info(u); val b = try { respaldar(u) } catch (e: Exception) { throw Falla("No pude hacer el respaldo, así que no toqué el original. Guarda una copia.") }
+        val i = info(u); val b = try { respaldar(u) } catch (e: Exception) { throw Falla(if (e is Falla) e.message!! else "No pude hacer el respaldo, así que no toqué el original. Guarda una copia.") }
         try { escribir(u, f) } catch (e: Exception) { val volvio = runCatching { escribir(u, b) }.isSuccess; throw Falla(if (volvio) "Ese lugar no me deja cambiar el archivo. Quedó como estaba; guarda una copia." else "No pude cambiarlo bien. Tengo el respaldo a salvo en Bark; guarda una copia ahora.") }
         return listo(u, i.nombre, "el mismo lugar")
     }
@@ -92,23 +115,23 @@ class Archivero(private val ctx: Context) {
 // ------------------------------------------------------------ versiones: cómo estaba el archivo antes de cada guardado
     private fun de(u: Uri) = File(respaldos, java.lang.Long.toHexString(u.toString().hashCode() * 31L + u.toString().length).trimStart('-'))
     private fun respaldar(u: Uri): File {
-        val i = info(u); val d = de(u).apply { mkdirs() }; File(d, "nombre").writeText(i.nombre); val b = File(d, "${System.currentTimeMillis()}.${i.ext.ifEmpty { "x" }}")
+        val i = info(u); if (i.tam > 0 && !cabe(i.tam)) throw Falla("Antes de cambiar el original guardo cómo estaba, y no hay espacio para esos ${i.tam / 1_000_000} MB. No lo toqué: libera espacio o guarda una copia.", "espacio"); val d = de(u).apply { mkdirs() }; File(d, "nombre").writeText(i.nombre); val b = File(d, "${System.currentTimeMillis()}.${i.ext.ifEmpty { "x" }}")
         try { abrir(u).use { e -> b.outputStream().use { e.copyTo(it, 1 shl 16) } } } catch (e: Exception) { b.delete(); throw e }
         // Si no cambió desde el último respaldo, no se guarda dos veces.
         lista(d).drop(1).firstOrNull()?.let { if (it.length() == b.length() && huella(it.inputStream()) == huella(b.inputStream())) it.delete() }; limpiarRespaldos(d); return b
     }
     internal fun respaldarParaPruebas(u: Uri) = respaldar(u)
     private fun lista(d: File) = d.listFiles { f -> f.name != "nombre" }.orEmpty().sortedByDescending { it.name }
-    /** Hasta 30 por documento, 30 días y 300 MB en total. */
-    private fun limpiarRespaldos(d: File) { val viejo = System.currentTimeMillis() - 30L * 86_400_000; lista(d).drop(30).forEach { it.delete() }; var t = 0L; respaldos.walk().filter { it.isFile && it.name != "nombre" }.sortedByDescending { it.name }.forEach { t += it.length(); if (it.lastModified() < viejo || t > 300_000_000) it.delete() }; respaldos.listFiles()?.forEach { x -> if (x.isDirectory && x != d && lista(x).isEmpty()) x.deleteRecursively() } }
+    /** Hasta 30 por documento, 30 días y 300 MB en total. El que se acaba de hacer se queda siempre, pese lo que pese. */
+    private fun limpiarRespaldos(d: File) { val viejo = System.currentTimeMillis() - 30L * 86_400_000; lista(d).drop(30).forEach { it.delete() }; var t = 0L; val ultimo = lista(d).firstOrNull(); respaldos.walk().filter { it.isFile && it.name != "nombre" }.sortedByDescending { it.name }.forEach { t += it.length(); if (it != ultimo && (it.lastModified() < viejo || t > 300_000_000)) it.delete() }; respaldos.listFiles()?.forEach { x -> if (x.isDirectory && x != d && lista(x).isEmpty()) x.deleteRecursively() } }
     fun versiones(u: Uri) = JSONArray(lista(de(u)).map { JSONObject().put("n", it.name).put("cuando", it.nameWithoutExtension.toLongOrNull() ?: it.lastModified()).put("tam", it.length()) })
-    fun version(u: Uri, n: String): JSONObject { if (!n.matches(Regex("\\d{10,16}\\.[a-z0-9]{1,6}"))) throw Falla("Ya no tengo esa versión."); val x = File(de(u), n); if (!x.exists()) throw Falla("Ya no tengo esa versión."); val (id, f) = nuevo(); x.copyTo(f, true); return JSONObject().put("id", id).put("ext", x.extension) }
+    fun version(u: Uri, n: String): JSONObject { if (!n.matches(Regex("\\d{10,16}\\.[a-z0-9]{1,6}"))) throw Falla("Ya no tengo esa versión."); val x = File(de(u), n); if (!x.exists()) throw Falla("Ya no tengo esa versión."); val (id, f) = nuevo(); x.copyTo(f, true); return JSONObject().put("id", id).put("ext", x.extension).put("tam", f.length()) }
     fun limpio(n: String): String { val e = n.substringAfterLast('.', ""); return n.substringBeforeLast('.').replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('.').take(100).ifBlank { "Documento" } + if (e.isEmpty()) "" else ".$e" }
 
     // ------------------------------------------------------------ borrador, por si Android cierra a Bark
-    fun borrador(f: File, nombre: String, ext: String) { val t = File(borradores, "nuevo"); f.copyTo(t, true); t.renameTo(File(borradores, "actual")); File(borradores, "datos.json").writeText(JSONObject().put("nombre", nombre).put("ext", ext).put("cuando", System.currentTimeMillis()).toString()) }
+    fun borrador(f: File, nombre: String, ext: String) { val t = File(borradores, "nuevo"); if (!f.renameTo(t)) { f.copyTo(t, true); f.delete() }; t.renameTo(File(borradores, "actual")); File(borradores, "datos.json").writeText(JSONObject().put("nombre", nombre).put("ext", ext).put("cuando", System.currentTimeMillis()).toString()) }
     fun hayBorrador(): JSONObject? = runCatching { if (File(borradores, "actual").length() > 0) JSONObject(File(borradores, "datos.json").readText()) else null }.getOrNull()
-    fun recuperar(): JSONObject { val d = hayBorrador() ?: throw Falla("Ya no está ese borrador."); val (id, f) = nuevo(); File(borradores, "actual").copyTo(f, true); return d.put("id", id) }
+    fun recuperar(): JSONObject { val d = hayBorrador() ?: throw Falla("Ya no está ese borrador."); val (id, f) = nuevo(); File(borradores, "actual").copyTo(f, true); return d.put("id", id).put("tam", f.length()) }
     fun tirarBorrador() { borradores.listFiles()?.forEach { it.delete() } }
 
     // ------------------------------------------------------------ recientes
@@ -141,7 +164,7 @@ class Archivero(private val ctx: Context) {
     }
 
     companion object {
-        private var cuenta = 0; const val TOPE = 150_000_000L; const val CARPETA = "Documents/Bark"
+        private var cuenta = 0; private const val HOLGURA = 60_000_000L; const val CARPETA = "Documents/Bark"
         val MIMES = mapOf("application/pdf" to "pdf", "application/msword" to "doc", "application/vnd.openxmlformats-officedocument.wordprocessingml.document" to "docx", "application/vnd.ms-word.document.macroenabled.12" to "docm", "application/vnd.openxmlformats-officedocument.wordprocessingml.template" to "dotx", "application/vnd.ms-excel" to "xls", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" to "xlsx", "application/vnd.ms-excel.sheet.macroenabled.12" to "xlsm",
             "application/vnd.ms-powerpoint" to "ppt", "application/vnd.openxmlformats-officedocument.presentationml.presentation" to "pptx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow" to "ppsx", "application/rtf" to "rtf", "text/rtf" to "rtf", "application/vnd.oasis.opendocument.text" to "odt", "application/vnd.oasis.opendocument.spreadsheet" to "ods", "application/vnd.oasis.opendocument.presentation" to "odp",
             "text/plain" to "txt", "text/csv" to "csv", "text/comma-separated-values" to "csv", "text/tab-separated-values" to "tsv", "text/markdown" to "md", "text/html" to "html", "application/json" to "json", "application/xml" to "xml", "text/xml" to "xml")

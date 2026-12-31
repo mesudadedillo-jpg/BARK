@@ -94,7 +94,7 @@ class DocumentosActivity : Activity() {
     override fun onStart() { super.onStart(); Pantallas.entra(); Mesa.visible = true }
     override fun onStop() { super.onStop(); Pantallas.sale(); Mesa.visible = false }
     override fun onPause() { super.onPause(); if (lista) mandar("pausa") }
-    override fun onDestroy() { ia?.cancelar(); if (leyendo) ServicioBark.actual?.voz?.callar(); propia?.cerrar(); propia = null; web?.let { marco.removeAllViews(); it.destroy() }; web = null; Mesa.conDocumento = false; trabajo.shutdown(); orden.shutdown(); super.onDestroy() }
+    override fun onDestroy() { ia?.cancelar(); if (leyendo) ServicioBark.actual?.voz?.callar(); propia?.cerrar(); propia = null; web?.let { marco.removeAllViews(); it.destroy() }; web = null; Mesa.conDocumento = false; if (completa) { Mesa.presentando = false; mx.digipyme.bark.encima.BarkPantalla.sinBoton(false) }; if (isFinishing) trabajo.execute { archivos.tirarTodo() }; trabajo.shutdown(); orden.shutdown(); super.onDestroy() }
     @Deprecated("Deprecated in Java") @SuppressLint("GestureBackNavigation") override fun onBackPressed() = atras()
     private fun atras() { if (lista) mandar("atras") else finish() }
 
@@ -116,10 +116,17 @@ class DocumentosActivity : Activity() {
         override fun shouldInterceptRequest(v: WebView, q: WebResourceRequest): WebResourceResponse {
             val nada = WebResourceResponse("text/plain", "utf-8", 404, "No existe", emptyMap(), ByteArrayInputStream(ByteArray(0))); val u = q.url; if (u.scheme != "https" || u.host != DOMINIO) return nada; val p = u.path.orEmpty().trimStart('/'); if (".." in p) return nada
             // Al empaquetar, Android descomprime los .gz y les quita la terminación.
-            return try { if (p.startsWith("_e/")) WebResourceResponse("application/octet-stream", null, 200, "OK", SEGURO, archivos.de(p.drop(3)).inputStream()) else WebResourceResponse(TIPOS[p.substringAfterLast('.')] ?: "application/octet-stream", if (p.endsWith("js") || p.endsWith("html") || p.endsWith("css")) "utf-8" else null, 200, "OK", SEGURO, try { assets.open("documentos/$p") } catch (e: java.io.FileNotFoundException) { if (p.endsWith(".gz")) assets.open("documentos/" + p.removeSuffix(".gz")) else throw e }) } catch (e: Exception) { if (!p.startsWith("favicon")) Log.w("BarkDoc", "falta $p"); nada }
+            return try { if (p.startsWith("_e/")) WebResourceResponse("application/octet-stream", null, 200, "OK", SEGURO, archivos.rango(p.drop(3), u.largo("i"), u.getQueryParameter("n")?.toLongOrNull() ?: -1)) else if (p.startsWith("_z/")) parte(p.drop(3), u, q.requestHeaders.entries.firstOrNull { it.key.equals("range", true) }?.value) else WebResourceResponse(TIPOS[p.substringAfterLast('.')] ?: "application/octet-stream", if (p.endsWith("js") || p.endsWith("html") || p.endsWith("css")) "utf-8" else null, 200, "OK", SEGURO, try { assets.open("documentos/$p") } catch (e: java.io.FileNotFoundException) { if (p.endsWith(".gz")) assets.open("documentos/" + p.removeSuffix(".gz")) else throw e }) } catch (e: Exception) { if (!p.startsWith("favicon")) Log.w("BarkDoc", "falta $p"); nada }
+        }
+        private fun Uri.largo(k: String) = getQueryParameter(k)?.toLongOrNull() ?: 0L
+        /** Una foto o un video de un documento pesado, leído de su lugar. Los videos se piden por tramos. */
+        private fun parte(id: String, u: Uri, tramo: String?): WebResourceResponse {
+            val c = u.largo("c"); val m = u.largo("m").toInt(); val t = u.getQueryParameter("t") ?: "application/octet-stream"; val r = tramo?.let { Regex("bytes=(\\d+)-(\\d*)").find(it) }
+            if (m != 0 || r == null) return WebResourceResponse(t, null, 200, "OK", SEGURO, archivos.parteZip(id, u.largo("l"), c, m))
+            val a = r.groupValues[1].toLong().coerceAtMost(c); val z = (r.groupValues[2].toLongOrNull() ?: (c - 1)).coerceAtMost(c - 1); return WebResourceResponse(t, null, 206, "Partial Content", SEGURO + mapOf("Content-Range" to "bytes $a-$z/$c", "Accept-Ranges" to "bytes", "Content-Length" to "${z - a + 1}"), archivos.rango(id, archivos.largoZip(id, u.largo("l")) + a, z - a + 1))
         }
         override fun shouldOverrideUrlLoading(v: WebView, q: WebResourceRequest) = true
-        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { Log.w("BarkDoc", "se cerró la página, por memoria: ${!d.didCrash()}"); marco.removeAllViews(); v.destroy(); web = null; if (!isFinishing) { armar(); mandar("inicio") }; return true }
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { Log.w("BarkDoc", "se cerró la página, por memoria: ${!d.didCrash()}"); marco.removeAllViews(); v.destroy(); web = null; if (!isFinishing) { armar(); mandar("inicio"); mandar("sinmemoria") }; return true }
     }
 
     /** Le avisa algo a la página; si todavía no carga, espera su turno. */
@@ -130,14 +137,17 @@ class DocumentosActivity : Activity() {
 
     /** Lo que la página puede pedir. Los nombres coinciden con assets/documentos/js/puente.js. */
     private inner class Puente {
-        @JavascriptInterface fun nuevo(tam: Int): String { val (id, f) = archivos.nuevo(); salidas[id] = FileOutputStream(f); if (tam == 0) salidas.remove(id)?.close(); faltan[id] = tam; return id }
-        @JavascriptInterface fun trozo(id: String, t: String): Boolean = runCatching { val s = salidas[id] ?: return false; val b = Base64.decode(t, Base64.NO_WRAP); s.write(b); val q = (faltan[id] ?: 0) - b.size; faltan[id] = q; if (q <= 0) { salidas.remove(id)?.close(); faltan.remove(id) }; true }.getOrDefault(false)
-        private val faltan = ConcurrentHashMap<String, Int>()
+        @JavascriptInterface fun nuevo(largo: Double): String { val tam = largo.toLong(); if (!archivos.cabe(tam)) return ""; val (id, f) = archivos.nuevo(); salidas[id] = FileOutputStream(f); if (tam == 0L) salidas.remove(id)?.close(); faltan[id] = tam; return id }
+        @JavascriptInterface fun trozo(id: String, t: String): Boolean = runCatching { val s = salidas[id] ?: return false; val b = Base64.decode(t, Base64.NO_WRAP); s.write(b); quedan(id, b.size.toLong()); true }.getOrDefault(false)
+        /** Agrega un tramo de otro archivo de trabajo. [zip]: [pos] es el encabezado de una parte y [mas] cuánto ya se copió de ella. */
+        @JavascriptInterface fun copia(id: String, de: String, pos: Double, mas: Double, n: Double, zip: Boolean): Boolean = runCatching { val s = salidas[id] ?: return false; archivos.copiarTramo(s, de, pos.toLong(), mas.toLong(), n.toLong(), zip); quedan(id, n.toLong()); true }.getOrElse { Log.w("BarkDoc", "copiar tramo: $it"); false }
+        private fun quedan(id: String, n: Long) { val q = (faltan[id] ?: 0L) - n; faltan[id] = q; if (q <= 0) { salidas.remove(id)?.close(); faltan.remove(id) } }
+        private val faltan = ConcurrentHashMap<String, Long>()
         @JavascriptInterface fun pedir(id: String, que: String, datos: String) { val d = runCatching { JSONObject(datos) }.getOrDefault(JSONObject()); if (que in EN_PANTALLA) runOnUiThread { runCatching { enPantalla(id, que, d) }.onFailure { fallar(id, texto(it)) } } else (if (que in GUARDAN) orden else trabajo).execute { try { contestar(id, hacer(id, que, d) ?: return@execute) } catch (e: Archivero.Falla) { if (e.tipo == "sinpermiso") runOnUiThread { pedirPermiso(id, que, d) } else fallar(id, e.message!!, e.tipo) } catch (e: ErrorIA) { fallar(id, e.message!!, if (e.tipo == ErrorIA.Tipo.CANCELADA) "cancelado" else "ia") } catch (e: OutOfMemoryError) { fallar(id, "El teléfono se quedó sin memoria para esto. Cierra otras apps y vuelve a intentar.") } catch (e: Exception) { Log.w("BarkDoc", "$que: $e"); fallar(id, texto(e)) } } }
         @JavascriptInterface fun decir(que: String, datos: String) { val d = runCatching { JSONObject(datos) }.getOrDefault(JSONObject()); runOnUiThread { when (que) {
             "listo" -> { lista = true; Log.i("BarkDoc", "página lista en ${android.os.SystemClock.uptimeMillis() - nacio} ms"); while (pendientes.isNotEmpty()) pendientes.removeFirst().let { mandar(it.first, it.second) } }
             "bordes" -> if (Build.VERSION.SDK_INT >= 29) { val k = resources.displayMetrics.density; val l = d.optJSONArray("l"); web?.systemGestureExclusionRects = List(l?.length() ?: 0) { i -> val r = l!!.getJSONArray(i); Rect((r.getInt(0) * k).toInt(), (r.getInt(1) * k).toInt(), (r.getInt(2) * k).toInt(), (r.getInt(3) * k).toInt()) } }
-            "salir" -> finish(); "callar" -> { leyendo = false; (ServicioBark.actual?.voz ?: propia)?.callar() }; "tirarBorrador" -> orden.execute { archivos.tirarBorrador() }; "pantalla" -> { if (d.has("lectura")) lectura = d.optBoolean("lectura"); if (d.has("completa")) completa = d.optBoolean("completa"); pantallaCompleta() }; "decir" -> ServicioBark.actual?.anunciar(d.optString("texto").take(400)); "documento" -> Mesa.conDocumento = d.optBoolean("hay")
+            "salir" -> finish(); "callar" -> { leyendo = false; (ServicioBark.actual?.voz ?: propia)?.callar() }; "tirar" -> d.optJSONArray("l")?.let { l -> trabajo.execute { archivos.tirar(List(l.length()) { l.getString(it) }) } }; "tirarBorrador" -> orden.execute { archivos.tirarBorrador() }; "pantalla" -> { if (d.has("lectura")) lectura = d.optBoolean("lectura"); if (d.has("completa")) { completa = d.optBoolean("completa"); parada = d.optBoolean("parada") }; pantallaCompleta() }; "vibra" -> web?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); "decir" -> ServicioBark.actual?.anunciar(d.optString("texto").take(400)); "documento" -> Mesa.conDocumento = d.optBoolean("hay")
             "copiar" -> getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Bark", d.optString("texto").take(400_000)))
         } } }
     }
@@ -149,8 +159,8 @@ class DocumentosActivity : Activity() {
         return when (que) {
             "inicio" -> JSONObject().put("recientes", archivos.recientes()).put("borrador", archivos.hayBorrador() ?: JSONObject.NULL).put("ia", datosIA())
             "ia?" -> JSONObject().put("ia", datosIA())
-            "reciente" -> { val u = Uri.parse(d.optString("uri")); archivos.traer(u).also { archivos.recordar(u, it.optString("nombre")) } }
-            "guardar" -> when (d.optString("modo")) { "original" -> archivos.original(Uri.parse(d.optString("uri")), f); "como" -> { runOnUiThread { crear(id, d) }; null }; else -> archivos.copia(f, d.optString("nombre"), d.optString("mime"), d.optString("uri")) }
+            "reciente" -> { val u = Uri.parse(d.optString("uri")); archivos.traer(u, ::trayendo).also { archivos.recordar(u, it.optString("nombre")) } }
+            "guardar" -> when (d.optString("modo")) { "original" -> archivos.original(Uri.parse(d.optString("uri")), f); "como" -> { runOnUiThread { crear(id, d) }; null }; else -> archivos.copia(f, d.optString("nombre"), d.optString("mime"), d.optString("uri")) }.also { if (it != null) f.delete() }
             "borrador" -> { archivos.borrador(f, d.optString("nombre"), d.optString("ext")); JSONObject() }
             "recuperar" -> archivos.recuperar()
             "versiones" -> JSONObject().put("l", archivos.versiones(Uri.parse(d.optString("uri"))))
@@ -192,7 +202,7 @@ class DocumentosActivity : Activity() {
         // Lee en voz alta con la voz de Bark. Contesta cuando termina ese pedazo; {bien:false} si se calló.
         "leer" -> { leyendo = true; val v = ServicioBark.actual?.voz ?: propia ?: Voz(this, Ajustes(this)).also { propia = it }; v.decir(d.optString("texto").take(1500)) { bien -> contestar(id, JSONObject().put("bien", bien)) } }
         "voz" -> abrir(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX").putExtra(RecognizerIntent.EXTRA_PROMPT, d.optString("que")), id, "voz")
-        "compartir" -> { val (f, u) = Compartido.nuevo(this, archivos.limpio(d.optString("nombre"))); archivos.de(d.optString("id")).copyTo(f, true); startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(d.optString("mime")).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, "Compartir")); contestar(id, JSONObject()) }
+        "compartir" -> { val (f, u) = Compartido.nuevo(this, archivos.limpio(d.optString("nombre"))); archivos.de(d.optString("id")).let { if (!it.renameTo(f)) { it.copyTo(f, true); it.delete() } }; startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(d.optString("mime")).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("", u) }, "Compartir")); contestar(id, JSONObject()) }
         "pdf" -> { val (k, f) = archivos.nuevo(); val w = web ?: return fallar(id, "La página se cerró."); val mil = { p: Double -> (p / 72 * 1000).toInt() }; val a = d.optDouble("w", 612.0); val b = d.optDouble("h", 792.0)
             val papel = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize("bark", "Hoja", mil(a), mil(b))).setResolution(PrintAttributes.Resolution("bark", "Bark", 600, 600)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
             HojasAPdf(w.createPrintDocumentAdapter("Bark"), papel).guardar(f) { e -> if (e == null) contestar(id, JSONObject().put("id", k)) else fallar(id, e) } }
@@ -205,17 +215,19 @@ class DocumentosActivity : Activity() {
     override fun onActivityResult(c: Int, r: Int, i: Intent?) {
         val (id, que, d) = esperando.remove(c) ?: return; if (que == "foto") { val f = tomada; tomada = null; if (r != RESULT_OK || f == null || f.length() == 0L) return fallar(id, "", "cancelado"); val (k, g) = archivos.nuevo(); f.copyTo(g, true); f.delete(); return contestar(id, JSONObject().put("id", k).put("nombre", "hoja.jpg")) }
         if (r != RESULT_OK || i == null) return fallar(id, "", "cancelado"); when (que) {
-            "elegir" -> { val l = i.clipData?.let { c2 -> (0 until minOf(c2.itemCount, 60)).mapNotNull { c2.getItemAt(it).uri } } ?: listOfNotNull(i.data); trabajo.execute { try { contestar(id, JSONObject().put("l", JSONArray(l.map { u -> archivos.traer(u).also { if (d.optBoolean("documento")) archivos.recordar(u, it.optString("nombre")) } }))) } catch (e: Exception) { fallar(id, texto(e)) } } }
-            "crear" -> { val u = i.data ?: return fallar(id, "", "cancelado"); orden.execute { try { contestar(id, archivos.en(u, archivos.de(d.optString("id")))) } catch (e: Exception) { runCatching { DocumentsContract.deleteDocument(contentResolver, u) }; fallar(id, texto(e)) } } }
+            "elegir" -> { val l = i.clipData?.let { c2 -> (0 until minOf(c2.itemCount, 60)).mapNotNull { c2.getItemAt(it).uri } } ?: listOfNotNull(i.data); trabajo.execute { try { contestar(id, JSONObject().put("l", JSONArray(l.map { u -> archivos.traer(u, ::trayendo).also { if (d.optBoolean("documento")) archivos.recordar(u, it.optString("nombre")) } }))) } catch (e: Exception) { fallar(id, texto(e)) } } }
+            "crear" -> { val u = i.data ?: return fallar(id, "", "cancelado"); orden.execute { try { val g = archivos.de(d.optString("id")); contestar(id, archivos.en(u, g)); g.delete() } catch (e: Exception) { runCatching { DocumentsContract.deleteDocument(contentResolver, u) }; fallar(id, texto(e)) } } }
             "voz" -> contestar(id, JSONObject().put("texto", i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()))
         }
     }
     override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { val (id, que, d) = esperando.remove(c) ?: return; val si = r.firstOrNull() == PackageManager.PERMISSION_GRANTED; if (que == "foto") { if (si) enPantalla(id, que, d) else fallar(id, "Sin permiso de cámara no puedo tomar la foto. Puedes elegirla de tu galería.") } else if (si) Puente().pedir(id, que, d.toString()) else crear(id, d) }
 
     // ------------------------------------------------------------ pantalla completa: para presentar (acostada) y para leer (como esté)
-    private var completa = false; private var lectura = false
+    private var completa = false; private var parada = false; private var lectura = false
     private fun pantallaCompleta() {
-        val sin = completa || lectura; requestedOrientation = if (completa) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        val sin = completa || lectura; Mesa.presentando = completa; mx.digipyme.bark.encima.BarkPantalla.sinBoton(completa); if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(completa)
+        // Una presentación va acostada; un PDF de hojas paradas, como tengas el teléfono.
+        requestedOrientation = if (completa) if (parada) ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (completa) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); marco.setBackgroundColor(if (sin) Color.BLACK else Hud.FONDO)
         if (Build.VERSION.SDK_INT >= 30) { window.insetsController?.let { if (sin) { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(WindowInsets.Type.systemBars()) } else it.show(WindowInsets.Type.systemBars()) }; marco.requestApplyInsets() } else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = if (sin) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION else 0 }
     }
@@ -237,7 +249,9 @@ class DocumentosActivity : Activity() {
             else -> mandar(i.getStringExtra("ver") ?: "inicio", JSONObject().put("tema", i.getStringExtra("tema") ?: "").put("formato", i.getStringExtra("formato") ?: "docx").put("clase", i.getStringExtra("clase") ?: ""))
         }
     }
-    private fun traer(u: Uri, pide: String?, fuera: Boolean) = trabajo.execute { try { mandarSeguro("abrir", archivos.traer(u).put("orden", pide ?: JSONObject.NULL).put("fuera", fuera)) } catch (e: Exception) { val t = texto(e); runOnUiThread { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); mandar("inicio") } } }
+    private fun traer(u: Uri, pide: String?, fuera: Boolean) = trabajo.execute { try { mandarSeguro("abrir", archivos.traer(u, ::trayendo).put("orden", pide ?: JSONObject.NULL).put("fuera", fuera)) } catch (e: Exception) { val t = texto(e); runOnUiThread { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); mandar("inicio") } } }
+    /** Mientras llega un archivo pesado: cuánto lleva. */
+    private fun trayendo(n: String, t: Long, de: Long) = mandarSeguro("trayendo", JSONObject().put("nombre", n).put("va", t).put("de", de))
     private fun mandarSeguro(q: String, d: JSONObject) = runOnUiThread { mandar(q, d) }
     private fun varios(l: List<Uri>, pide: String?) { val n = l.map { archivos.info(it).nombre }.toTypedArray(); Hud.dialogo(this, "¿Cuál de estos?").setItems(n) { _, k -> traer(l[k], pide, false) }.setNegativeButton("Elegir otro") { _, _ -> mandar("escoger", JSONObject().put("orden", pide ?: JSONObject.NULL)) }.setOnCancelListener { mandar("inicio") }.show() }
 
@@ -250,7 +264,7 @@ class DocumentosActivity : Activity() {
     companion object {
         private const val DOMINIO = "bark.documentos"; const val ORIGEN = "https://$DOMINIO"
         private val EN_PANTALLA = setOf("elegir", "foto", "pegar", "leer", "voz", "compartir", "pdf", "imprimir", "ajustesIA", "guia"); private val GUARDAN = setOf("guardar", "guardado", "borrador", "recuperar")
-        private val SEGURO = mapOf("Content-Security-Policy" to "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-src 'none'", "X-Content-Type-Options" to "nosniff", "Cache-Control" to "no-store")
+        private val SEGURO = mapOf("Content-Security-Policy" to "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-src 'none'", "X-Content-Type-Options" to "nosniff", "Cache-Control" to "no-store")
         private val TIPOS = mapOf("html" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript", "css" to "text/css", "wasm" to "application/wasm", "ttf" to "font/ttf", "gz" to "application/octet-stream", "json" to "application/json")
     }
 }

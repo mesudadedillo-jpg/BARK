@@ -14,6 +14,8 @@ import mx.digipyme.bark.texto.Numeros
 object Mesa {
     @Volatile var visible = false
     @Volatile var conDocumento = false
+    /** Presentando a pantalla completa: nada de Bark se dibuja encima. */
+    @Volatile var presentando = false
 }
 
 /**
@@ -79,8 +81,12 @@ object OrdenesDocumentos : Modulo {
 
     private fun p(accion: String, vararg d: Pair<String, String?>) = Orden.Propia(nombre, accion, d.mapNotNull { (k, v) -> v?.trim()?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap(), completa = accion != "orden" && accion != "crear")
 
+    /** Lo que se dice mientras se presenta: «siguiente», «regresa», «ponme el puntero», «termina la presentación». */
+    private val PRESENTANDO = Regex("(?:pasa(?:le)? |ve |vamos |cambia )?(?:a )?(?:la |el )?(?:siguiente|sigue|adelante|avanza|otra|proxima|anterior|atras|regresa(?:te|le)?|retrocede|de atras)(?: (?:diapositiva|pagina|hoja|lamina|slide))?|(?:sal|salir|salte|termina|terminar|cierra|deja|quita|acaba)(?: (?:de )?(?:la |el )?(?:presentacion|presentar|pantalla completa|modo presentar))?|(?:pon(?:me)?|usa|quiero|dame|saca)?(?: ?(?:el|la|un))? ?(?:puntero|laser|pluma|lapiz|marcador)(?: rojo)?|(?:pon la )?pantalla (?:en )?negr[ao]|borra (?:todo|lo escrito|las rayas|los dibujos)")
+
     override fun entender(t: String): Orden? {
         if (t.length > 240) return null
+        if (Mesa.presentando && PRESENTANDO.matches(t)) return p("orden", "texto" to t)
         if (ESCANEA.matches(t)) return p("escanear"); if (IMAGEN_PDF.matches(t)) return p("imagenpdf"); if (FOTOS.matches(t)) return p("fotos"); if (PLANTILLAS.matches(t)) return p("plantillas"); if (UNIR.matches(t) && !(Mesa.visible && Mesa.conDocumento)) return p("unir"); if (INICIO.matches(t)) return p("inicio")
         val aLaVista = Mesa.visible && Mesa.conDocumento
         if (!aLaVista && PORTADAS.matches(t)) return p("portadas")

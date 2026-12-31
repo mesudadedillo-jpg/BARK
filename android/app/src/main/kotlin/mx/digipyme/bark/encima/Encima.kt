@@ -79,7 +79,7 @@ object Encima {
 
     /** Chico, mientras atiende algo que dijiste con «Bark» en otra app. */
     fun asomar(ctx: Context) {
-        if (casa != null || !puede() || !Ajustes(ctx).asomarse || MainActivity.visible || Pantallas.visible || !aLaVista(ctx)) return
+        if (casa != null || mx.digipyme.bark.documentos.Mesa.presentando || !puede() || !Ajustes(ctx).asomarse || MainActivity.visible || Pantallas.visible || !aLaVista(ctx)) return
         pedida = System.currentTimeMillis(); principal.post { if (casa == null) if (BarkInteraccion.lista) BarkInteraccion.mostrar(true) else BarkPantalla.actual?.abrir(false) }
     }
 
@@ -257,5 +257,9 @@ class BarkPantalla : BarkBotones() {
         }
     }
 
-    companion object { @Volatile var actual: BarkPantalla? = null; private set }
+    companion object {
+        @Volatile var actual: BarkPantalla? = null; private set
+        /** Mientras presentas, tampoco sale el botón flotante de Bark. */
+        fun sinBoton(si: Boolean) { val s = actual ?: return; runCatching { if (si) s.ventana?.cerrar(); val b = android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON; s.serviceInfo = s.serviceInfo.apply { flags = if (si) flags and b.inv() else flags or b } } }
+    }
 }

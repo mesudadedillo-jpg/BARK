@@ -133,7 +133,7 @@ export function forma(spPr, estilo, w, h, cx) {
 export function imagen(url, w, h, rec, radio) {
   const c = document.createElement('div'); c.style.cssText = `position:relative;overflow:hidden;width:${w}pt;height:${h}pt;${radio ? `border-radius:${radio};` : ''}`;
   if (!url) { c.className = 'sin-imagen'; c.textContent = 'Imagen que aquí no se ve, pero se conserva'; return c; }
-  const i = document.createElement('img'); i.src = url; i.draggable = false; const l = num(rec, 'l') / 1000, t = num(rec, 't') / 1000, r = num(rec, 'r') / 1000, b = num(rec, 'b') / 1000, fw = 100 / Math.max(1, 100 - l - r) * 100, fh = 100 / Math.max(1, 100 - t - b) * 100;
+  const i = document.createElement('img'); if (url.startsWith('_z/')) { i.loading = 'lazy'; i.decoding = 'async'; } i.src = url; i.draggable = false; const l = num(rec, 'l') / 1000, t = num(rec, 't') / 1000, r = num(rec, 'r') / 1000, b = num(rec, 'b') / 1000, fw = 100 / Math.max(1, 100 - l - r) * 100, fh = 100 / Math.max(1, 100 - t - b) * 100;
   i.style.cssText = `position:absolute;width:${fw}%;height:${fh}%;left:${-l * fw / 100}%;top:${-t * fh / 100}%;max-width:none`; c.append(i); return c;
 }
 
