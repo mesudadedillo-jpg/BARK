@@ -63,6 +63,16 @@ class PruebaPantallas : ConBark() {
 
     @After fun comoEstaba() { shell("wm size reset"); shell("wm density reset"); shell("settings put system font_scale 1.0") }
 
+    /** En las ventanas de pregunta, la letra de cada botón va al centro. */
+    @Test fun a_preguntas() {
+        Ajustes(ctx).apply { bienvenida = true; hablar = false }; prender(); val a = arriba()!!; var d: android.app.AlertDialog? = null; val mal = ArrayList<String>()
+        ins.runOnMainSync { d = mx.digipyme.bark.ui.Hud.dialogo(a).setTitle("Prueba").setMessage("¿Sigo?").setPositiveButton("Guardar", null).setNegativeButton("Cancelar", null).show() }; SystemClock.sleep(900)
+        ins.runOnMainSync { val e = a.resources.displayMetrics.density; for (n in listOf(-1, -2)) { val b = d!!.getButton(n); val l = b.layout; val centro = b.totalPaddingTop + (l.getLineBaseline(0) + l.getLineBaseline(0) + b.paint.fontMetrics.ascent) / 2f - b.scrollY
+            Log.i("BarkPrueba", "botón ${b.text}: alto ${b.height / e}, letra al ${centro / e}, márgenes de letra ${b.paddingTop / e} ${b.paddingBottom / e}, renglón ${b.lineHeight / e} de ${l.height / e}, mínimo ${b.minHeight / e}, gravedad ${b.gravity}"); if (kotlin.math.abs(centro - b.height / 2f) > 2.2f * e) mal += "${b.text}: ${centro / e} de ${b.height / e}"
+            var v: View? = b.parent as? View; while (v != null && n == -1) { Log.i("BarkPrueba", "  ${v.javaClass.simpleName} alto ${v.height / e} mínimo ${v.minimumHeight / e} pide ${v.layoutParams?.height} espacio ${v.paddingTop / e} ${v.paddingBottom / e}"); v = v.parent as? View } } }
+        foto("59_pregunta"); ins.runOnMainSync { d!!.dismiss() }; assertTrue(mal.joinToString(), mal.isEmpty())
+    }
+
     @Test fun a_principal() {
         Ajustes(ctx).apply { bienvenida = true; hablar = false }; prender(); Memoria(ctx).use { it.borrarNotas() }; ver("60_principal")
         for (o in Indice.PRINCIPAL) assertTrue("falta ${o.titulo}", todas().any { it.contentDescription == o.titulo })
