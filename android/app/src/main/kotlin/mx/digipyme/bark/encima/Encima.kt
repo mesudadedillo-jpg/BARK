@@ -189,7 +189,19 @@ class BarkPantalla : BarkBotones() {
         boton = object : AccessibilityButtonController.AccessibilityButtonCallback() { override fun onClicked(c: AccessibilityButtonController) { if (ventana != null) ventana?.cerrar() else if (!Encima.abrir(this@BarkPantalla)) abrir(true) } }
         accessibilityButtonController.registerAccessibilityButtonCallback(boton!!)
     }
-    override fun onUnbind(i: Intent?): Boolean { ventana?.cerrar(); boton?.let { accessibilityButtonController.unregisterAccessibilityButtonCallback(it) }; if (actual === this) actual = null; return super.onUnbind(i) }
+    // ------------------------------------------------------------ presentar por encima de todo
+    private var tapa: Pair<View, () -> Unit>? = null
+    /** Pone [v] a pantalla completa por encima de todo, con el teclado y el gesto de atrás. false si Android no deja. */
+    fun poner(v: View, siSeVa: () -> Unit): Boolean = try {
+        val W = WindowManager.LayoutParams(MATCH_PARENT, MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, PixelFormat.OPAQUE)
+        W.title = "Bark presenta"; W.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        if (Build.VERSION.SDK_INT >= 30) { W.setFitInsetsTypes(0); W.setFitInsetsSides(0) }
+        (getSystemService(Context.WINDOW_SERVICE) as WindowManager).addView(v, W); tapa = v to siSeVa
+        if (Build.VERSION.SDK_INT >= 30) v.windowInsetsController?.let { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(android.view.WindowInsets.Type.systemBars()) }; true
+    } catch (e: Exception) { Log.w("Bark", "presentar encima", e); false }
+    fun quitar(v: View) { if (tapa?.first === v) tapa = null; runCatching { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeViewImmediate(v) } }
+
+    override fun onUnbind(i: Intent?): Boolean { tapa?.second?.invoke(); ventana?.cerrar(); boton?.let { accessibilityButtonController.unregisterAccessibilityButtonCallback(it) }; if (actual === this) actual = null; return super.onUnbind(i) }
     override fun onDestroy() { if (actual === this) actual = null; super.onDestroy() }
 
     fun abrir(completo: Boolean) {

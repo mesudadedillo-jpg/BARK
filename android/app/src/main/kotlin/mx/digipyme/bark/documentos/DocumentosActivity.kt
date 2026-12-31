@@ -93,8 +93,9 @@ class DocumentosActivity : Activity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); recibir(i) }
     override fun onStart() { super.onStart(); Pantallas.entra(); Mesa.visible = true }
     override fun onStop() { super.onStop(); Pantallas.sale(); Mesa.visible = false }
-    override fun onPause() { super.onPause(); if (lista) mandar("pausa") }
-    override fun onDestroy() { ia?.cancelar(); if (leyendo) ServicioBark.actual?.voz?.callar(); propia?.cerrar(); propia = null; web?.let { marco.removeAllViews(); it.destroy() }; web = null; Mesa.conDocumento = false; if (completa) { Mesa.presentando = false; mx.digipyme.bark.encima.BarkPantalla.sinBoton(false) }; if (isFinishing) trabajo.execute { archivos.tirarTodo() }; trabajo.shutdown(); orden.shutdown(); super.onDestroy() }
+    override fun onPause() { super.onPause(); bajar(); if (lista) mandar("pausa") }
+    override fun onResume() { super.onResume(); if (completa) marco.post { subir() } }
+    override fun onDestroy() { bajar(); ia?.cancelar(); if (leyendo) ServicioBark.actual?.voz?.callar(); propia?.cerrar(); propia = null; web?.let { marco.removeAllViews(); it.destroy() }; web = null; Mesa.conDocumento = false; if (completa) { Mesa.presentando = false; mx.digipyme.bark.encima.BarkPantalla.sinBoton(false) }; if (isFinishing) trabajo.execute { archivos.tirarTodo() }; trabajo.shutdown(); orden.shutdown(); super.onDestroy() }
     @Deprecated("Deprecated in Java") @SuppressLint("GestureBackNavigation") override fun onBackPressed() = atras()
     private fun atras() { if (lista) mandar("atras") else finish() }
 
@@ -126,7 +127,7 @@ class DocumentosActivity : Activity() {
             val a = r.groupValues[1].toLong().coerceAtMost(c); val z = (r.groupValues[2].toLongOrNull() ?: (c - 1)).coerceAtMost(c - 1); return WebResourceResponse(t, null, 206, "Partial Content", SEGURO + mapOf("Content-Range" to "bytes $a-$z/$c", "Accept-Ranges" to "bytes", "Content-Length" to "${z - a + 1}"), archivos.rango(id, archivos.largoZip(id, u.largo("l")) + a, z - a + 1))
         }
         override fun shouldOverrideUrlLoading(v: WebView, q: WebResourceRequest) = true
-        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { Log.w("BarkDoc", "se cerró la página, por memoria: ${!d.didCrash()}"); marco.removeAllViews(); v.destroy(); web = null; if (!isFinishing) { armar(); mandar("inicio"); mandar("sinmemoria") }; return true }
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { Log.w("BarkDoc", "se cerró la página, por memoria: ${!d.didCrash()}"); bajar(); marco.removeAllViews(); v.destroy(); web = null; if (completa || lectura) { completa = false; lectura = false; pantallaCompleta() }; if (!isFinishing) { armar(); mandar("inicio"); mandar("sinmemoria") }; return true }
     }
 
     /** Le avisa algo a la página; si todavía no carga, espera su turno. */
@@ -230,6 +231,23 @@ class DocumentosActivity : Activity() {
         requestedOrientation = if (completa) if (parada) ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (completa) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); marco.setBackgroundColor(if (sin) Color.BLACK else Hud.FONDO)
         if (Build.VERSION.SDK_INT >= 30) { window.insetsController?.let { if (sin) { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(WindowInsets.Type.systemBars()) } else it.show(WindowInsets.Type.systemBars()) }; marco.requestApplyInsets() } else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = if (sin) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION else 0 }
+        if (completa) subir() else bajar()
+    }
+    /**
+     * El botón flotante de accesibilidad lo dibuja Android encima de todas las apps, y ninguna lo puede esconder. Si tienes prendido el permiso de
+     * accesibilidad de Bark, mientras presentas la página pasa a una ventana de ese permiso, que va por encima del botón. Sin ese permiso no hay botón de Bark.
+     */
+    private var arriba: FrameLayout? = null
+    private fun subir() {
+        val w = web ?: return; val s = mx.digipyme.bark.encima.BarkPantalla.actual ?: return; if (arriba != null || !completa || isFinishing) return
+        val f = object : FrameLayout(this) { override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean { if (e.keyCode != android.view.KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e); if (e.action == android.view.KeyEvent.ACTION_UP && !e.isCanceled) atras(); return true } }
+        f.setBackgroundColor(Color.BLACK); marco.removeView(w); f.addView(w, FrameLayout.LayoutParams(-1, -1))
+        if (s.poner(f, ::bajar)) arriba = f else { f.removeView(w); marco.addView(w, FrameLayout.LayoutParams(-1, -1)) }
+        w.requestFocus()
+    }
+    private fun bajar() {
+        val f = arriba ?: return; arriba = null; mx.digipyme.bark.encima.BarkPantalla.actual?.quitar(f)
+        web?.let { f.removeView(it); (it.parent as? android.view.ViewGroup)?.removeView(it); marco.addView(it, FrameLayout.LayoutParams(-1, -1)); it.requestFocus() }
     }
 
     // ------------------------------------------------------------ cómo llegan las cosas
