@@ -259,12 +259,14 @@ object Hud {
         override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), LINEA, Estilo.CORTE_VENTANA), ctx.dp(16))) }
         override fun show(): AlertDialog = super.show().apply {
             findViewById<TextView>(ctx.resources.getIdentifier("alertTitle", "id", "android"))?.apply { typeface = TECNICA; textSize = Estilo.T_TITULO; setTextColor(TEXTO) }
-            for (b in listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(LINEA)
+            for (n in listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_POSITIVE)) getButton(n)?.let { b ->
+                b.setTextColor(LINEA); b.minHeight = ctx.dp(44); b.minimumHeight = ctx.dp(44)
+                (b.layoutParams as? ViewGroup.MarginLayoutParams)?.let { m -> m.topMargin = ctx.dp(8); m.bottomMargin = ctx.dp(6); if (n == AlertDialog.BUTTON_POSITIVE) { m.marginStart = ctx.dp(10); m.marginEnd = ctx.dp(6) }; b.layoutParams = m }
+            }
             // El que hace la acción va sólido, y en rojo si lo que hace es borrar. El que solo cierra se queda como texto.
             val si = getButton(AlertDialog.BUTTON_POSITIVE) ?: return@apply; val dice = si.text.toString(); val pregunta = (findViewById<TextView>(android.R.id.message)?.text ?: "").toString()
-            if (dice in SOLO_CIERRAN) si.setTextColor(LINEA) else {
-                vestir(si, if (dice.startsWith("Borrar") || dice.startsWith("Quitar") || dice == "Sí" && BORRA.containsMatchIn(pregunta)) ROSA else VERDE); si.setPadding(ctx.dp(18), ctx.dp(8), ctx.dp(18), ctx.dp(8)); si.minHeight = ctx.dp(44); si.minimumHeight = ctx.dp(44)
-                (si.layoutParams as? ViewGroup.MarginLayoutParams)?.let { m -> m.marginStart = ctx.dp(10); m.marginEnd = ctx.dp(6); m.bottomMargin = ctx.dp(6); si.layoutParams = m }
+            if (dice !in SOLO_CIERRAN) {
+                vestir(si, if (dice.startsWith("Borrar") || dice == "Quitar" || dice == "Sí" && BORRA.containsMatchIn(pregunta)) ROSA else VERDE); si.setPadding(ctx.dp(18), ctx.dp(8), ctx.dp(18), ctx.dp(8))
             }
         }
     }.apply { if (titulo.isNotEmpty()) setTitle(titulo) }

@@ -105,7 +105,7 @@ class PruebaPantallas : ConBark() {
         toca("Pendientes"); escribe("Pagar la luz", "Agregar"); escribe("Entregar el reporte de estructura de datos", "Agregar"); toca("Ya hice Pagar la luz"); assertEquals(1, Memoria(ctx).use { it.pendientes().size }); ver("70_pendientes"); toca("Deshacer"); assertEquals(2, Memoria(ctx).use { it.pendientes().size })
         prender(); pedir("recuérdame mañana a las 5 de la tarde llamar a mamá"); assertEquals("Aquí están tus recordatorios.", pedir("abre mis recordatorios")); esperar(8000, "abrir avisos") { arriba() is NotasActivity }; SystemClock.sleep(600); ver("71_avisos")
         toca("Nuevo recordatorio"); foto("72_nuevo_aviso"); shell("input keyevent 4"); SystemClock.sleep(500); shell("input keyevent 4"); SystemClock.sleep(500)
-        Memoria(ctx).use { m -> m.recordar("Soy alérgico a la nuez"); m.guardarContacto("ana", "5512345678") }; abrir(Destino(NotasActivity::class.java, "ver" to "recuerdos").intent(ctx), NotasActivity::class.java); ver("73_recuerdos")
+        Memoria(ctx).use { m -> m.recordar("Soy alérgico a la nuez"); m.guardarContacto("ana", "5512345678") }; abrir(Destino(NotasActivity::class.java, "ver" to "recuerdos").intent(ctx), NotasActivity::class.java); ver("73_recuerdos"); toca("Borrar Soy alérgico a la nuez"); foto("73a_borrar"); shell("input keyevent 4"); SystemClock.sleep(500)
         Memoria(ctx).use { m -> m.borrarNotas(); m.pendientes().forEach { m.completarPendiente(it.id) }; m.avisos().forEach { m.quitarAviso(it.id) }; m.olvidarTodo(); m.borrarContacto("ana") }; acabar()
     }
 
