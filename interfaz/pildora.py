@@ -2,8 +2,8 @@
 pildora.py
 Indicador flotante de «siempre atento»: una pastilla pequeña que siempre dice qué hace Bark.
 
-Verde = esperando su nombre · azul = te está escuchando · amarillo = pensando · morado = hablando
-Rojo = micrófono apagado de verdad.
+El logo cambia de color: cian = esperando su nombre o escuchándote · morado = pensando o hablando
+Gris = micrófono apagado de verdad.
 Clic: silenciar o volver a escuchar. Arrastrar: moverla. Clic derecho: menú.
 """
 
@@ -15,12 +15,12 @@ import tkinter as tk
 from nucleo import pantalla, permisos
 
 ASPECTO = {
-    "atento": ("#4ff0b7", "Bark · atento"),
+    "atento": ("#1f5f78", "Bark · atento"),
     "capturando": ("#00cfff", "Te escucho…"),
-    "pensando": ("#ffc46b", "Pensando…"),
+    "pensando": ("#7a2fc0", "Pensando…"),
     "hablando": ("#a020f0", "Hablando · di «Bark» para interrumpir"),
-    "silenciado": ("#ff5c8a", "Micrófono apagado · clic para escuchar"),
-    "apagado": ("#777777", "Cerrando…"),
+    "silenciado": ("#3a4654", "Micrófono apagado · clic para escuchar"),
+    "apagado": ("#3a4654", "Cerrando…"),
 }
 _FONDO = pantalla.PANEL
 
@@ -37,13 +37,13 @@ class Pildora:
         self.raiz.overrideredirect(True)
         self.raiz.attributes("-topmost", True)
         try:
-            self.raiz.attributes("-alpha", 0.92)
+            self.raiz.attributes("-alpha", 0.96)
         except tk.TclError:
             pass
         self.raiz.configure(bg=_FONDO)
-        self.punto = tk.Label(self.raiz, text="●", bg=_FONDO, fg=ASPECTO["atento"][0], font=("Segoe UI", 12), bd=0)
+        self.punto = tk.Label(self.raiz, text="●", bg=_FONDO, fg="#00cfff", font=("Segoe UI", 12), bd=0)
         self.punto.pack(side="left", padx=(int(8 * self.k), int(2 * self.k)), pady=int(5 * self.k))
-        self._luz(ASPECTO["atento"][0])
+        self._luz("atento")
         self.texto = tk.Label(self.raiz, text=ASPECTO["atento"][1], bg=_FONDO, fg=pantalla.TEXTO, font=("Segoe UI", 9))
         self.texto.pack(side="left", padx=(0, int(16 * self.k)), pady=int(5 * self.k))
         self.menu = tk.Menu(self.raiz, tearoff=0)
@@ -62,25 +62,19 @@ class Pildora:
         self._movida = False
         self._origen = (0, 0)
         self._colocar()
-        pantalla.redondear(self.raiz)
+        pantalla.redondear(self.raiz, ASPECTO["atento"][0])
         self.raiz.after(80, self._revisar)
 
-    def _luz(self, color: str) -> None:
-        """El punto con su brillo, dibujado en grande y reducido para que salga liso."""
+    def _luz(self, estado: str) -> None:
+        """El logo con el color de lo que está haciendo, y la orilla a juego."""
         try:
-            from PIL import Image, ImageDraw, ImageFilter, ImageTk
-            if color not in self._luces:
-                n, g = max(18, int(26 * self.k)), 4
-                capa = Image.new("RGB", (n * g, n * g), _FONDO)
-                d, c = ImageDraw.Draw(capa), n * g / 2
-                d.ellipse([c - 7 * g * self.k, c - 7 * g * self.k, c + 7 * g * self.k, c + 7 * g * self.k], fill=color)
-                capa = Image.blend(Image.new("RGB", capa.size, _FONDO), capa.filter(ImageFilter.GaussianBlur(4 * g * self.k)), 0.75)
-                d = ImageDraw.Draw(capa)
-                d.ellipse([c - 4.5 * g * self.k, c - 4.5 * g * self.k, c + 4.5 * g * self.k, c + 4.5 * g * self.k], fill=color)
-                self._luces[color] = ImageTk.PhotoImage(capa.resize((n, n), Image.LANCZOS), master=self.raiz)
-            self.punto.config(image=self._luces[color], text="")
+            from PIL import ImageTk
+            if estado not in self._luces:
+                self._luces[estado] = ImageTk.PhotoImage(pantalla.logo(max(20, int(24 * self.k)), estado, _FONDO), master=self.raiz)
+            self.punto.config(image=self._luces[estado], text="")
         except Exception:  # noqa: BLE001 - sin Pillow queda el punto de texto
-            self.punto.config(fg=color)
+            self.punto.config(fg=ASPECTO.get(estado, ASPECTO["atento"])[0])
+        pantalla.redondear(self.raiz, ASPECTO.get(estado, ASPECTO["atento"])[0])
 
     def _colocar(self) -> None:
         self.raiz.update_idletasks()
@@ -109,8 +103,8 @@ class Pildora:
         try:
             while True:
                 estado = self._estados.get_nowait()
-                color, texto = ASPECTO.get(estado, ASPECTO["atento"])
-                self._luz(color)
+                _, texto = ASPECTO.get(estado, ASPECTO["atento"])
+                self._luz(estado if estado in ASPECTO else "atento")
                 self.texto.config(text=texto)
                 if estado == "apagado":
                     self.raiz.destroy()

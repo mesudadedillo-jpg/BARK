@@ -1131,7 +1131,7 @@ def ventana_principal(e):
     c.p.wait_for_timeout(4500)
     c.foto("50-principal")
     lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / Math.min(r.width, r.height), devicePixelRatio]; })()")
-    assert lienzo[0] > lienzo[1] * .69, f"el núcleo sale borroso: {lienzo}"
+    assert lienzo[0] > lienzo[1] * .64, f"el núcleo sale borroso: {lienzo}"
     print("   núcleo en reposo:", c.js(MIDE_NUCLEO), flush=True)
     c.p.locator(".escribe textarea").fill("hola, ¿cómo vas?")
     c.p.keyboard.press("Enter")

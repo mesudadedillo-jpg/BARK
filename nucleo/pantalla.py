@@ -10,7 +10,8 @@ import time
 
 from config import config
 
-FONDO, PANEL, ALTO, LINEA, VIO, TEXTO, SUAVE = "#05070d", "#101829", "#1c2740", "#38d6ff", "#8b7bff", "#eef4ff", "#93a4c4"
+FONDO, PANEL, ALTO, LINEA, VIO, TEXTO, SUAVE = "#000000", "#070c13", "#0e1722", "#00cfff", "#b46bff", "#eaf6ff", "#8ea3b8"
+TINTA, HILO = "#00131c", "#1c2c3f"  # letra sobre cian y líneas delgadas
 _RUTA = os.path.join(config.CARPETA_BD, "presentando.json")
 
 
@@ -30,7 +31,7 @@ def escala(ventana) -> float:
     return max(1.0, ventana.winfo_fpixels("1i") / 96)
 
 
-def redondear(ventana, borde: str = "#33466b") -> None:
+def redondear(ventana, borde: str = "#1f5f78") -> None:
     """Esquinas redondas y borde delgado de Windows 11. En Windows 10 queda recta."""
     if sys.platform != "win32":
         return
@@ -42,6 +43,27 @@ def redondear(ventana, borde: str = "#33466b") -> None:
             ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(h), que, ctypes.byref(v), 4)
     except (AttributeError, OSError):
         pass
+
+
+def logo(lado: int, estado: str = "", fondo: str = PANEL):
+    """El logo en chico, con el color del estado: cian en reposo, morado al pensar o hablar y apagado sin micrófono. Regresa una imagen de Pillow."""
+    from PIL import Image, ImageEnhance
+    with Image.open(os.path.join(config.CARPETA_BASE, "interfaz", "recursos", "bark.png")) as i:
+        i = i.convert("RGBA")
+    alfa, c = i.getchannel("A"), i.convert("RGB")
+    if estado in ("pensando", "hablando"):
+        _, s, v = c.convert("HSV").split()
+        c = Image.merge("HSV", (Image.new("L", c.size, 196 if estado == "pensando" else 205), s, v)).convert("RGB")
+    elif estado in ("silenciado", "apagado"):
+        c = ImageEnhance.Brightness(ImageEnhance.Color(c).enhance(0)).enhance(.55)
+    capa = Image.new("RGB", c.size, fondo)
+    capa.paste(c, (0, 0), alfa)
+    return capa.resize((lado, lado), Image.LANCZOS)
+
+
+def corte(x1: float, y1: float, x2: float, y2: float, c: float) -> tuple:
+    """Los puntos de una placa con dos esquinas cortadas, como las piezas del logo."""
+    return x1 + c, y1, x2, y1, x2, y2 - c, x2 - c, y2, x1, y2, x1, y1 + c
 
 
 # ------------------------------------------------------------ mientras se presenta no sale nada encima
