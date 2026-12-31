@@ -95,7 +95,9 @@ class Editor:
         self.cortadas(nombre + "-zoom")
         c.send("Emulation.clearDeviceMetricsOverride")
         c.detach()
-        self.p.set_viewport_size(self.p.viewport_size)
+        v = self.p.viewport_size  # al soltarla queda el tamaño de la ventana real
+        self.p.set_viewport_size({**v, "width": v["width"] + 1})
+        self.p.set_viewport_size(v)
         self.p.wait_for_timeout(600)
 
     def cortadas(self, nombre):
@@ -476,7 +478,6 @@ def imagen_a_pdf(e):
     c = asa.bounding_box()
     x, y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
     e.p.mouse.move(x, y)
-    print("   asa", x, y, e.js("([x, y]) => { const a = document.elementFromPoint(x, y); return [a?.className, a?.id, a?.outerHTML.slice(0, 120), innerWidth, innerHeight, devicePixelRatio, JSON.stringify(document.querySelectorAll('.ip-asa')[2].getBoundingClientRect())]; }", [x, y]), flush=True)
     e.p.mouse.down()
     e.p.mouse.move(x - 40, y - 60, steps=6)
     e.foto("53-recorte-a-mano")
@@ -923,7 +924,7 @@ def subtitulos_de_un_video(e):
     c.espera("(() => { const c = document.querySelector('.m-video canvas'); return c.width > 50 && c.getContext('2d').getImageData(0, Math.floor(c.height * .6), c.width, Math.floor(c.height * .4)).data.some(x => x > 200); })()")
     c.p.wait_for_timeout(700)
     c.foto("83-subtitulos")
-    x = c.p.locator(".m-letrero input").nth(1)
+    x = c.p.locator(".m-letrero textarea").nth(1)
     x.fill("Esta línea la corregí yo")
     x.press("Tab")
     c.p.wait_for_timeout(500)

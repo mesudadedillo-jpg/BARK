@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "imagen_a_pdf" }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "imagen_a_pdf subtitulos_de_un_video tu_dia" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

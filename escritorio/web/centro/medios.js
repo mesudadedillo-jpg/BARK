@@ -140,7 +140,7 @@ function subtitulos(p) {
   const ve = (b, d = 1) => { v.currentTime = (b.a + d) / 1000; }, fija = async (d = {}) => { const r = await m('fija', { id: p.id, letreros: l, ...d }); if (r) { l = r.letreros; e = r.estilo; listo = ''; pinta(); acciones(); } };
   const cambia = (i, d) => { const b = l[i] = { ...l[i], ...d }; if (d.t !== undefined || d.a !== undefined) b.p = []; b.a = Math.max(0, b.a); b.z = Math.max(b.a + 200, b.z); if (l[i - 1]?.z > b.a) l[i - 1] = { ...l[i - 1], z: Math.max(l[i - 1].a + 100, b.a) }; if (l[i + 1] && l[i + 1].a < b.z) l[i + 1] = { ...l[i + 1], a: Math.min(l[i + 1].z - 100, b.z), p: [] }; };
   function pinta() {
-    visto = ''; actual = -1; L.replaceChildren(...l.map((b, i) => { const t = el('input', { type: 'text', value: b.t, 'aria-label': 'Subtítulo ' + (i + 1), spellcheck: true });
+    visto = ''; actual = -1; L.replaceChildren(...l.map((b, i) => { const t = el('textarea', { rows: 1, value: b.t, 'aria-label': 'Subtítulo ' + (i + 1), spellcheck: true }); t.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); t.blur(); } });
       t.addEventListener('focus', () => { v.pause(); if (cual(v.currentTime * 1000) !== i) ve(b); }); t.addEventListener('change', () => { const x = t.value.trim(); if (x) cambia(i, { t: x }); else l.splice(i, 1); fija(); });
       return el('div', { clase: 'm-letrero' }, el('button', { type: 'button', on: { click: () => { ve(b); v.play(); } }, 'aria-label': 'Ver desde ' + reloj(b.a) }, reloj(b.a)), t, ico('ajustes', 'Tiempo, partir o quitar', () => mas(i))); }), ...(l.length ? [] : [el('p', { clase: 'c-nada' }, p.listo ? 'No oí a nadie hablando. Puedes escribir los subtítulos tú.' : 'Aquí van a salir.')]));
   }
