@@ -102,11 +102,11 @@ const NOMBRES = { black: '000000', white: 'FFFFFF', red: 'FF0000', green: '00800
 export class Tema {
   constructor(doc) {
     this.c = { dk1: '000000', lt1: 'FFFFFF', dk2: '44546A', lt2: 'E7E6E6', accent1: '4472C4', accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', hlink: '0563C1', folHlink: '954F72' };
-    this.mayor = 'Calibri Light'; this.menor = 'Calibri'; this.rellenos = []; this.fondos = []; this.lineas = [];
+    this.mayor = 'Calibri Light'; this.menor = 'Calibri'; this.rellenos = []; this.fondos = []; this.lineas = []; this.efectos = [];
     const t = ruta(doc?.documentElement, 'themeElements'); if (!t) return;
     for (const e of hijos(hijo(t, 'clrScheme'))) { const s = e.firstElementChild; if (s) this.c[e.localName] = (at(s, 'lastClr') || at(s, 'val') || '000000').toUpperCase(); }
     this.mayor = at(ruta(t, 'fontScheme', 'majorFont', 'latin'), 'typeface') || this.mayor; this.menor = at(ruta(t, 'fontScheme', 'minorFont', 'latin'), 'typeface') || this.menor;
-    this.rellenos = hijos(ruta(t, 'fmtScheme', 'fillStyleLst')); this.fondos = hijos(ruta(t, 'fmtScheme', 'bgFillStyleLst')); this.lineas = hijos(ruta(t, 'fmtScheme', 'lnStyleLst'));
+    this.rellenos = hijos(ruta(t, 'fmtScheme', 'fillStyleLst')); this.fondos = hijos(ruta(t, 'fmtScheme', 'bgFillStyleLst')); this.lineas = hijos(ruta(t, 'fmtScheme', 'lnStyleLst')); this.efectos = hijos(ruta(t, 'fmtScheme', 'effectStyleLst'));
   }
   fuente(n) { return !n ? null : /^\+mj/.test(n) || /^major/.test(n) ? this.mayor : /^\+mn/.test(n) || /^minor/.test(n) ? this.menor : n; }
   /** Color de DrawingML: devuelve {h:'RRGGBB', a:0..1} */

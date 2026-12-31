@@ -39,7 +39,7 @@ jobs:
   emulador:
     strategy:
       fail-fast: false
-      matrix: { grupo: [general, medios, documentos, pantallas, encima, version] }
+      matrix: { grupo: [general, medios, documentos, presentar, pantallas, encima, version] }
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     defaults: { run: { working-directory: android } }

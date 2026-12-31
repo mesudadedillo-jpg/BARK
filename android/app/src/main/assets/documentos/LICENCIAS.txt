@@ -9,6 +9,7 @@ Datos de español para Tesseract   Apache-2.0       https://github.com/tesseract
 Diccionario es-MX (RLA-ES)        MPL-1.1 (también GPL-3 o LGPL-3), en lib/dic/LICENCIA-es.txt
 Diccionario en (SCOWL)            en lib/dic/LICENCIA-en.txt
 Liberation Sans, Serif y Mono     SIL OFL 1.1      https://github.com/liberationfonts/liberation-fonts
+Formas de Office, de Apache POI   Apache-2.0       https://github.com/apache/poi
 Carlito                           SIL OFL 1.1      https://github.com/googlefonts/carlito
 ZXing 3.5 (códigos QR, en la app)  Apache-2.0      https://github.com/zxing/zxing
 Caladea                           SIL OFL 1.1 / Apache-2.0  https://github.com/huertatipografica/Caladea
@@ -86,3 +87,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------ Formas de Office (js/formas.js)
+Las medidas de las formas vienen de presetShapeDefinitions.xml de Apache POI.
+Apache POI
+Copyright 2003-2023 The Apache Software Foundation
+Con licencia Apache, versión 2.0: https://www.apache.org/licenses/LICENSE-2.0
+El archivo se convirtió a otro formato para leerlo más rápido.

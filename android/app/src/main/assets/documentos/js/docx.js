@@ -3,7 +3,7 @@
 import { Zip } from './zip.js';
 import { leer, escribir, hijo, hijos, ruta, todos, at, num, si, enOrden, quitarHijo, trozo, Paquete, Tema, NS, matiz, familia, alto, claro, esc } from './xml.js';
 import { firma, trozos, jf, jpf, VACIO } from './editor.js';
-import { forma, imagen, EMU } from './dibujo.js';
+import { forma, imagen, geometria, EMU } from './dibujo.js';
 import { grafica } from './graficas.js';
 
 const RPR = 'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath'.split(' ');
@@ -232,7 +232,7 @@ export class Docx {
   }
   caja(x, e, w, h, ctx) {
     const sp = hijo(e, 'spPr'), s = forma(sp, hijo(e, 'style'), w, h, this.cx(ctx.parte)); if (s) x.append(s); const t = ruta(e, 'txbx', 'txbxContent'), b = hijo(e, 'bodyPr'); giro(x, hijo(sp, 'xfrm')); if (!t) return;
-    const c = E('div', 'caja'); c.style.cssText = `padding:${pt(num(b, 'tIns', 45720) / EMU)} ${pt(num(b, 'rIns', 91440) / EMU)} ${pt(num(b, 'bIns', 45720) / EMU)} ${pt(num(b, 'lIns', 91440) / EMU)};justify-content:${{ ctr: 'center', b: 'flex-end' }[at(b, 'anchor')] || 'flex-start'};`;
+    const R = geometria(sp, w, h).r || [0, 0, w, h], c = E('div', 'caja'); c.style.cssText = `padding:${pt(num(b, 'tIns', 45720) / EMU + Math.max(0, R[1]))} ${pt(num(b, 'rIns', 91440) / EMU + Math.max(0, w - R[2]))} ${pt(num(b, 'bIns', 45720) / EMU + Math.max(0, h - R[3]))} ${pt(num(b, 'lIns', 91440) / EMU + Math.max(0, R[0]))};justify-content:${{ ctr: 'center', b: 'flex-end' }[at(b, 'anchor')] || 'flex-start'};`;
     const fr = this.tema.color(hijo(hijo(e, 'style'), 'fontRef')), i = E('div', 'caja-texto'); if (fr) i.style.color = '#' + fr.h; if (!ctx.soloVer) { i.dataset.caja = this.reg(t._de || t); i.contentEditable = 'true'; } this.bloques(i, t, ctx); c.append(i); x.append(c);
     if (hijo(b, 'spAutoFit')) x.style.height = 'auto', x.style.minHeight = pt(h), c.style.position = 'relative';
   }
