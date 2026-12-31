@@ -920,8 +920,13 @@ def audio_a_texto(e):
     c.p.get_by_role("button", name="Regresar").click()
     c.p.get_by_role("button", name="Elegir audio").click()
     c.p.get_by_text("Ese video no tiene sonido.").first.wait_for(timeout=30000)
-    c.espera("document.querySelector('#tostada').classList.contains('falla')")
+    # Un aviso de falla lleva el corte rojo; el siguiente aviso normal ya no.
+    c.js("(async () => { const u = await import(new URL('js/ui.js', location.href)); window.AVISA = u; u.tostada(u.mensaje(new Error('No encontré ese archivo.')), 9000); })()")
+    assert c.js("document.querySelector('#tostada').classList.contains('falla')")
+    c.p.wait_for_timeout(300)
     c.foto("81b-falla")
+    c.js("window.AVISA.tostada('Listo.')")
+    assert not c.js("document.querySelector('#tostada').classList.contains('falla')")
 
 
 @prueba

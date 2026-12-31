@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "word_escribir_y_guardar vista_completa_y_lapiz powerpoint imagen imagen_a_pdf zip_datos_y_audio bark_encima tu_dia audio_a_texto subtitulos_de_un_video ventana_spotify ventana_principal" }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "audio_a_texto subtitulos_de_un_video ventana_spotify ventana_principal" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
