@@ -34,7 +34,8 @@ codigo() { adb shell dumpsys package $P | tr -d '\r' | sed -n 's/.*versionCode=\
 pref() { adb shell cat /data/data/$P/shared_prefs/bark.xml | tr -d '\r'; }
 sitio() { adb shell am force-stop $P; adb shell "mkdir -p /data/data/$P/shared_prefs; echo '<map><boolean name=\"bienvenida\" value=\"true\" /><boolean name=\"atento\" value=\"false\" /><string name=\"nombre\">Prueba</string><string name=\"version_sitio\">http://127.0.0.1:8099/$1</string></map>' > /data/data/$P/shared_prefs/bark.xml; U=\$(stat -c %u /data/data/$P); chown -R \$U:\$U /data/data/$P/shared_prefs; restorecon -R /data/data/$P" >/dev/null 2>&1; }
 foto() { adb exec-out screencap -p > "fotos/$1.jpg"; }
-ve() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr -d '\r' > /tmp/v.xml; }
+# Si el inicio del emulador se atora y tapa la pantalla con su aviso, se le da «Wait»; si fuera Bark, la prueba falla.
+ve() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr -d '\r' > /tmp/v.xml; if grep -q "isn&apos;t responding\|isn't responding" /tmp/v.xml && ! grep -q "Bark isn" /tmp/v.xml; then toca Wait; sleep 1; fi; }
 hay() { ve; grep -q "$1" /tmp/v.xml; }
 espera() { local f=$(($(date +%s) + $2)); while [ "$(date +%s)" -lt $f ]; do hay "$1" && return 0; sleep 0.5; done; return 1; }
 toca() { python3 - "$1" <<'P'
