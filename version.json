@@ -1,14 +1,11 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "fecha": "2026-12-31",
  "novedades": [
-  "Editor de archivos: Word, Excel, PowerPoint, PDF, imágenes, código, ZIP, audio y video.",
-  "Todo se abre en vista completa y el lápiz trae las herramientas.",
-  "Imagen a PDF: varias fotos, recorte automático o a mano, hoja aplanada y ocho filtros.",
-  "Corrector en español e inglés, sugerencias al escribir y ayuda de IA que pide permiso.",
-  "Casi 300 respuestas al instante, con voces ya grabadas.",
-  "Ventana para manejar Spotify.",
-  "Actualizaciones desde Bark y «Abrir con Bark» en el clic derecho."
+  "Bark encima de cualquier programa con Ctrl + Alt + B: corrige y mejora lo que seleccionas, lee, copia, resume y traduce lo que ves.",
+  "Lee códigos QR de la pantalla y te dice a dónde llevan antes de abrirlos.",
+  "Limpieza de la PC: repetidos, pesados, capturas, instaladores, temporales y programas que arrancan solos. Tú eliges qué se borra.",
+  "El corrector ya distingue «mas» de «más» y «por que» de «porque»."
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -464,8 +461,8 @@
    4909
   ],
   "conectores/__init__.py": [
-   "d7644eb53391517d2e4338c523cfd22102f40fad04b99c1d3be7bdf2025184dd",
-   2815
+   "bb607b5fb00c9309a723b18c3e3a1764bb34416142dcc22c0a2d703ca69cd839",
+   2837
   ],
   "conectores/_util.py": [
    "63c81abb399b2bdfd26da3e4506ea8834f409af05956f3789a7168f5c0cad3d9",
@@ -487,6 +484,10 @@
    "3c442de4318f5df5af7d4e1ac1c5c5cc39ecb7ce6fd927bdf1a7ad515efc3717",
    2271
   ],
+  "conectores/encima.py": [
+   "84808fbbb4b682c7c56117b2ffda100acac1ea8abf5cfad180035ed898743a87",
+   6541
+  ],
   "conectores/habilidades.py": [
    "7ad2417bc391f0aa5a0dbea50d032f42d727c7a97b771c59301cb02dd8916144",
    6339
@@ -502,6 +503,10 @@
   "conectores/integrados.py": [
    "f4ef526f52d11e6a2e85839067b63a6b965c72fe332447474b994e91dc3e134b",
    11137
+  ],
+  "conectores/limpieza.py": [
+   "eaf7dd9bf918413a9e56627847072f1bec6c02709bd9d16940c7de8d3c1905ea",
+   6430
   ],
   "conectores/mcp.py": [
    "0e876eaf483992257eaef7d5b6e192c7b14230e1e810d385aca08fe9aa651ad2",
@@ -536,8 +541,8 @@
    3161
   ],
   "conectores/ventanas.py": [
-   "296f9b0135d4d7aa1cd55f877032b343e9df0cf5eaf95a337b2975a119bf996a",
-   7992
+   "13db6249379fa401e7dd43b2551cf9b3c38da8597c20eba37b5ca80f41944e8e",
+   8358
   ],
   "config/.env.example": [
    "96e993b7b1e5651dd29f09931a317dde718ba09f2caefb72c2ffc5e9a9d50dc1",
@@ -584,8 +589,8 @@
    3209
   ],
   "docs/PC.md": [
-   "2b85908f6f09a49cd8815d61a333caef3af0f3b76cca08d219d2cd0ebaba7113",
-   2728
+   "ee4a358dbda3562f5461efb58b80f9e960d2ad04ff01443be009165951250d82",
+   3158
   ],
   "docs/SIN_INTERNET.md": [
    "6089bb3a8963577b8c4e62492e4d457141156a4a722b2c59b8a90a3275a5929e",
@@ -596,16 +601,16 @@
    447
   ],
   "escritorio/__main__.py": [
-   "972d1a3d9bd1900e2744cf361b392980ee99357f2544da9d9b6a23089bfb0505",
-   3026
+   "c4f1d2c961222b8c7a8fa8e625af6e4dbbe4774251d1a85b39b3032e1f80786d",
+   3634
   ],
   "escritorio/archivero.py": [
    "37acce13d877f2bff871cabec138fbab5b75e782266df0ec9cabea13cd8eda54",
    14204
   ],
   "escritorio/centro.py": [
-   "6d7b3dbf8d235e6f66af66bb77fd06ace676d8308e2ce25ab695fa01c2652eca",
-   11546
+   "f69f9a38b5cc7bcdebff4b2c56cb87f4c3758ab8fc54f3881d9ae74a101a91f0",
+   11729
   ],
   "escritorio/datos/clips_pc.bin": [
    "db05eaa4f3694083281dfcd548ff246a9326675e5a8fcdc2d52518760049899e",
@@ -631,13 +636,21 @@
    "7a5bbec1b5b65f6031a6eb5ce4713bf8cc4dc1d33afb6ad49a4b464e8b54c5de",
    1614
   ],
+  "escritorio/encima.py": [
+   "68b52f3ef724282886b239b7cec3ef05cc49567646deac4f30083dd1e1d54fac",
+   10635
+  ],
   "escritorio/ia_texto.py": [
    "d1424eb1a9f93af7f3dc54d69cbdad802ee0135004462c109d60c6c90f599124",
    10527
   ],
+  "escritorio/limpieza.py": [
+   "c0e673ec0fa9678b308b7543cc40d35ba5a5d8dd203239753d6b4df8dc0ba004",
+   7672
+  ],
   "escritorio/parches.py": [
-   "d750fbfd59fb2e61fa9f82948235bd3a08518dc9756e91da788c76cdc40700d1",
-   7397
+   "011082029f1ece13513ba195470d0fef2e2fe55972bf731adce8c4b4e217a19e",
+   7436
   ],
   "escritorio/rutas.py": [
    "8e71d32710440a7cc8d08d259cd71b4d10a8b43199fddfd989d7f6b407bf05ed",
@@ -652,16 +665,24 @@
    5826
   ],
   "escritorio/web/centro/centro.css": [
-   "f545161d1de850b548a46508af4df3d8b904a62ee504b927a33e3bcdb82c7d0c",
-   7807
+   "708290a3d1ec4bfce1bebce0e7154d56fae7729123fcdad210000414395dae22",
+   12327
   ],
   "escritorio/web/centro/centro.js": [
-   "99d597df3b7ca5af411b5615713b04f12d4e64430c0b21ec344f0d684676bb71",
-   20852
+   "312e19da4a0e4c3a6a0ca49617e6acd7a52629557d0a4df50886cd21076c79a1",
+   22909
+  ],
+  "escritorio/web/centro/encima.js": [
+   "10335db915d2c8098de79f6a15aee64a9c5f9f7faba93eda765244326b3a36e5",
+   16166
   ],
   "escritorio/web/centro/index.html": [
    "95c64a840bd6d8220153592c88c6098209c4b9571aa36446d430507dd506563e",
    822
+  ],
+  "escritorio/web/centro/limpieza.js": [
+   "7ab98fe95a1b3cde8a6936dc3b6cf991cee4dd1cf07bef0b4061a59f3641e918",
+   11951
   ],
   "escritorio/web/editor/bark.svg": [
    "381c69c94fe0730821025c3801738170ecab773e1feca734424faf9d3f27ffe9",
@@ -672,8 +693,8 @@
    21331
   ],
   "escritorio/web/editor/js/asistente.js": [
-   "6830aa7dea4ca0ee0597d4e52d7ce230f46660ffa948477e576d3cc7fb8e420c",
-   13331
+   "3d88a6ddf1a75d78c2fec17118ff65a2764cf888753955f34c583fcf63a18872",
+   12767
   ],
   "escritorio/web/editor/js/camara.js": [
    "5ceacc40cacf25dd5c44774d2385ad532dfb1cc7df37c8b81b72b87cac29f209",
@@ -682,6 +703,10 @@
   "escritorio/web/editor/js/completar.js": [
    "fd0ed1bafed31a9090b1e24adaac91990d946199660e9d232f462aadb37c0ca3",
    12323
+  ],
+  "escritorio/web/editor/js/dif.js": [
+   "b0ac8d4ab45d7244684b4b7e06f261e9564ce1bd721e1727b95956bc55f70b5b",
+   2062
   ],
   "escritorio/web/editor/js/escritorio.js": [
    "348a6415137d1cfb5ead7673559a7ddd2710f6646b7c82c09b52a17e314b551d",
@@ -692,16 +717,16 @@
    23166
   ],
   "escritorio/web/editor/js/ingles.js": [
-   "30da448e4afeab7b13a869b31c8054b8907c3623c9815025d3fbdac6fde37bdc",
-   3896
+   "9eddd4ed79a8426e18ea88d54c998e77672d1f743ee420c884257e0e749d80a0",
+   5094
   ],
   "escritorio/web/editor/js/mirar.js": [
    "e1c1e961feeaac65735dac9275544ef7843fb6ec79762e40268db35be4be6227",
    7849
   ],
   "escritorio/web/editor/js/objetivo.js": [
-   "6c5402fab8c37c3727fc311700e8b01096e0995f45b8a60670656ae327e07ee3",
-   5913
+   "866615af5197e1b769f5a4df2aa54c2af5d6ed6206ed1c3616773bf434333b5d",
+   4755
   ],
   "escritorio/web/editor/js/otros.js": [
    "8449cdd07c2c37d72c09eb49d38e36c948704574494c98121658a259ad702f1f",
@@ -740,8 +765,8 @@
    19918
   ],
   "interfaz/pildora.py": [
-   "27c9f419bac248b5244e3ad622e7e643e73defde790b4b7882dc34e100d7f19b",
-   5019
+   "24e73ac0cd89914b72e8b47f0ab5f4c70108b26b2f9479bb5b3ec41f0326fef5",
+   5151
   ],
   "interfaz/recursos/bark.ico": [
    "14aaf965cdea3ffcc8e9e7f8253ecaf20f78f52188577fda6a2e6dfbed3a5b78",
@@ -756,8 +781,8 @@
    10445
   ],
   "interfaz/ui.py": [
-   "1f22b691435412db1de68b551504143850ec04fa59c96fbc4b8a390790f25a0f",
-   122659
+   "a77175c92ef20bdd2127ce1737052ee978bf224f14995987b5f8da92d3afcc8f",
+   122897
   ],
   "main.py": [
    "73eda7565066a0a027ee44021e6ec69dd99e3d72d4c558c486aa5b0228d04919",
@@ -792,8 +817,8 @@
    8208
   ],
   "nucleo/cerebro.py": [
-   "9f4abc9e77f47cc898211e2fdb273f027627d3faec31aab1d60162ad485e2669",
-   68246
+   "830d634987398c5bd2afaf90c617466004b0c1d20ca006018a6507f6e7ef1575",
+   68326
   ],
   "nucleo/clips.py": [
    "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",
@@ -835,9 +860,21 @@
    "c4b47be9036d7e139baac02177dc450628027390050f27c63de7072aea5a1c5d",
    2343
   ],
+  "nucleo/letras.py": [
+   "3fa9a149548367136b59f690efb28f57429e43eff01774761939144f9fabf7e0",
+   3428
+  ],
+  "nucleo/limpieza.py": [
+   "d1d0fc5f067bd995c8f114286643dfca35e3983539462b86042e8f380fa448a2",
+   18646
+  ],
   "nucleo/medios.py": [
    "8226be697767719bcf3f48c0678f90cc132e41924112f3ef9d77b3eb03d88f68",
    14766
+  ],
+  "nucleo/mirada.py": [
+   "507de8a1f21eb4384ac1feccceec85810eab246f03e923ae83ed4fa0ef0239fb",
+   26659
   ],
   "nucleo/numeros.py": [
    "711e528d00d29bc7d34613b8cf33d7fe4ed63624a3d72207001bf5437f3ae251",
@@ -854,6 +891,10 @@
   "nucleo/proveedores.py": [
    "84f77544ebe2deea1b278c88b778fdee4b2bede81a61d5a7742fdd4bee48eb53",
    7030
+  ],
+  "nucleo/qr.py": [
+   "78d70ff98789db98b7cbd542aa61d51ced858547cabeb783f4a04780fb7d8f90",
+   18247
   ],
   "nucleo/recursos_escucha/LICENCIAS.md": [
    "16acd1e2a4e545cf9dcbe2ad373abc6b3fff1fdccab5a25ce2b62109d56e7629",
@@ -884,8 +925,8 @@
    13849
   ],
   "nucleo/servicio.py": [
-   "060ffe7ed86196b226a98d83eb33da7c9b612dcb45247ea36d997dab98e1e702",
-   4659
+   "08f935343a86616d7c3bf066c214d6c02d339f12d7f6cc3b729e3b699900e5d8",
+   5036
   ],
   "nucleo/sin_consola.py": [
    "8c433ee0ed7aa8ec0fc958b35c148d5b52b817a74a5f1136d3be364e66df205e",

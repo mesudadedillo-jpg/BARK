@@ -253,8 +253,6 @@ if ES_WINDOWS:
             _suelta(e)
         _suelta(lista, cond)
         if len(mejor) < 60:
-            mejor = max(mejor, _clasico(m), key=len)
-        if len(mejor) < 60:
             cond = _objeto(u, 19)
             lista = _objeto(raiz, 6, 4, cond, tipos=(ctypes.c_int, _P))
             letreros = []
@@ -510,7 +508,11 @@ def mirar(hwnd: int = 0, tope: float = 0.9) -> Mirada:
 def leer(m: Mirada, tope: float = 3.5) -> str:
     """Todo el texto a la vista en esa ventana. Se pide solo cuando hace falta."""
     if ES_WINDOWS and m.hwnd and not m.texto and not m.clave:
+        cuadro: list[str] = []
+        _con_tiempo(lambda: cuadro.append(_clasico(m)), tope=0.6)
         _con_tiempo(_todo, m, tope=tope)
+        if cuadro and len(m.texto) < 60:
+            m.texto = max(m.texto, limpio(cuadro[0]), key=len)
     return m.texto
 
 

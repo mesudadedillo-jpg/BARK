@@ -654,13 +654,6 @@ def bark_encima(e):
         assert "escribo porque no pude" in nuevo and "Necesito un día más por favor" in nuevo, nuevo
         # otra vez, ahora con órdenes escritas
         e.s.encima.aparecer(hwnd)
-        x = e.s.encima.m
-        for f in (mirada._clasico, mirada._todo):
-            t = time.monotonic()
-            try:
-                print("   ", f.__name__, repr(f(x)), "→", repr(x.texto), f"{time.monotonic() - t:.2f} s", flush=True)
-            except Exception as error:
-                print("   ", f.__name__, repr(error), flush=True)
         campo = c.p.get_by_placeholder("Escribe qué necesitas")
         campo.fill("lee el código QR de la pantalla")
         campo.press("Enter")
