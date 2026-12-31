@@ -28,13 +28,14 @@ export class Presentar {
     let r; try { r = this.hoja(i, this.W, this.H); } catch (x) { console.error(x); } if (r?.then) r.then(listo, x => { console.error(x); e.append(el('div', { clase: 'fin-p' }, 'No pude dibujar esta hoja')); }); else listo(r); return l;
   }
   /** Acomoda la lámina actual con la de antes y la de después a los lados, corridas dx. */
-  pon(dx, suave) {
-    const W = this.W; for (const q of [0, 1, -1]) { const l = this.lam(this.i + q); if (!l) continue; l.e.style.transition = suave ? 'transform .24s cubic-bezier(.2,.8,.3,1)' : 'none'; l.e.style.transform = `translateX(${q * W + dx}px)`; l.e.style.visibility = !q || dx || suave ? '' : 'hidden'; }
+  pon(dx, suave, corre = suave) {
+    const W = this.W; for (const q of [0, 1, -1]) { const l = q && corre ? this.lams.get(this.i + q) : this.lam(this.i + q); if (!l) continue; // mientras se desliza no se dibuja la que sigue: eso lo trababa
+      l.e.style.transition = suave ? 'transform .24s cubic-bezier(.2,.8,.3,1)' : 'none'; l.e.style.transform = `translateX(${q * W + dx}px)`; l.e.style.visibility = !q || dx || suave ? '' : 'hidden'; }
     for (const [i, l] of this.lams) if (Math.abs(i - this.i) > 2) { l.e.remove(); this.lams.delete(i); } this.escala();
   }
   escala() { const l = this.lams.get(this.i), z = this.z; if (l?.caja) l.caja.style.transform = z.k === 1 ? '' : `translate(${z.x}px,${z.y}px) scale(${z.k})`; }
   va(q, desde = 0) {
-    const a = this.i + q; if (this.negro.hidden === false) { this.negro.hidden = true; return; } if (a < 0) return this.pon(0, true); if (a > this.n) return this.sale(); this.paraVideos(); this.z = { k: 1, x: 0, y: 0 }; this.escala(); this.pon(desde); this.i = a; const W = this.W; this.lam(a); this.pon(desde + q * W); void this.esc.offsetWidth; this.pon(0, true); clearTimeout(this.tv); this.tv = setTimeout(() => { if (!this.fin && !this.dx) this.pon(0); }, 280); this.alCambiar?.(a);
+    const a = this.i + q; if (this.negro.hidden === false) { this.negro.hidden = true; return; } if (a < 0) return this.pon(0, true); if (a > this.n) return this.sale(); this.paraVideos(); this.z = { k: 1, x: 0, y: 0 }; this.escala(); this.pon(desde); this.i = a; const W = this.W; this.lam(a); this.pon(desde + q * W, false, true); void this.esc.offsetWidth; this.pon(0, true); clearTimeout(this.tv); this.tv = setTimeout(() => { if (!this.fin && !this.dx) this.pon(0); }, 280); this.alCambiar?.(a);
   }
   ir(i) { const q = Math.max(0, Math.min(this.n - 1, i)); if (q === this.i) return; if (Math.abs(q - this.i) === 1) return this.va(q - this.i); this.paraVideos(); this.i = q; this.z = { k: 1, x: 0, y: 0 }; this.pon(0); }
   // ------------------------------------------------------------ dedos y ratón
@@ -44,7 +45,8 @@ export class Presentar {
     const o = !this.raton && !this.escribiendo && (e.clientX < ORILLA || e.clientX > this.W - ORILLA); try { this.p.setPointerCapture(e.pointerId); } catch { /* ya se fue */ }
     this.dedos.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: Date.now(), o }); clearTimeout(this.tl);
     if (this.dedos.size === 2) { this.tira(); const [a, b] = [...this.dedos.values()]; this.dos = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, z: { ...this.z } }; this.dx = 0; this.pon(0); return; } if (this.dedos.size > 2) return;
-    this.tl = setTimeout(() => { const d = this.dedos.get(e.pointerId); if (!d || d.mov || this.nada) return; this.nada = true; this.tira(); decir('vibra'); this.menu(d.x, d.y); }, this.herr === 'puntero' ? 850 : 480);
+    // Si el teléfono venía atrasado dibujando, el dedo pudo moverse sin que se supiera todavía: se espera otro poco antes de abrir el menú.
+    const d0 = this.dedos.get(e.pointerId), abre = () => { if (this.dedos.get(e.pointerId) !== d0 || d0.mov || this.dedos.size > 1 || this.nada || this.fin) return; this.nada = true; this.tira(); decir('vibra'); this.menu(d0.x, d0.y); }, espera = ms => { const c = Date.now() + ms; this.tl = setTimeout(() => Date.now() - c > 60 ? espera(140) : requestAnimationFrame(() => setTimeout(abre)), ms); }; espera(this.herr === 'puntero' ? 850 : 480);
     if (this.nada) return; if (this.herr === 'puntero') this.laser(e); else if (this.escribiendo) this.empieza(e);
   }
   get escribiendo() { return /^(pluma|marcador|borrador)$/.test(this.herr); }
