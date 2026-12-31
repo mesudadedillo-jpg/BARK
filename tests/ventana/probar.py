@@ -71,12 +71,16 @@ class Editor:
         self.p.wait_for_timeout(350)
         self.p.screenshot(path=str(SALIDA / f"{nombre}.png"))
 
-    def abre(self, nombre):
+    def abre(self, nombre, editar=True):
         ELIGE[:] = [str(MUESTRAS / nombre)]
         self.js("window.barkPc.app.sucio = false; document.querySelector('#aviso').hidden = true")
         self.p.keyboard.press("Control+o")
         self.espera("n => window.barkPc.app.doc?.nombre?.startsWith(n) && document.querySelector('#espera').hidden", arg=Path(nombre).stem, timeout=40000)
         self.p.wait_for_timeout(500)
+        if editar:  # todo se abre primero en vista completa
+            self.p.locator("#lapiz").click()
+            self.espera("!document.body.classList.contains('viendo') && document.querySelector('#espera').hidden")
+            self.p.wait_for_timeout(250)
 
     def tostada(self):
         return self.js("document.querySelector('#tostada').hidden ? '' : document.querySelector('#tostada').textContent")
@@ -130,6 +134,40 @@ def word_escribir_y_guardar(e):
     todo = "\n".join(q.text for q in docx.Document(str(ruta)).paragraphs)
     assert "también" in todo
     igual(ruta.parent.name, "Bark")
+
+
+@prueba
+def vista_completa_y_lapiz(e):
+    barras = "['#cab', '#cinta', '#pie', '#pestanas-c', '#estado-pc'].some(s => document.querySelector(s).getClientRects().length)"
+    for archivo in ("base.docx", "base.pptx", "base.xlsx", "tres.pdf", "foto.jpg", "ejemplo.py"):
+        if archivo == "ejemplo.py":
+            (MUESTRAS / archivo).write_text("def hola():\n    return 42\n", encoding="utf-8")
+        e.abre(archivo, editar=False)
+        assert e.js("document.body.classList.contains('viendo')") and not e.js(barras), archivo
+        assert e.js("document.querySelector('#vista').getBoundingClientRect().height") >= 859, archivo
+        e.foto("40-ver-" + archivo.split(".")[1])
+        antes = e.js("window.barkPc.app.vista.texto().then(t => t)")
+        e.p.mouse.click(500, 400)
+        e.p.keyboard.type("no debe entrar")
+        e.p.wait_for_timeout(200)
+        igual(e.js("window.barkPc.app.vista.texto().then(t => t)"), antes)
+        assert not e.js("window.barkPc.app.sucio"), archivo
+        if archivo == "base.pptx":
+            e.p.keyboard.press("ArrowRight")
+            igual(e.js("window.barkPc.app.vista.i"), 1)
+        e.p.locator("#lapiz").click()
+        e.espera("!document.body.classList.contains('viendo') && document.querySelector('#espera').hidden")
+        assert e.js(barras), archivo
+        e.p.keyboard.press("Control+e")
+        e.espera("document.body.classList.contains('viendo') && document.querySelector('#espera').hidden")
+        assert not e.js(barras), archivo
+    e.p.mouse.move(600, 300)
+    e.p.mouse.move(620, 310)
+    e.p.locator("#mira-cab button").first.click()
+    e.espera("document.querySelector('.tarjetas')")
+    e.js("window.barkPc.app.abrirNuevo(new Uint8Array(), 'txt', 'nueva')")
+    e.p.wait_for_selector(".v-codigo textarea")
+    assert e.js(barras), "un archivo nuevo se abre listo para escribir"
 
 
 @prueba
@@ -477,10 +515,10 @@ class Centro(Editor):
 @prueba
 def centro_herramientas(e):
     c = Centro(e, "inicio")
-    c.espera("document.querySelectorAll('.pieza').length >= 5 && document.querySelectorAll('.caja').length >= 2")
+    c.espera("document.querySelectorAll('.c-pieza').length >= 5 && document.querySelectorAll('.c-caja').length >= 2")
     c.foto("30-herramientas")
     c.p.locator("#menu button", has_text="Voz").click()
-    c.espera("document.querySelectorAll('.linea').length > 8")
+    c.espera("document.querySelectorAll('.c-linea').length > 8")
     c.foto("31-voz")
     c.p.locator("#menu button", has_text="Cómo se usa").click()
     c.espera("document.querySelectorAll('kbd').length > 6")

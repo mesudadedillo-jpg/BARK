@@ -11,7 +11,7 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ('<link rel="stylesheet" href="estilo.css">', '<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="escritorio.css"><link rel="icon" href="bark.svg">'),
         ("<title>Bark: documentos</title>", "<title>Bark</title>"),
         ('<header id="cab">', '<div id="caido" hidden>Bark se cerró. Vuelve a abrir el editor; tu trabajo quedó respaldado.</div>\n<header id="cab">'),
-        ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),
+        ('<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>', '<button id="b-mas" class="ic" aria-label="Más opciones" hidden></button>\n  <button id="b-ver" class="ic" aria-label="Ver sin barras" hidden></button>\n  <button id="b-lado" class="ic" aria-label="Pedirle a Bark"></button>'),
         ('<nav id="modos" hidden></nav>', '<nav id="modos" hidden></nav>\n<nav id="pestanas-c" role="tablist" hidden></nav>\n<div id="cinta" hidden></div>'),
         ('<div id="velo" hidden></div>', '<aside id="lado" hidden aria-label="Bark"></aside>\n<footer id="estado-pc" hidden></footer>\n<div id="flota" hidden></div>\n<div id="suelta" hidden><b>Suéltalo para abrirlo</b></div>\n<div id="velo" hidden></div>'),
         ('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/app.js"></script>\n<script type="module" src="js/escritorio.js"></script>'),
@@ -41,6 +41,10 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("setTimeout(() => this.alEscribir(e))", "this.alEscribir(e)"),
         ("const b = orto.automatica(m[1]);", "const b = orto.idioma(p?.textContent || '') === 'en' ? window.barkIngles?.(m[1], orto) : orto.automatica(m[1]);"),
     ],
+    # En una pantalla grande la diapositiva cabe completa y un PDF no se abre gigante.
+    "js/zoom.js": [("const k = Math.min(1.6, (this.c.clientWidth - margen) / ancho);",
+                    "const q = this.c.className === 'mesa' && this.d.querySelector('.dia'), k = Math.min(q ? 4 : document.body.classList.contains('viendo') ? 1.35 : 1.2, (this.c.clientWidth - margen) / ancho, q ? (this.c.clientHeight - 14) / (parseFloat(q.style.height) * 4 / 3) : 9);")],
+    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
