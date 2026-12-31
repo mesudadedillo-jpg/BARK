@@ -65,7 +65,7 @@ class Contorno(ctx: Context) : View(ctx) {
         for (b in marcas) { p.strokeWidth = 3 * d; p.alpha = (150 + 105 * aire).toInt(); o.set(b[0].toFloat(), b[1].toFloat(), b[2].toFloat(), b[3].toFloat()); c.drawRoundRect(o, 14 * d, 14 * d, p); p.strokeWidth = 9 * d; p.alpha = 50; c.drawRoundRect(o, 14 * d, 14 * d, p) }
         ritmo.sigue(this, if (viva == 1f) 16L else 33L)
     }
-    private companion object { const val AZUL = mx.digipyme.bark.ui.Estilo.REPOSO_2; const val HONDO = 0xFF0E4FB0.toInt() }
+    private companion object { const val AZUL = mx.digipyme.bark.ui.Estilo.REPOSO_2; const val HONDO = mx.digipyme.bark.ui.Estilo.REPOSO_HONDO }
 }
 
 /** Un cuerpo que se desliza, pero no pasa de cierta altura. */

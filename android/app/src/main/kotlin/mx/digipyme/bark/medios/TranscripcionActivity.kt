@@ -17,6 +17,7 @@ import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.dp
 import java.io.File
@@ -40,7 +41,7 @@ class TranscripcionActivity : PantallaMedios() {
         barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         parar = Hud.boton(this, "Cancelar", Hud.ROSA) { val t = Tareas.de(x); if (t != null) Tareas.cancelar(t) else intentar { Tareas.transcribir(this, x) }; cuantas = -1; cambio() }; c.addView(parar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
         lista = ListView(this).apply { divider = null; adapter = adaptador; clipToPadding = false; setPadding(0, 0, 0, dp(12)); setOnItemClickListener { _, _, i, _ -> corregir(i) } }; c.addView(lista, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Oír" }; linea = SeekBar(this).apply { max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); thumbTintList = progressTintList; contentDescription = "Avance del audio"
+        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Oír" }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del audio"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) reproductor()?.let { it.seekTo((it.duration.toLong() * v / 1000).toInt()); marcar() } }; override fun onStartTrackingTouch(s: SeekBar?) = Unit; override fun onStopTrackingTouch(s: SeekBar?) = Unit }) }
         audio = Hud.fila(this).apply { setPadding(dp(16), dp(4), dp(16), dp(4)); addView(tocar); addView(linea, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }; c.addView(audio)
         acciones = rejilla(listOf(Hud.boton(this, "Copiar") { copiar(x.texto) }, Hud.boton(this, "Compartir") { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, x.titulo).putExtra(Intent.EXTRA_TEXT, x.texto), null)) }, Hud.boton(this, "Guardar", Hud.VERDE) { guardar() }) + if (x.esVideo) listOf(Hud.boton(this, "Subtítulos") { startActivity(SubtitulosActivity.de(this, x)) }) else emptyList(), if (x.esVideo) 2 else 3).apply { setPadding(dp(16), dp(4), dp(16), dp(14)) }; c.addView(acciones)

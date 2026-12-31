@@ -100,7 +100,7 @@ class Permiso(private val servidor: String, private val nombre: String) {
             val r = c.use { x -> runCatching { x.soTimeout = 5000; val l = x.getInputStream().bufferedReader().readLine().orEmpty(); val ruta = l.split(' ').getOrElse(1) { "" }
                 val q = ruta.substringAfter('?', "").split('&').filter { '=' in it }.associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
                 val bien = ruta.startsWith("/listo") && q["state"] == estado
-                val h = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='background:#030a12;color:#e4fbff;font:20px sans-serif;padding:2em'>${if (bien) "Listo. Ya puedes regresar a Bark." else "Esta página es de Bark."}"
+                val h = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='background:#000;color:#E8F2FB;font:20px sans-serif;padding:2em'>${if (bien) "Listo. Ya puedes regresar a Bark." else "Esta página es de Bark."}"
                 x.getOutputStream().run { write("HTTP/1.1 ${if (bien) "200 OK" else "404 No"}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${h.toByteArray().size}\r\nConnection: close\r\n\r\n$h".toByteArray()); flush() }
                 if (bien) q else null }.getOrNull() }
             if (r != null) return r

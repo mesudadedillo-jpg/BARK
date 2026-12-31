@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.ia.IA
 import mx.digipyme.bark.ui.AjustesActivity
 import mx.digipyme.bark.ui.Hud
@@ -69,7 +70,7 @@ class ConectoresActivity : Activity() {
     private fun LinearLayout.servicio(x: Conectores.Conector) {
         agregar(Hud.fila(context).apply {
             addView(Hud.columna(context).apply { addView(Hud.texto(context, x.nombre, 16f)); addView(Hud.texto(context, "${x.usables.size} de ${x.utiles.size} herramientas" + if (x.confiado) " · no pregunta antes" else "", 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(Switch(context).apply { isChecked = x.activo; contentDescription = "Usar ${x.nombre}"; setOnCheckedChangeListener { _, v -> x.activo = v; k.guardar(x) } }); minimumHeight = dp(48)
+            addView(Switch(context).deBark().apply { isChecked = x.activo; contentDescription = "Usar ${x.nombre}"; setOnCheckedChangeListener { _, v -> x.activo = v; k.guardar(x) } }); minimumHeight = dp(48)
         }, 12)
         agregar(Hud.fila(context).apply {
             fun mas(t: String, color: Int = Hud.LINEA, f: () -> Unit) = addView(Hud.boton(context, t, color, f), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8) })

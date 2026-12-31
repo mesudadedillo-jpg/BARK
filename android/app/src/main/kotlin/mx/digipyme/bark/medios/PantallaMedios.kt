@@ -16,6 +16,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.sistema
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.dp
@@ -35,7 +36,7 @@ abstract class PantallaMedios : Activity(), Tareas.Oyente {
     protected open fun atras() = finish()
     protected fun raiz() = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
     protected fun rejilla(botones: List<View>, porFila: Int = 2) = Hud.rejilla(this, botones, porFila)
-    protected fun barra() = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); indeterminateTintList = progressTintList; minimumHeight = dp(8) }
+    protected fun barra() = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }.deBark()
     protected fun opcion(t: String, elegida: Boolean, alTocar: () -> Unit) = Hud.opcion(this, t, elegida, alTocar)
     protected fun campo(t: String, pista: String = "") = Hud.campo(this, pista, t)
 

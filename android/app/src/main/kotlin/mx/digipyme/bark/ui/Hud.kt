@@ -233,9 +233,7 @@ object Hud {
         if (x.acciones.isNotEmpty()) agregar(android.widget.HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fila(ctx).apply { for ((t, f) in x.acciones) addView(accion(ctx, t, if (t == x.acciones.first().first) VERDE else LINEA) { f() }.apply { minHeight = ctx.dp(44); minimumHeight = ctx.dp(44) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = ctx.dp(8) }) }) }, 8)
     }
 
-    fun campo(ctx: Context, pista: String, valor: String = "") = EditText(ctx).apply {
-        setText(valor); hint = pista; setHintTextColor(TENUE); setTextColor(TEXTO); textSize = 16f; background = Bisel(Estilo.HUECO, BORDE_FUERTE, ctx.dp(1f), BORDE_FUERTE); setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12)); minimumHeight = ctx.dp(48)
-    }
+    fun campo(ctx: Context, pista: String, valor: String = "") = EditText(ctx).deBark().apply { setText(valor); hint = pista }
 
     /** El cuerpo de una pantalla que se desliza, debajo de un encabezado que no se mueve. */
     fun pantalla(ctx: Context, arriba: View, cuerpo: View, abajo: View? = null) = columna(ctx).apply {

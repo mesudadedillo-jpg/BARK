@@ -29,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.limpieza.Almacen
 import mx.digipyme.bark.texto.Texto
@@ -219,7 +220,7 @@ class MusicaActivity : Activity() {
     }
     private fun tocar(c: Cancion) { val l = filas.filterIsInstance<Cancion>(); Reproductor.tocar(this, l.ifEmpty { listOf(c) }, l.indexOf(c).coerceAtLeast(0)) }
 
-    private fun campo(t: String, pista: String) = EditText(this).apply { setText(t); hint = pista; setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; setSelection(text.length) }
+    private fun campo(t: String, pista: String) = EditText(this).deBark().apply { setText(t); hint = pista; setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; setSelection(text.length) }
     private fun preguntaNombre(titulo: String, t: String, pista: String, si: String, f: (String) -> Unit) {
         val e = campo(t, pista); dialogo(titulo).setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) }).setPositiveButton(si) { _, _ -> e.text.toString().trim().let { if (it.isNotEmpty()) f(it) } }.setNegativeButton("Cancelar", null).show()
     }

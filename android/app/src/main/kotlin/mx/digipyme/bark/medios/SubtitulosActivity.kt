@@ -23,6 +23,7 @@ import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
@@ -51,7 +52,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
         pantalla = TextureView(this).apply { surfaceTextureListener = this@SubtitulosActivity; setOnClickListener { sonar() }; contentDescription = "Video. Toca para reproducir o pausar" }; letras = Letras(this)
         marco = object : FrameLayout(this) { override fun onMeasure(a: Int, b: Int) { val w = MeasureSpec.getSize(a); val h = MeasureSpec.getSize(b); val k = min(w.toFloat() / tw, h.toFloat() / th); val e = MeasureSpec.makeMeasureSpec((tw * k).toInt(), MeasureSpec.EXACTLY); val f = MeasureSpec.makeMeasureSpec((th * k).toInt(), MeasureSpec.EXACTLY); for (i in 0 until childCount) getChildAt(i).measure(e, f); setMeasuredDimension(w, h) } }
         for (v in listOf(pantalla, letras)) marco.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER)); marco.setBackgroundColor(0xFF000000.toInt()); c.addView(marco, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Reproducir" }; linea = SeekBar(this).apply { max = 1000; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); thumbTintList = progressTintList; contentDescription = "Avance del video"
+        tocar = Hud.boton(this, "▶") { sonar() }.apply { contentDescription = "Reproducir" }; linea = SeekBar(this).apply { max = 1000; deBark(); contentDescription = "Avance del video"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) video?.let { ir(it.duration.toLong() * v / 1000) } }; override fun onStartTrackingTouch(s: SeekBar?) = Unit; override fun onStopTrackingTouch(s: SeekBar?) = Unit }) }
         controles = Hud.fila(this).apply { setPadding(dp(12), dp(4), dp(12), 0); addView(tocar); addView(linea, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }; c.addView(controles)
         estado = Hud.texto(this, "", 14f, Hud.SUAVE).apply { setPadding(dp(16), dp(4), dp(16), dp(4)); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }; c.addView(estado); barra = barra(); c.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(16), 0, dp(16), dp(6)) })
@@ -98,7 +99,7 @@ class SubtitulosActivity : PantallaMedios(), TextureView.SurfaceTextureListener 
             guardado = null; if (Tareas.ultimo is Trabajo.Quemar) Tareas.olvidarUltimo(); x.guardar(); repintar()
         }
         panel.addView(rejilla(Estilo.MODELOS.map { (k, n) -> opcion(n, x.estilo.modelo == k) { fijar(x.estilo.copy(modelo = k)); armarEstilo(); armarAbajo() } }, 2))
-        fun barra(n: String, v: Int, tope: Int, cambia: (Int) -> Unit) { panel.agregar(Hud.texto(this, n, 14f, Hud.SUAVE), 14); panel.agregar(SeekBar(this).apply { max = tope; progress = v; contentDescription = n; minimumHeight = dp(48); progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); thumbTintList = progressTintList
+        fun barra(n: String, v: Int, tope: Int, cambia: (Int) -> Unit) { panel.agregar(Hud.texto(this, n, 14f, Hud.SUAVE), 14); panel.agregar(SeekBar(this).apply { max = tope; progress = v; contentDescription = n; minimumHeight = dp(48); deBark()
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, k: Int, u: Boolean) { if (u) cambia(k) }; override fun onStartTrackingTouch(s: SeekBar?) = Unit; override fun onStopTrackingTouch(s: SeekBar?) = Unit }) }, 0) }
         barra("Tamaño", x.estilo.tamano - 60, 100) { fijar(x.estilo.copy(tamano = it + 60)) }; barra("Altura en la pantalla: de arriba hacia abajo", x.estilo.altura, 100) { fijar(x.estilo.copy(altura = it)) }
     }

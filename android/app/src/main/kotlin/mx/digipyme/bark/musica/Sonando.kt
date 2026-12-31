@@ -28,6 +28,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.R
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.dp
@@ -113,7 +114,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
     private val titulo = linea("", 22f, Hud.TEXTO).apply { gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1; isSelected = true; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val artista = linea("", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }
     private val va = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE); private val falta = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE)
-    private val barra = SeekBar(ctx).apply { contentDescription = "Avance de la canción"; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+    private val barra = SeekBar(ctx).deBark().apply { contentDescription = "Avance de la canción"; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(s: SeekBar, v: Int, mio: Boolean) { if (mio) va.text = AudioActivity.tiempo(v.toLong()) }
         override fun onStartTrackingTouch(s: SeekBar) { s.tag = true }
         override fun onStopTrackingTouch(s: SeekBar) { s.tag = null; Reproductor.actual?.irA(s.progress.toLong()) } }) }

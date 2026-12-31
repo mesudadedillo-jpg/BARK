@@ -30,6 +30,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.R
 import mx.digipyme.bark.conectores.Agenda
@@ -196,7 +197,7 @@ class DiaActivity : Activity() {
     }
 
     // ------------------------------------------------------------ las alarmas
-    private fun interruptor(t: String, nota: String, v: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply { minimumHeight = dp(56); addView(Hud.columna(context).apply { addView(Hud.texto(context, t, 15f)); if (nota.isNotEmpty()) addView(Hud.texto(context, nota, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Switch(context).apply { isChecked = v; contentDescription = t; setOnCheckedChangeListener { _, x -> cambia(x) } }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48))) }
+    private fun interruptor(t: String, nota: String, v: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply { minimumHeight = dp(56); addView(Hud.columna(context).apply { addView(Hud.texto(context, t, 15f)); if (nota.isNotEmpty()) addView(Hud.texto(context, nota, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Switch(context).deBark().apply { isChecked = v; contentDescription = t; setOnCheckedChangeListener { _, x -> cambia(x) } }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48))) }
 
     private fun alarmas(c: LinearLayout) {
         c.addView(Hud.boton(this, "Nueva alarma", Hud.VERDE) { val s = a.sonidoAlarma.split('|', limit = 2); ed = Alarma(0, 7 * 60, 0, "", s[0], s.getOrElse(1) { "" }, true); armar() }, MATCH_PARENT, WRAP_CONTENT)
@@ -207,7 +208,7 @@ class DiaActivity : Activity() {
             background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), if (x.activa) Hud.LINEA else 0); setPadding(dp(14), dp(8), dp(6), dp(8)); alpha = if (x.activa) 1f else 0.65f
             addView(Hud.columna(context).apply { isClickable = true; isFocusable = true; contentDescription = "Alarma de ${reloj(context, x.minuto)}. Toca para cambiarla"; setOnClickListener { ed = x; armar() }
                 addView(Hud.texto(context, reloj(context, x.minuto), 28f).apply { typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL) }); addView(Hud.texto(context, listOf(cuandoSuena(x, ahora), x.nombre, x.dicho).filter { it.isNotEmpty() }.joinToString(" · "), 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(Switch(context).apply { isChecked = x.activa; contentDescription = "Alarma de ${reloj(context, x.minuto)}"; setOnCheckedChangeListener { _, v -> val y = x.copy(activa = v, fecha = 0); m.guardarAlarma(y); Alarmas.poner(context, y); armar() } }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)))
+            addView(Switch(context).deBark().apply { isChecked = x.activa; contentDescription = "Alarma de ${reloj(context, x.minuto)}"; setOnCheckedChangeListener { _, v -> val y = x.copy(activa = v, fecha = 0); m.guardarAlarma(y); Alarmas.poner(context, y); armar() } }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)))
         }, 10)
 
         c.agregar(Hud.grupo(this, "A tu gusto"), 8)
