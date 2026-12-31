@@ -98,7 +98,7 @@ class DiaActivity : Activity() {
         for (i in 0 until n) { val x = desde.plusDays(i.toLong()); val si = x == dia; val hoy = x == LocalDate.now(); val cosas = hay[x].orEmpty().filter { it.de != Dia.De.ALARMA && !it.hecho }
             val v = Hud.columna(this).apply {
                 gravity = Gravity.CENTER; isClickable = true; isFocusable = true; isSelected = si; contentDescription = nombre(x) + (if (cosas.isEmpty()) "" else ", ${cosas.size} cosas") + if (si) ", elegido" else ""; setOnClickListener { irA(x) }
-                background = Hud.Bisel(if (si) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.LINEA else if (si) Hud.LINEA else Hud.BORDE, dp(1f), if (si) Hud.LINEA else 0, 7f)
+                background = Hud.Bisel(if (si) Hud.ELEGIDO else Hud.PANEL, if (hoy) Hud.LINEA else if (si) Hud.LINEA else Hud.BORDE, dp(1f), if (si) Hud.LINEA else 0, 7f)
                 addView(Hud.texto(context, if (hoy) "Hoy" else x.dayOfWeek.getDisplayName(TextStyle.SHORT, ES).take(3).trimEnd('.').replaceFirstChar { it.uppercase() }, 12f, if (si) Hud.TEXTO else Hud.SUAVE).apply { gravity = Gravity.CENTER })
                 addView(Hud.texto(context, "${x.dayOfMonth}", 19f, if (hoy) Hud.LINEA else Hud.TEXTO).apply { gravity = Gravity.CENTER; typeface = Hud.FUERTE })
                 addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
@@ -115,7 +115,7 @@ class DiaActivity : Activity() {
         val l = d.de(dia); val hoy = dia == LocalDate.now(); val ahora = LocalTime.now().let { it.hour * 60 + it.minute }; val hechas = l.count { it.hecho }; val plan = l.count { it.de == Dia.De.PLAN }
         c.addView(Hud.texto(this, nombre(dia), 20f).apply { typeface = Hud.FUERTE })
         c.agregar(Hud.texto(this, when { l.isEmpty() -> "Sin nada todavía"; plan > 0 -> "$hechas de $plan de tu plan ${if (hechas == 1) "hecha" else "hechas"}"; else -> if (l.size == 1) "1 cosa" else "${l.size} cosas" }, 14f, Hud.SUAVE), 2)
-        if (plan > 0) c.agregar(Avance(this, hechas.toFloat() / plan), 8).layoutParams.height = dp(6)
+        if (plan > 0) c.agregar(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = false; max = plan; progress = hechas; deBark(); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, 8)
         c.agregar(Hud.rejilla(this, listOf(Hud.boton(this, "Organizar mi día", Hud.VERDE) { organizar() }, Hud.boton(this, "Agregar") { agregarCosa(null) })), 12)
         if (l.isEmpty()) c.agregar(Hud.texto(this, "Dime «organiza mi día» o «hazme un plan: gimnasio, tarea y súper a las 5».", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER; setPadding(dp(12), dp(28), dp(12), dp(8)) }, 0)
         var puesto = !hoy
@@ -123,8 +123,6 @@ class DiaActivity : Activity() {
         if (!puesto && l.isNotEmpty()) c.agregar(ahora(ahora), 8)
         if (!Telefono(this).veCalendario) c.agregar(Hud.renglon(this, "Ver también mi calendario", "Se activa en Conectores. Es opcional y no sale del teléfono", R.drawable.i_conector) { startActivity(Intent(this, ConectoresActivity::class.java)) }, 20)
     }
-    private class Avance(ctx: Context, private val v: Float) : View(ctx) { private val p = Paint(Paint.ANTI_ALIAS_FLAG); init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-        override fun onDraw(c: Canvas) { val r = height / 2f; p.color = Hud.BORDE; c.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, p); p.color = Hud.LINEA; if (v > 0) c.drawRoundRect(0f, 0f, maxOf(height.toFloat(), width * v), height.toFloat(), r, r, p) } }
     private fun ahora(min: Int) = Hud.fila(this).apply { addView(Hud.texto(context, reloj(context, min), 12f, Hud.LINEA).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(74), WRAP_CONTENT)); addView(View(context).apply { setBackgroundColor(Hud.LINEA) }, LinearLayout.LayoutParams(0, dp(2), 1f).apply { marginStart = dp(12) }) }
 
     private fun renglon(x: Dia.Cosa, paso: Boolean) = Hud.fila(this).apply {
@@ -132,7 +130,7 @@ class DiaActivity : Activity() {
         addView(Hud.columna(context).apply { gravity = Gravity.END; addView(Hud.texto(context, if (x.desde < 0) "" else reloj(context, x.desde), 13f).apply { gravity = Gravity.END }); if (x.desde >= 0 && x.hasta > x.desde && x.hasta < 1440) addView(Hud.texto(context, reloj(context, x.hasta), 12f, Hud.TENUE).apply { gravity = Gravity.END }) }, LinearLayout.LayoutParams(dp(74), WRAP_CONTENT))
         addView(Hud.fila(context).apply {
             background = Hud.Bisel(Hud.PANEL, Hud.mezclar(col, Hud.FONDO, 0.5f), dp(1f), col, 9f); setPadding(dp(4), dp(4), dp(4), dp(4)); minimumHeight = dp(58)
-            if (x.de == Dia.De.PLAN) addView(Hud.botonIcono(context, if (x.hecho) R.drawable.i_palomita else R.drawable.i_vacio, if (x.hecho) "Todavía no hago ${x.texto}" else "Ya hice ${x.texto}", if (x.hecho) Hud.VERDE else col) { m.paso(x.id)?.let { d.cambiar(it.copy(hecho = !it.hecho)) }; armar() })
+            if (x.de == Dia.De.PLAN) addView(Hud.marca(context, x.hecho, if (x.hecho) "Todavía no hago ${x.texto}" else "Ya hice ${x.texto}") { m.paso(x.id)?.let { d.cambiar(it.copy(hecho = !it.hecho)) }; armar() })
             else addView(Hud.icono(context, when (x.de) { Dia.De.CALENDARIO -> R.drawable.i_conector; Dia.De.AVISO -> R.drawable.i_campana; else -> R.drawable.i_campana }, 20, col), LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(14); marginEnd = dp(14) })
             addView(Hud.columna(context).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(48); isClickable = true; isFocusable = true; contentDescription = "${x.texto}. Toca para ver opciones"; setOnClickListener { opciones(x) }
                 addView(Hud.texto(context, x.texto, 16f).apply { if (x.hecho) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG })
@@ -190,7 +188,7 @@ class DiaActivity : Activity() {
         c.agregar(Hud.fila(this).apply { for (n in listOf("L", "M", "M", "J", "V", "S", "D")) addView(Hud.texto(context, n, 13f, Hud.TENUE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)) }, 8)
         for (s in 0..5) { if (s > 3 && ini.plusDays(s * 7L) > mes.atEndOfMonth()) continue; c.agregar(Hud.fila(this).apply { for (k in 0..6) { val x = ini.plusDays(s * 7L + k); val hoy = x == LocalDate.now(); val cosas = hay[x].orEmpty().filter { it.de != Dia.De.ALARMA }
             addView(Hud.columna(context).apply { gravity = Gravity.CENTER; isClickable = true; isFocusable = true; contentDescription = nombre(x) + if (cosas.isEmpty()) "" else ", ${cosas.size} cosas"; alpha = if (YearMonth.from(x) == mes) 1f else 0.38f; setOnClickListener { sentido = 0; irA(x) }
-                background = Hud.Bisel(if (x == dia) Hud.LINEA_SUAVE else Hud.PANEL, if (hoy) Hud.LINEA else Hud.BORDE, dp(1f), 0, 6f); addView(Hud.texto(context, "${x.dayOfMonth}", 16f, if (hoy) Hud.LINEA else Hud.TEXTO).apply { gravity = Gravity.CENTER }); addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8))) }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { if (k > 0) marginStart = dp(4) }) } }, 4) }
+                background = Hud.Bisel(if (x == dia) Hud.ELEGIDO else Hud.PANEL, if (hoy) Hud.LINEA else Hud.BORDE, dp(1f), 0, 6f); addView(Hud.texto(context, "${x.dayOfMonth}", 16f, if (hoy) Hud.LINEA else Hud.TEXTO).apply { gravity = Gravity.CENTER }); addView(Puntos(context, cosas.map { color(it.de) }.distinct().take(3)), LinearLayout.LayoutParams(MATCH_PARENT, dp(8))) }, LinearLayout.LayoutParams(0, dp(54), 1f).apply { if (k > 0) marginStart = dp(4) }) } }, 4) }
         val l = hay.filterKeys { YearMonth.from(it) == mes && it >= LocalDate.now() }.flatMap { (f, x) -> x.filter { it.de != Dia.De.ALARMA && !it.hecho }.map { f to it } }.take(8)
         if (l.isNotEmpty()) { c.agregar(Hud.grupo(this, "Lo que viene"), 4); for ((f, x) in l) c.agregar(Hud.renglon(this, x.texto, nombre(f) + if (x.desde < 0) "" else ", ${reloj(this, x.desde)}", 0) { irA(f) }, 8) }
         c.agregar(Hud.boton(this, "Otra fecha") { DatePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, { _, y, me, di -> irA(LocalDate.of(y, me + 1, di)) }, dia.year, dia.monthValue - 1, dia.dayOfMonth).show() }, 16)
@@ -207,7 +205,7 @@ class DiaActivity : Activity() {
         for (x in l) c.agregar(Hud.fila(this).apply {
             background = Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), if (x.activa) Hud.LINEA else 0); setPadding(dp(14), dp(8), dp(6), dp(8)); alpha = if (x.activa) 1f else 0.65f
             addView(Hud.columna(context).apply { isClickable = true; isFocusable = true; contentDescription = "Alarma de ${reloj(context, x.minuto)}. Toca para cambiarla"; setOnClickListener { ed = x; armar() }
-                addView(Hud.texto(context, reloj(context, x.minuto), 28f).apply { typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL) }); addView(Hud.texto(context, listOf(cuandoSuena(x, ahora), x.nombre, x.dicho).filter { it.isNotEmpty() }.joinToString(" · "), 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                addView(Hud.texto(context, reloj(context, x.minuto), 28f).apply { typeface = Hud.TECNICA }); addView(Hud.texto(context, listOf(cuandoSuena(x, ahora), x.nombre, x.dicho).filter { it.isNotEmpty() }.joinToString(" · "), 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(Switch(context).deBark().apply { isChecked = x.activa; contentDescription = "Alarma de ${reloj(context, x.minuto)}"; setOnCheckedChangeListener { _, v -> val y = x.copy(activa = v, fecha = 0); m.guardarAlarma(y); Alarmas.poner(context, y); armar() } }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)))
         }, 10)
 
@@ -223,7 +221,7 @@ class DiaActivity : Activity() {
     private fun falta(a: LocalDateTime, b: LocalDateTime): String { val n = java.time.Duration.between(a, b).toMinutes() + 1; return if (n < 60) "en $n min" else if (n < 1440) "en ${n / 60} h ${n % 60} min" else "el ${nombre(b.toLocalDate()).lowercase()} a ${Plan.hora(b.hour * 60 + b.minute)}".replace("el mañana", "mañana") }
 
     private fun editar(c: LinearLayout, x: Alarma) {
-        c.addView(Hud.boton(this, reloj(this, x.minuto)) { pideHora(x.minuto) { ed = ed?.copy(minuto = it, fecha = 0); armar() } }.apply { textSize = 40f; typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL); minHeight = dp(92); contentDescription = "Hora: ${reloj(context, x.minuto)}. Toca para cambiarla" }, MATCH_PARENT, WRAP_CONTENT)
+        c.addView(Hud.boton(this, reloj(this, x.minuto)) { pideHora(x.minuto) { ed = ed?.copy(minuto = it, fecha = 0); armar() } }.apply { textSize = 40f; typeface = Hud.TECNICA; minHeight = dp(92); contentDescription = "Hora: ${reloj(context, x.minuto)}. Toca para cambiarla" }, MATCH_PARENT, WRAP_CONTENT)
         c.agregar(Hud.texto(this, "Se repite: ${x.cuando.lowercase()}", 14f, Hud.SUAVE), 16)
         c.agregar(Hud.rejilla(this, listOf("L", "M", "M", "J", "V", "S", "D").mapIndexed { i, t -> Hud.opcion(this, t, x.dias shr i and 1 == 1) { ed = ed?.let { it.copy(dias = it.dias xor (1 shl i), fecha = 0) }; armar() }.apply { contentDescription = java.time.DayOfWeek.of(i + 1).getDisplayName(TextStyle.FULL, ES) + if (x.dias shr i and 1 == 1) ", elegido" else "" } }, 7, 5), 8)
         val que = Hud.campo(this, "Nombre, si quieres", x.nombre).apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; isSingleLine = true; addTextChangedListener(object : android.text.TextWatcher { override fun afterTextChanged(s: android.text.Editable) { ed = ed?.copy(nombre = s.toString()) }; override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) = Unit }) }

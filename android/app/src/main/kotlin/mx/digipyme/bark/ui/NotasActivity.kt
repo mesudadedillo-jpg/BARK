@@ -91,7 +91,7 @@ class NotasActivity : Activity() {
         nuevo(c, "Escribe un pendiente", "Agregar") { m.agregarPendiente(it); armar() }
         hecho?.let { h -> c.agregar(Hud.fila(this).apply { addView(Hud.texto(context, "Hecho: ${h.texto}", 14f, Hud.VERDE), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.accion(context, "Deshacer") { m.agregarPendiente(h.texto); hecho = null; armar() }) }, 10) }
         val l = m.pendientes(); if (l.isEmpty()) vacio(c, if (hecho == null) "No tienes pendientes. Escríbelo arriba o dime «agrega pagar la luz a mis pendientes»." else "Ya no te queda ninguno.")
-        for (n in l) c.agregar(tarjeta(n.texto, dia(n.fecha), Hud.botonIcono(this, R.drawable.i_vacio, "Ya hice ${n.texto}", Hud.LINEA) { m.completarPendiente(n.id); hecho = n; armar() }, { corregir(n.texto) { t -> m.corregirPendiente(n.id, t) } }, basura(n.texto) { m.completarPendiente(n.id) }), 10)
+        for (n in l) c.agregar(tarjeta(n.texto, dia(n.fecha), Hud.marca(this, false, "Ya hice ${n.texto}") { m.completarPendiente(n.id); hecho = n; armar() }, { corregir(n.texto) { t -> m.corregirPendiente(n.id, t) } }, basura(n.texto) { m.completarPendiente(n.id) }), 10)
     }
 
     private fun recuerdos(c: LinearLayout) {
@@ -109,7 +109,7 @@ class NotasActivity : Activity() {
         for (a in l) c.agregar(tarjeta(a.texto.ifBlank { if (a.tipo == "temporizador") "Temporizador" else "Alarma" }, cuando(a.cuando) + if (a.tipo == "temporizador") " · temporizador" else "", null, null,
             Hud.botonIcono(this, R.drawable.i_borrar, "Quitar ${a.texto}", Hud.ROSA) { Hud.dialogo(this).setMessage("¿Quito este aviso?\n\n${a.texto.ifBlank { a.tipo.replaceFirstChar { it.uppercase() } }}, ${cuando(a.cuando)}").setPositiveButton("Quitar") { _, _ -> Avisos.cancelar(this, m, a.id); armar() }.setNegativeButton("No", null).show() }), 10)
         c.addView(Hud.grupo(this, "Alarmas para despertar"))
-        c.agregar(Hud.renglon(this, "Ver mis alarmas", "Viven en el reloj de tu teléfono", R.drawable.i_campana) { runCatching { startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }.onFailure { aviso("No encontré el reloj de tu teléfono.") } })
+        c.agregar(Hud.renglon(this, "Ver mis alarmas", "Viven en el reloj de tu teléfono", R.drawable.i_alarma) { runCatching { startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }.onFailure { aviso("No encontré el reloj de tu teléfono.") } })
     }
 
     // ------------------------------------------------------------ un recordatorio nuevo: qué, qué día y a qué hora

@@ -169,7 +169,7 @@ class MainActivity : Activity(), Centro.Oyente {
             val x = runCatching { mx.digipyme.bark.datos.Memoria(this).use { m -> mx.digipyme.bark.dia.Dia(this, m).de(hoy).firstOrNull { !it.hecho && it.de != mx.digipyme.bark.dia.Dia.De.ALARMA && it.desde >= 0 && maxOf(it.hasta, it.desde + 10) >= min } } }.getOrNull()
             runOnUiThread { if (isDestroyed) return@runOnUiThread; ahora.removeAllViews(); ahora.visibility = if (x == null) View.GONE else View.VISIBLE; if (x != null) ahora.agregar(Hud.fila(this).apply {
                 addView(Hud.renglon(context, x.texto, if (x.desde <= min) "Ahora, desde las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}" else (x.desde - min).let { f -> "Sigue ${if (f < 60) "en $f min" else "a las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}"}" }, R.drawable.i_calendario, relleno = Hud.PANEL2) { startActivity(Intent(context, mx.digipyme.bark.dia.DiaActivity::class.java)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                if (x.de == mx.digipyme.bark.dia.Dia.De.PLAN) addView(Hud.botonIcono(context, R.drawable.i_palomita, "Ya hice ${x.texto}", Hud.VERDE) { mx.digipyme.bark.datos.Memoria(context).use { m -> m.paso(x.id)?.let { p -> mx.digipyme.bark.dia.Dia(context, m).cambiar(p.copy(hecho = true)) } }; loQueSigue() })
+                if (x.de == mx.digipyme.bark.dia.Dia.De.PLAN) addView(Hud.marca(context, false, "Ya hice ${x.texto}") { mx.digipyme.bark.datos.Memoria(context).use { m -> m.paso(x.id)?.let { p -> mx.digipyme.bark.dia.Dia(context, m).cambiar(p.copy(hecho = true)) } }; loQueSigue() })
             }, 10) }
         }.start()
     }

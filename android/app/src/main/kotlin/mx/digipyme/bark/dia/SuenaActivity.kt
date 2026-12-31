@@ -38,7 +38,7 @@ class SuenaActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); volumeControlStream = android.media.AudioManager.STREAM_ALARM
         val a = ServicioAlarma.sonando; if (a == null) { finish(); return }
-        val hora = Hud.texto(this, "", 76f).apply { typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL); gravity = Gravity.CENTER; setAutoSizeTextTypeUniformWithConfiguration(40, 76, 2, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1 }
+        val hora = Hud.texto(this, "", 76f).apply { typeface = mx.digipyme.bark.ui.Hud.TECNICA; gravity = Gravity.CENTER; setAutoSizeTextTypeUniformWithConfiguration(40, 76, 2, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1 }
         val pinta = object : Runnable { override fun run() { hora.text = DiaActivity.reloj(this@SuenaActivity, LocalDateTime.now().let { it.hour * 60 + it.minute }); reloj.postDelayed(this, 5000) } }; pinta.run()
         val c = Hud.columna(this).apply { setPadding(dp(24), dp(56), dp(24), dp(28))
             @Suppress("DEPRECATION") setOnApplyWindowInsetsListener { v, i -> v.setPadding(dp(24), dp(40) + i.systemWindowInsetTop, dp(24), dp(16) + i.systemWindowInsetBottom); i }

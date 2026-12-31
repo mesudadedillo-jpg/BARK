@@ -1,10 +1,10 @@
 #!/bin/bash
 # Bark se actualiza de verdad, de una versión a la siguiente, con un sitio de versiones en esta computadora. Solo en emulador.
-# Uso: probar_version.sh vieja.apk nueva.apk   (la nueva es la 0.15.0, código 15)
+# Uso: probar_version.sh vieja.apk nueva.apk   (la nueva es la 0.15.0, código 16)
 set -u; cd "$(dirname "$0")/.."; P=mx.digipyme.bark; W=/tmp/sitio; rm -rf fotos; mkdir -p fotos; mal=0
 di() { echo "VERSION: $*"; }; falla() { di "MAL: $*"; mal=1; }
 B=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
-arma() { mkdir -p "$W/$1/releases/latest/download" "$W/$1/releases/download/v0.15.0"; python3 herramientas/publicar.py "$2" "$W/$1/x" 15 0.15.0; mv "$W/$1/x/bark.json" "$W/$1/releases/latest/download/"; mv "$W/$1/x/Bark-0.15.0.apk" "$W/$1/releases/download/v0.15.0/"; }
+arma() { mkdir -p "$W/$1/releases/latest/download" "$W/$1/releases/download/v0.15.0"; python3 herramientas/publicar.py "$2" "$W/$1/x" 16 0.15.0; mv "$W/$1/x/bark.json" "$W/$1/releases/latest/download/"; mv "$W/$1/x/Bark-0.15.0.apk" "$W/$1/releases/download/v0.15.0/"; }
 rm -rf $W; arma bueno "$2"; mkdir -p $W/nada
 # Dañado: el aviso es el bueno, pero el archivo llega con otra cosa adentro.
 arma danado "$2"; python3 -c "
@@ -57,15 +57,15 @@ sitio nada; abre; espera "Es la más nueva" 25 || falla "sin versión publicada 
 sitio bueno; abre; espera "Dar permiso" 40 || falla "no pidió permiso"; sleep 1; foto 2_permiso
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 
-sitio danado; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la dañada"; actualiza; espera "dañado" 60 || falla "no dijo que llegó dañada"; foto 3_danada; [ "$(codigo)" = 14 ] || falla "instaló la dañada"
+sitio danado; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la dañada"; actualiza; espera "dañado" 60 || falla "no dijo que llegó dañada"; foto 3_danada; [ "$(codigo)" = 15 ] || falla "instaló la dañada"
 sitio otro; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la de otra firma"; actualiza; sleep 2
-for _ in $(seq 20); do ve; grep -q "no aceptó\|no pudo instalarla\|No se instaló\|bloqueó" /tmp/v.xml && break; toca "Update|Actualizar app" >/dev/null; sleep 1; done; foto 4_otra_firma; grep -q "no aceptó\|no pudo instalarla\|bloqueó" /tmp/v.xml || falla "no explicó la de otra firma"; [ "$(codigo)" = 14 ] || falla "instaló la de otra firma"
+for _ in $(seq 20); do ve; grep -q "no aceptó\|no pudo instalarla\|No se instaló\|bloqueó" /tmp/v.xml && break; toca "Update|Actualizar app" >/dev/null; sleep 1; done; foto 4_otra_firma; grep -q "no aceptó\|no pudo instalarla\|bloqueó" /tmp/v.xml || falla "no explicó la de otra firma"; [ "$(codigo)" = 15 ] || falla "instaló la de otra firma"
 
 # Android pide confirmar si la app intentó instalarse otra vez hace menos de 30 segundos; pasado ese rato debe entrar sola.
 sleep 35
 sitio bueno; : > /tmp/sirve.log; abre; espera 'Bajo .* de ' 60 || falla "no calculó cuánto baja"; espera 'text="Actualizar"' 5; foto 5_hay_nueva; ventana=no; T=$(date +%s); actualiza
-for _ in $(seq 20); do foto 6_bajando; [ "$(codigo)" = 15 ] && break; ve; [ "$(codigo)" = 15 ] && break; toca "Update|Actualizar app" >/dev/null && ventana=si; sleep 1; done
-[ "$(codigo)" = 15 ] && di "actualizada a $(codigo) en $(($(date +%s) - T)) s, ventana de Android: $ventana" && { [ $ventana = no ] || falla "Android pidió confirmar"; } || falla "sigue en $(codigo)"
+for _ in $(seq 20); do foto 6_bajando; [ "$(codigo)" = 16 ] && break; ve; [ "$(codigo)" = 16 ] && break; toca "Update|Actualizar app" >/dev/null && ventana=si; sleep 1; done
+[ "$(codigo)" = 16 ] && di "actualizada a $(codigo) en $(($(date +%s) - T)) s, ventana de Android: $ventana" && { [ $ventana = no ] || falla "Android pidió confirmar"; } || falla "sigue en $(codigo)"
 di "bajó $(awk '/\.apk/{s+=$3}END{printf "%.1f", s/1e6}' /tmp/sirve.log) MB de $(awk "BEGIN{printf \"%.1f\", $(stat -c %s "$2")/1e6}") MB"
 pref | grep -q '"nombre">Prueba<' && di "los ajustes siguen" || falla "se perdieron los ajustes"
 sleep 4; adb shell dumpsys notification --noredact | grep -q "Bark ya es la versión 0.15.0" && di "avisó que ya es la nueva" || falla "no avisó"

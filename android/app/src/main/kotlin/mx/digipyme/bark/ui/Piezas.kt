@@ -47,10 +47,10 @@ private class Perilla(private val d: Float) : Pieza((23 * d).toInt(), (26 * d).t
     private val f = Path()
     override fun draw(c: Canvas) { val b = bounds; val x = b.exactCenterX(); val y = b.exactCenterY(); val r = 8f * d; placa(f, x - r, y - r, x + r, y + r, 4.5f * d); pinta(if (puesto) Estilo.TINTA else Estilo.SUAVE); c.drawPath(f, p) }
 }
-private class Casilla(private val d: Float) : Pieza((28 * d).toInt(), (28 * d).toInt()) {
+private class Casilla(private val d: Float, private val fija: Boolean? = null) : Pieza((28 * d).toInt(), (28 * d).toInt()) {
     private val f = Path()
     override fun draw(c: Canvas) {
-        val b = bounds; val x = b.exactCenterX(); val y = b.exactCenterY(); val r = 10f * d; placa(f, x - r, y - r, x + r, y + r, 5f * d); pinta(if (puesto) Estilo.REPOSO else Estilo.HUECO); c.drawPath(f, p); pinta(if (puesto) Estilo.REPOSO else Estilo.BORDE_FUERTE, 1.3f * d); c.drawPath(f, p)
+        val b = bounds; val x = b.exactCenterX(); val y = b.exactCenterY(); val r = 10f * d; val puesto = fija ?: puesto; placa(f, x - r, y - r, x + r, y + r, 5f * d); pinta(if (puesto) Estilo.REPOSO else Estilo.HUECO); c.drawPath(f, p); pinta(if (puesto) Estilo.REPOSO else Estilo.BORDE_FUERTE, 1.3f * d); c.drawPath(f, p)
         if (puesto) { f.reset(); f.moveTo(x - 4.6f * d, y + .2f * d); f.lineTo(x - 1.4f * d, y + 3.4f * d); f.lineTo(x + 5f * d, y - 3.6f * d); pinta(Estilo.TINTA, 2.1f * d); c.drawPath(f, p) }
     }
 }
@@ -86,6 +86,7 @@ private class Nada : Pieza(-1, -1) { override fun draw(c: Canvas) = Unit }
 fun Switch.deBark() = apply {
     val d = context.dp(1f); trackTintList = null; thumbTintList = null; trackDrawable = Riel(d); thumbDrawable = Perilla(d); switchMinWidth = context.dp(46); thumbTextPadding = 0; showText = false; splitTrack = false; background = null; setPadding(context.dp(8), 0, context.dp(4), 0)
 }
+fun casilla(ctx: android.content.Context, puesta: Boolean): Drawable = Casilla(ctx.dp(1f), puesta).apply { state = intArrayOf(android.R.attr.state_enabled) }
 fun CheckBox.deBark() = apply { buttonTintList = null; buttonDrawable = Casilla(context.dp(1f)) }
 private fun capas(fondo: Drawable, lleno: Drawable) = LayerDrawable(arrayOf(fondo, Nada(), lleno)).apply { setId(0, android.R.id.background); setId(1, android.R.id.secondaryProgress); setId(2, android.R.id.progress) }
 fun SeekBar.deBark(color: Int = Estilo.REPOSO) = apply {

@@ -150,6 +150,8 @@ object Hud {
     }
 
     /** El renglón de arriba, igual en todas: flecha para regresar, dónde estás y, a la derecha, lo que se puede hacer. */
+    /** El cuadro para marcar que algo ya está hecho o elegido. */
+    fun marca(ctx: Context, puesta: Boolean, dice: String, alTocar: () -> Unit) = botonIcono(ctx, 0, dice, LINEA, alTocar).apply { imageTintList = null; setImageDrawable(casilla(ctx, puesta)) }
     fun encabezado(ctx: Context, titulo: String, nota: String = "", atras: (() -> Unit)? = null, acciones: List<View> = emptyList()) = fila(ctx).apply {
         background = Barra(ctx.dp(1f)); minimumHeight = ctx.dp(62); setPadding(ctx.dp(if (atras == null) 16 else 4), 0, ctx.dp(4), ctx.dp(8))
         if (atras != null) addView(botonIcono(ctx, R.drawable.i_atras, "Regresar", alTocar = atras))
@@ -204,7 +206,9 @@ object Hud {
     }
 
     /** Un botón que se queda marcado: la opción elegida. */
-    fun opcion(ctx: Context, t: String, elegida: Boolean, alTocar: () -> Unit) = boton(ctx, t, LINEA, alTocar).apply { isSelected = elegida; background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), if (elegida) Bisel(mezclar(LINEA, PANEL, 0.84f), LINEA, ctx.dp(1f), LINEA, Estilo.CORTE_CHICO + 1) else Bisel(PANEL, BORDE, ctx.dp(1f), BORDE, Estilo.CORTE_CHICO + 1), null); setTextColor(if (elegida) Estilo.REPOSO_CLARO else SUAVE); if (elegida) contentDescription = "$t, elegido"; minWidth = 0; minimumWidth = 0; textSize = 14f; setPadding(ctx.dp(6), ctx.dp(8), ctx.dp(6), ctx.dp(8)) }
+    /** El fondo de lo elegido, en opciones, días y fechas. */
+    val ELEGIDO = mezclar(LINEA, PANEL, 0.84f)
+    fun opcion(ctx: Context, t: String, elegida: Boolean, alTocar: () -> Unit) = boton(ctx, t, LINEA, alTocar).apply { isSelected = elegida; background = RippleDrawable(ColorStateList.valueOf(LINEA_SUAVE), if (elegida) Bisel(ELEGIDO, LINEA, ctx.dp(1f), LINEA, Estilo.CORTE_CHICO + 1) else Bisel(PANEL, BORDE, ctx.dp(1f), BORDE, Estilo.CORTE_CHICO + 1), null); setTextColor(if (elegida) Estilo.REPOSO_CLARO else SUAVE); if (elegida) contentDescription = "$t, elegido"; minWidth = 0; minimumWidth = 0; textSize = 14f; setPadding(ctx.dp(6), ctx.dp(8), ctx.dp(6), ctx.dp(8)) }
 
     /** Pestañas parejas, con una raya bajo la que estás viendo. */
     fun pestanas(ctx: Context, l: List<Pair<String, String>>, elegida: String, alTocar: (String) -> Unit) = fila(ctx).apply {
@@ -250,9 +254,19 @@ object Hud {
         android.animation.ValueAnimator.ofInt(110, 0, 110, 0).apply { duration = 1800; addUpdateListener { luz.alpha = it.animatedValue as Int }; addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) = v.overlay.remove(luz) }); start() }
     }
 
-    fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = object : AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert) {
+    private val SOLO_CIERRAN = setOf("Cerrar", "Entendido", "Aceptar", "Listo"); private val BORRA = Regex("^¿(Borro|Olvido|Quito)")
+    fun dialogo(ctx: Context, titulo: String = ""): AlertDialog.Builder = object : AlertDialog.Builder(ctx, R.style.Dialogo) {
         override fun create(): AlertDialog = super.create().apply { window?.setBackgroundDrawable(android.graphics.drawable.InsetDrawable(Bisel(PANEL2, BORDE_FUERTE, ctx.dp(1f), LINEA, Estilo.CORTE_VENTANA), ctx.dp(16))) }
-        override fun show(): AlertDialog = super.show().apply { for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(LINEA) }
+        override fun show(): AlertDialog = super.show().apply {
+            findViewById<TextView>(ctx.resources.getIdentifier("alertTitle", "id", "android"))?.apply { typeface = TECNICA; textSize = Estilo.T_TITULO; setTextColor(TEXTO) }
+            for (b in listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) getButton(b)?.setTextColor(LINEA)
+            // El que hace la acción va sólido, y en rojo si lo que hace es borrar. El que solo cierra se queda como texto.
+            val si = getButton(AlertDialog.BUTTON_POSITIVE) ?: return@apply; val dice = si.text.toString(); val pregunta = (findViewById<TextView>(android.R.id.message)?.text ?: "").toString()
+            if (dice in SOLO_CIERRAN) si.setTextColor(LINEA) else {
+                vestir(si, if (dice.startsWith("Borrar") || dice.startsWith("Quitar") || dice == "Sí" && BORRA.containsMatchIn(pregunta)) ROSA else VERDE); si.setPadding(ctx.dp(18), ctx.dp(8), ctx.dp(18), ctx.dp(8)); si.minHeight = ctx.dp(44); si.minimumHeight = ctx.dp(44)
+                (si.layoutParams as? ViewGroup.MarginLayoutParams)?.let { m -> m.marginStart = ctx.dp(10); m.marginEnd = ctx.dp(6); m.bottomMargin = ctx.dp(6); si.layoutParams = m }
+            }
+        }
     }.apply { if (titulo.isNotEmpty()) setTitle(titulo) }
 
     private fun View.accessibilityHeading() { isAccessibilityHeading = true }

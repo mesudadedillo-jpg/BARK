@@ -88,7 +88,7 @@ class ConectoresActivity : Activity() {
     }
 
     private fun dialogo(t: String) = Hud.dialogo(this, t)
-    private fun campo(pista: String, tipo: Int) = Hud.campo(this, pista).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or tipo; importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO }
+    private fun campo(pista: String, tipo: Int) = Hud.campo(this, pista).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or tipo; typeface = android.graphics.Typeface.DEFAULT; importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO }
     private fun caja(vararg v: android.view.View) = Hud.columna(this).apply { setPadding(dp(20), dp(8), dp(20), 0); v.forEach { agregar(it, 8) } }
 
     private fun pedirClave(x: Conectores.Conocido) {

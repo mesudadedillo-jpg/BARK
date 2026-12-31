@@ -23,7 +23,11 @@ let cierre = null; export const cajonAbierto = () => !$('cajon').hidden;
 export function cajon(titulo, cont, { alCerrar, alto } = {}) { cerrarCajon(); $('tostada').hidden = true; const c = $('cajon'); c.replaceChildren(el('div', { clase: 'cab-cajon' }, el('h2', {}, titulo), el('button', { clase: 'ic', 'aria-label': 'Cerrar', on: { click: () => cerrarCajon() } }, icono('no'))), el('div', { clase: 'cont-cajon' }, ...[cont].flat())); c.classList.toggle('alto', !!alto); c.hidden = false; $('velo').hidden = false; cierre = alCerrar || null; return c; }
 export function cerrarCajon(v) { if ($('cajon').hidden) return false; $('cajon').hidden = true; $('velo').hidden = true; const f = cierre; cierre = null; f?.(v); return true; }
 /** Lista de acciones. {t, d, i, f} */
-export const lista = l => el('div', { clase: 'lista' }, ...l.filter(Boolean).map(o => typeof o === 'string' ? el('h3', {}, o) : el('button', { clase: o.peligro ? 'peligro' : '', disabled: !!o.no, on: { click: () => { if (!o.queda) cerrarCajon(); o.f(); } } }, o.i ? icono(o.i) : null, el('span', {}, el('b', {}, o.t), o.d ? el('small', {}, o.d) : null))));
+/** Pinta de cyan lo recorrido de una barra de arrastrar. Se llama al ponerle un valor; al moverla se hace solo. */
+export const llena = r => r.style.setProperty('--p', (r.value - r.min) / ((r.max - r.min) || 1) * 100 + '%');
+document.addEventListener('input', e => { if (e.target.type === 'range') llena(e.target); }, true);
+let conIA = false; // lo que va bajo «Con IA» lleva su ícono en morado
+export const lista = l => el('div', { clase: 'lista' }, ...l.filter(Boolean).map((o, i) => typeof o === 'string' ? (conIA = o === 'Con IA', el('h3', {}, o)) : (i || (conIA = false), el('button', { clase: o.peligro ? 'peligro' : conIA || o.t === 'Pídemelo' ? 'ia' : '', disabled: !!o.no, on: { click: () => { if (!o.queda) cerrarCajon(); o.f(); } } }, o.i ? icono(o.i) : null, el('span', {}, el('b', {}, o.t), o.d ? el('small', {}, o.d) : null)))));
 /** Pregunta con botones. Regresa el índice, o -1 si se cierra. */
 export const preguntar = (titulo, texto, botones) => new Promise(ok => { let r = -1; cajon(titulo, [texto ? el('p', { clase: 'txt-cajon' }, texto) : null, el('div', { clase: 'fila fin' }, ...botones.map((b, i) => el('button', { clase: (b.p ? 'b1' : 'b2') + (b.peligro ? ' peligro' : ''), on: { click: () => { r = i; cerrarCajon(); } } }, b.t ?? b)))], { alCerrar: () => ok(r) }); });
 /** Pide uno o varios datos. campos: [{k, t, v, tipo, op, d}] → objeto o null. */

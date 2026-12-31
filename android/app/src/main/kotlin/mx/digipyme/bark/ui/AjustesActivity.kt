@@ -251,7 +251,7 @@ class AjustesActivity : Activity() {
 
     private fun campo(valor: String, pista: String, tipo: Int, cambia: (String) -> Unit) = EditText(this).deBark().apply {
         setText(valor); hint = pista; contentDescription = pista; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or tipo
-        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or android.view.inputmethod.EditorInfo.IME_ACTION_DONE; typeface = android.graphics.Typeface.DEFAULT // las claves salían con letra de máquina
         addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun afterTextChanged(s: android.text.Editable) = cambia(s.toString()) })
     }
 

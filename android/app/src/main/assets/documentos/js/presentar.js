@@ -1,6 +1,6 @@
 /* Presentar: la diapositiva o la página sola, sin nada encima. Lo demás sale al dejar el dedo presionado o con clic derecho.
    Lo que se escribe aquí vive solo mientras se presenta: el archivo no cambia. */
-import { $, el, icono } from './ui.js';
+import { $, el, icono, llena } from './ui.js';
 import { decir } from './puente.js';
 const COLORES = [['#FF3B30', 'Rojo'], ['#FFD60A', 'Amarillo'], ['#30D158', 'Verde'], ['#0A84FF', 'Azul'], ['#111111', 'Negro'], ['#FFFFFF', 'Blanco']], GRUESOS = [['Delgado', .0032], ['Medio', .006], ['Grueso', .011]];
 const HERR = [['pasar', 'mano', 'Pasar'], ['puntero', 'puntero', 'Puntero'], ['pluma', 'lapiz', 'Pluma'], ['marcador', 'resalta', 'Marcador'], ['borrador', 'goma', 'Borrador']], ORILLA = 28;
@@ -107,7 +107,7 @@ export class Presentar {
       el('div', { clase: 'donde-p' }, el('button', { type: 'button', 'aria-label': 'Anterior', on: { click: () => { this.va(-1); this.numero(); } } }, icono('izqf')), this.num = el('input', { type: 'range', min: 1, max: this.n, value: Math.min(this.i + 1, this.n), 'aria-label': 'Ir a', on: { input: () => { this.txt.textContent = `${this.num.value} de ${this.n}`; }, change: () => this.ir(+this.num.value - 1) } }), el('button', { type: 'button', 'aria-label': 'Siguiente', on: { click: () => { if (this.i < this.n - 1) this.va(1); this.numero(); } } }, icono('derf')), this.txt = el('span', {}))); this.numero();
     this.p.append(m); const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(10, Math.min(this.W - w - 10, x - w / 2)) + 'px'; m.style.top = Math.max(10, Math.min(this.H - h - 10, y - h - 24 > 10 ? y - h - 24 : y + 24)) + 'px';
   }
-  numero() { if (!this.men) return; this.num.value = Math.min(this.i + 1, this.n); this.txt.textContent = `${Math.min(this.i + 1, this.n)} de ${this.n}`; }
+  numero() { if (!this.men) return; this.num.value = Math.min(this.i + 1, this.n); llena(this.num); this.txt.textContent = `${Math.min(this.i + 1, this.n)} de ${this.n}`; }
   cierraMenu() { this.men?.remove(); this.men = null; }
   enseñaNotas() { this.quitaNotas(); this.not = el('div', { clase: 'notas-p' }, this.notas(Math.min(this.i, this.n - 1)) || 'Esta diapositiva no tiene notas.'); this.p.append(this.not); }
   quitaNotas() { this.not?.remove(); this.not = null; }

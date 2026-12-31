@@ -52,7 +52,7 @@ object Indice {
     /** Lo que se ve al abrir Bark, en este orden. */
     val PRINCIPAL = listOf(
         h("Documentos", "Ver, editar y crear Word, PDF, Excel y PowerPoint", R.drawable.i_documento, "archivo word pdf excel powerpoint presentacion hoja texto editar imprimir firmar", DocumentosActivity::class.java),
-        h("Crear documento", "En blanco, con plantilla o sobre un tema", R.drawable.i_editar, "nuevo hacer generar tarea ensayo presentacion word excel plantilla blanco", DocumentosActivity::class.java, "ver" to "crear"),
+        h("Crear documento", "En blanco, con plantilla o sobre un tema", R.drawable.i_nuevo, "nuevo hacer generar tarea ensayo presentacion word excel plantilla blanco", DocumentosActivity::class.java, "ver" to "crear"),
         h("Imagen a PDF", "Recorta, aplana y mejora tus fotos de hojas", R.drawable.i_escanear, "escaner escanear camara hoja papel digitalizar libreta apuntes fotos imagenes convertir juntar recortar filtros blanco mejorar", DocumentosActivity::class.java, "ver" to "imagenpdf"),
         h("Música", "Tus canciones, listas y artistas", R.drawable.i_musica, "canciones rolas reproductor listas playlist mp3 tocar", MusicaActivity::class.java),
         h("Notas y pendientes", "Lo que me pediste apuntar", R.drawable.i_nota, "nota pendiente tarea lista apuntar recuerdos compras", NotasActivity::class.java, "ver" to "notas"),
@@ -73,11 +73,11 @@ object Indice {
 
     /** Partes de una herramienta que vale la pena encontrar directo. */
     private val DENTRO = listOf(
-        h("Abrir un documento", "Word, PDF, Excel, PowerPoint o texto", R.drawable.i_documento, "archivo abrir", DocumentosActivity::class.java, "ver" to "escoger"),
+        h("Abrir un documento", "Word, PDF, Excel, PowerPoint o texto", R.drawable.i_abrir, "archivo abrir", DocumentosActivity::class.java, "ver" to "escoger"),
         h("Escanear con la cámara", "Toma la foto y sale derecha", R.drawable.i_escanear, "escaner escanear hoja papel digitalizar", DocumentosActivity::class.java, "ver" to "escanear"),
-        h("Unir PDF", "Varios archivos en uno", R.drawable.i_documento, "juntar combinar", DocumentosActivity::class.java, "ver" to "unir"),
-        h("Portadas", "Tus modelos de portada", R.drawable.i_documento, "caratula escuela", DocumentosActivity::class.java, "ver" to "portadas"),
-        h("Listas de música", "Tus listas de canciones", R.drawable.i_musica, "playlist lista", MusicaActivity::class.java, "ver" to "listas"),
+        h("Unir PDF", "Varios archivos en uno", R.drawable.i_unir, "juntar combinar", DocumentosActivity::class.java, "ver" to "unir"),
+        h("Portadas", "Tus modelos de portada", R.drawable.i_portada, "caratula escuela", DocumentosActivity::class.java, "ver" to "portadas"),
+        h("Listas de música", "Tus listas de canciones", R.drawable.i_cola, "playlist lista", MusicaActivity::class.java, "ver" to "listas"),
         h("Pendientes", "Lo que te falta por hacer", R.drawable.i_nota, "tareas lista por hacer", NotasActivity::class.java, "ver" to "pendientes"),
         h("Recuerdos y números", "Lo que me pediste recordar de ti", R.drawable.i_persona, "memoria contactos telefonos dictados sabes de mi", NotasActivity::class.java, "ver" to "recuerdos"),
         h("Buscar basura", "En todo el teléfono, también lo oculto", R.drawable.i_limpiar, "basura temporales cache ocultos carpetas vacias chatarra sobras", LimpiarActivity::class.java, "ver" to "faciles"),

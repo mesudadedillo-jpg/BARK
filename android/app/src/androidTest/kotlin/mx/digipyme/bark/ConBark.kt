@@ -46,4 +46,11 @@ abstract class ConBark {
     protected fun prender() { Ajustes(ctx).apply { bienvenida = true; pausaBateriaBaja = false }
         Escucha.prueba = { b -> SystemClock.sleep(b.size / 16L); b.fill(0); b.size }
         ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("encender", true)); esperar(90_000, "encender") { Centro.estado == Estado.ESPERA } }
+
+    /** Fotos de Bark en un estado, con su voz subiendo y bajando si está hablando. No pasa por el micrófono ni por la bocina. */
+    protected fun fotosEn(e: Estado, nombre: String, cuantas: Int = 1) {
+        var sigue = true
+        val h = Thread { var i = 0; while (sigue) { Centro.fijar(e, if (e == Estado.HABLANDO) "" else "Razonando…"); if (e == Estado.HABLANDO) Centro.nivel = (0.55f + 0.45f * kotlin.math.sin(i++ * 0.05f)).coerceIn(0.08f, 1f); SystemClock.sleep(8) } }.apply { start() }
+        try { SystemClock.sleep(1500); for (k in 1..cuantas) foto(if (cuantas == 1) nombre else "${nombre}_$k") } finally { sigue = false; h.join(); Centro.nivel = 0f; Centro.fijar(Estado.ESPERA) }
+    }
 }

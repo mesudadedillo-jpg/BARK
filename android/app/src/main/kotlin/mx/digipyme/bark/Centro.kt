@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 enum class Estado(val etiqueta: String, val pista: String) {
     APAGADO("Apagado", "Toca el núcleo para encender la escucha"),
     CARGANDO("Preparando", "Cargando el oído y la voz…"),
-    ESPERA("En espera", "Di «Bark» o toca el núcleo"),
+    ESPERA("Listo", "Di «Bark» o toca el núcleo"),
     ESCUCHANDO("Escuchando", "Habla con naturalidad"),
     PENSANDO("Pensando", "Razonando…"),
     HABLANDO("Hablando", "Toca el núcleo o di «Bark» para interrumpir"),

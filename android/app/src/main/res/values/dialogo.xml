@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Las ventanas de pregunta: los cuadros para elegir son los de Bark. -->
+    <style name="Dialogo" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:listChoiceIndicatorSingle">@drawable/marca_una</item>
+        <item name="android:listChoiceIndicatorMultiple">@drawable/marca_varias</item>
+    </style>
+</resources>
