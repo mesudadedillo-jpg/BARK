@@ -547,14 +547,14 @@ def seguridad(e):
 
 def principal() -> int:
     solo = os.environ.get("SOLO", "").split()
+    parte, de = (int(x) for x in os.environ.get("PARTE", "0/1").split("/"))  # para repartirlas entre varias máquinas
+    van = [f for f in PRUEBAS if not solo or f.__name__ in solo][parte::de]
     s = crear()
     s.arrancar()
     fallas = 0
     with sync_playwright() as pw:
         nav = pw.chromium.launch(channel=os.environ.get("CANAL", "msedge"))
-        for f in PRUEBAS:
-            if solo and f.__name__ not in solo:
-                continue
+        for f in van:
             t = time.monotonic()
             e = None
             try:
@@ -573,7 +573,7 @@ def principal() -> int:
                     e.cierra()
         nav.close()
     s.cerrar()
-    print(f"{len(PRUEBAS) - fallas} de {len(PRUEBAS)} bien")
+    print(f"{len(van) - fallas} de {len(van)} bien")
     return 1 if fallas else 0
 
 

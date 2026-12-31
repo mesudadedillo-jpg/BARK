@@ -36,7 +36,7 @@
         Paso 'Busco si ya tienes Bark…'
         $lugares = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), (Join-Path $env:USERPROFILE 'Downloads'), (Join-Path $env:USERPROFILE 'source'), $nueva) |
             Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
-        $hallados = @($lugares | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'iniciar_bark.pyw' -File -Recurse -Depth 3 -ErrorAction SilentlyContinue } |
+        $hallados = @($lugares | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'iniciar_bark.pyw' -File -Force -Recurse -Depth 3 -ErrorAction SilentlyContinue } |
             Where-Object { Test-Path -LiteralPath (Join-Path $_.DirectoryName 'nucleo') } | ForEach-Object { $_.DirectoryName } | Select-Object -Unique)
         if ($hallados.Count) {
             Di 'Encontré:'

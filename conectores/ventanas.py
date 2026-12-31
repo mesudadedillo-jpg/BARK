@@ -126,7 +126,7 @@ def orden(mensaje: str, texto: str, original):
         return "abrir_editor", {}
     if re.fullmatch(rf"(?:{_ABRE} |pon )?(?:la |el |mi )?(?:ventana|control|controles|panel|mini) (?:de |para )?(?:manejar )?spotify", texto):
         return "ventana_spotify", {}
-    if re.fullmatch(rf"(?:{_ABRE} )?(?:el |tu |tus )?(?:centro de herramientas|herramientas(?: de bark)?)", texto):
+    if re.fullmatch(rf"(?:{_ABRE} )?(?:el |tu |tus |las |mis )?(?:centro de herramientas|herramientas(?: de bark)?)", texto):
         return "centro_de_herramientas", {}
     if re.fullmatch(rf"(?:{_ABRE} )?(?:tus |mis |las )?respuestas(?: hechas)?|quiero ensenarte(?: una respuesta| algo)?", texto):
         return "ver_respuestas", {}

@@ -134,7 +134,13 @@ bark/
 
 ## 🚀 Instalación
 
-**Requisitos:** Windows 10/11, Python 3.10+, micrófono. GPU opcional.
+**En un paso:** abre PowerShell y pega esto. Instala Bark o actualiza el que ya tienes, sin tocar tu memoria ni tus claves ([detalles](docs/PC.md)).
+
+```powershell
+irm https://raw.githubusercontent.com/mesudadedillo-jpg/BARK/bark-pc/instalar.ps1 | iex
+```
+
+**A mano.** Requisitos: Windows 10/11, Python 3.10+, micrófono. GPU opcional.
 
 ```bash
 git clone https://github.com/mesudadedillo-jpg/BARK.git
