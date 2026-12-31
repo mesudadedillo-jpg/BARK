@@ -2,7 +2,7 @@ name: Bark Android
 
 on:
   push:
-    branches: [main, android-bark]
+    branches: [main, android-bark, android-estilo]
     paths: ["android/**", ".github/workflows/android.yml"]
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
         if: matrix.grupo == 'version'
         run: |
           mkdir -p app/build/version; cp app/build/outputs/apk/debug/app-debug.apk app/build/version/vieja.apk
-          ./gradlew --no-daemon -Pemulador -Pcodigo=14 -Pnombre=0.14.0 :app:assembleDebug
+          ./gradlew --no-daemon -Pemulador -Pcodigo=15 -Pnombre=0.15.0 :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk app/build/version/nueva.apk
       - name: Permitir KVM
         run: |

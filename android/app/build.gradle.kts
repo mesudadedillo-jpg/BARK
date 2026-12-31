@@ -13,8 +13,8 @@ android {
         applicationId = "mx.digipyme.bark"
         minSdk = 28          // Android 9: lo que pide llama.cpp
         targetSdk = 35
-        versionCode = providers.gradleProperty("codigo").map { it.toInt() }.getOrElse(13)
-        versionName = providers.gradleProperty("nombre").getOrElse("0.13.0")
+        versionCode = providers.gradleProperty("codigo").map { it.toInt() }.getOrElse(14)
+        versionName = providers.gradleProperty("nombre").getOrElse("0.14.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Los teléfonos actuales son arm64; x86_64 solo hace falta en el emulador.
         ndk { abiFilters += if (emulador) listOf("x86_64") else listOf("arm64-v8a") }
