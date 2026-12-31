@@ -905,6 +905,9 @@ def subtitulos_de_un_video(e):
         assert abs(r["o"][2] - r["n"][2]) < 0.25 and r["arriba"] < 9 and r["abajo"] > r["arriba"] + 5, r
     c.js("""async u => { const v = document.querySelector('.m-video video'); document.querySelector('.m-video canvas').remove(); v.src = u; await new Promise(s => v.onloadeddata = s); v.currentTime = 6; await new Promise(s => v.onseeked = s); }""", direccion_media(hecho))
     c.foto("84-video-hecho")
+    c.p.get_by_role("button", name="Guardar aparte").click()
+    c.p.get_by_role("button", name="Solo el audio del video (M4A)").click()
+    c.espera("/Guardado en .*Junta del cliente.m4a/.test(document.querySelector('#tostada').textContent)", timeout=30000)
 
 
 @prueba

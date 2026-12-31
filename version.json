@@ -517,8 +517,8 @@
    17835
   ],
   "conectores/medios.py": [
-   "7af368498c1e506bf5cc4651695b3a50e431b5e3cd31642139f387629d14e94b",
-   14579
+   "0ad9f9e143b59e06b98b22d34eabc19f3ae9740f79cbc5207ec58709905a5023",
+   15684
   ],
   "conectores/navegacion.py": [
    "7522fdcfa09ef2eb0c10fe899cd3e07215d8e19f3558260ea61ac3613c06e7e9",
@@ -681,8 +681,8 @@
    7672
   ],
   "escritorio/medios.py": [
-   "4156e52e5ac1f6c6ac17e7471f59754718a2c8dc978ee3268847575c74075cdf",
-   26880
+   "2d1d6633b8275f1473043e180fc294dc4cbf668beb0cf8b7460b8dcea43ade1e",
+   28133
   ],
   "escritorio/parches.py": [
    "011082029f1ece13513ba195470d0fef2e2fe55972bf731adce8c4b4e217a19e",
@@ -725,8 +725,8 @@
    11951
   ],
   "escritorio/web/centro/medios.js": [
-   "720c740991bfb2f61dd391d0f54fd517c24682ff42792381ebe90de2a1a429b2",
-   30379
+   "cf43c5a33cefc64b9a68f09a3b2fb4c96ca1485451768e94b88156e285cb3fa0",
+   31041
   ],
   "escritorio/web/editor/bark.svg": [
    "381c69c94fe0730821025c3801738170ecab773e1feca734424faf9d3f27ffe9",
@@ -865,8 +865,8 @@
    68352
   ],
   "nucleo/cinta.py": [
-   "c8daebd5a71450552a6086e7ee7c6f6f989e19d7576826256f50a675d2779802",
-   18219
+   "37f6d4cc41a72fbdab0524c3f2e66b951c522291bc541c103f9f33e379df4f95",
+   19220
   ],
   "nucleo/clips.py": [
    "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",

@@ -36,6 +36,9 @@ function bajarOido(listo) {
   const t = el('small', {}, 'Son 100 MB y solo se baja una vez. Después funciona sin internet.'), c = el('section', { clase: 'c-caja d-prop' }, el('b', {}, 'Me falta el oído en español'), el('p', {}, t), boton('Bajarlo', async b => { b.textContent = 'Bajando…'; const r = await m('oido', {}, x => { t.textContent = x; }); b.textContent = 'Bajarlo'; if (r) { tostada('Listo, ya puedo oír.'); c.remove(); listo?.(); } }, 'b1')); return c;
 }
 
+// Donde esté la persona, se entera de que ya quedó el audio de su video.
+addEventListener('bark', ({ detail: { q, d } }) => { if (q === 'm_fin' && d.tipo === 'sacar') setTimeout(() => d.falla ? d.falla !== 'Cancelado.' && tostada(d.falla, 7000) : guardado(d.r), 60); });
+
 // ------------------------------------------------------------ la entrada
 async function inicio() {
   const yo = turno, r = await m('inicio'); if (!r || yo !== turno) return; document.title = 'Bark: Audio, video y fotos';
@@ -52,14 +55,14 @@ async function inicio() {
   let grabando = r.graba, trabajo = r.trabajo, nivel = el('i'), va = el('b'), queda = el('small'), lleva = barra();
   function pinta() {
     curso.replaceChildren(...[grabando != null && el('section', { clase: 'c-caja m-graba' }, va, el('div', { clase: 'm-nivel' }, nivel), boton('Terminar y pasar a texto', async () => { const p = await m('para'); grabando = null; if (p?.id) ir('medios/' + p.id); }, 'b1')),
-      trabajo && el('section', { clase: 'c-caja' }, el('b', {}, { oir: 'Pasando a texto: ', quemar: 'Poniendo subtítulos: ', fotos: 'Trabajando en ' }[trabajo.tipo] + trabajo.titulo), lleva, el('div', { clase: 'e-fila' }, queda, trabajo.id ? boton('Ver', () => ir('medios/' + trabajo.id)) : boton('Ver', () => ir('medios/fotos')), boton('Cancelar', () => m('cancela', { n: trabajo.n }))))].filter(Boolean)); avance();
+      trabajo && el('section', { clase: 'c-caja' }, el('b', {}, { oir: 'Pasando a texto: ', quemar: 'Poniendo subtítulos: ', fotos: 'Trabajando en ', sacar: 'Sacando el audio de ' }[trabajo.tipo] + trabajo.titulo), lleva, el('div', { clase: 'e-fila' }, queda, trabajo.id ? boton('Ver', () => ir('medios/' + trabajo.id)) : trabajo.tipo === 'fotos' ? boton('Ver', () => ir('medios/fotos')) : null, boton('Cancelar', () => m('cancela', { n: trabajo.n }))))].filter(Boolean)); avance();
   }
   function avance() { va.textContent = 'Grabando ' + reloj((grabando || 0) * 1000); if (trabajo) { lleva.firstChild.style.width = trabajo.avance + '%'; queda.textContent = `${trabajo.avance} %. ${trabajo.falta}${trabajo.espera > 0 ? ` ${trabajo.espera} en espera.` : ''}`; } }
   const fila = p => el('div', { clase: 'c-linea' }, icono(p.video ? 'video' : 'musica'), el('button', { type: 'button', clase: 'nombre', on: { click: () => ir('medios/' + p.id) } }, el('b', {}, p.titulo), el('small', {}, [p.video ? p.sub ? 'Subtítulos' : 'Video' : 'Audio', p.dura ? reloj(p.dura) : '', p.listo ? p.cuantas ? p.cuantas.toLocaleString('es-MX') + ' palabras' : 'sin voz' : p.falla || (p.hecho ? `va al ${Math.round(p.hecho * 100 / p.dura)} %` : 'sin empezar')].filter(Boolean).join(' · '))),
     ico('borrar', 'Borrar ' + p.titulo, async () => { if (await preguntar(`¿Borro «${p.titulo}» de Bark?`, p.propio ? 'También se borra la grabación.' : 'Tu archivo original se queda.', [{ t: 'No' }, { t: 'Borrar', p: 1 }]) === 1) { await m('borra', { id: p.id }); inicio(); } }));
   const tarjeta = (i, t, d, ...b) => el('section', { clase: 'c-caja m-tar' }, icono(i), el('b', {}, t), el('small', {}, d), el('div', { clase: 'e-fila' }, ...b));
   P.replaceChildren(el('h1', {}, 'Audio, video y fotos'), el('p', {}, 'Todo se hace en tu PC. Tus archivos originales no se tocan.'), curso, r.oido ? '' : bajarOido(inicio),
-    el('div', { clase: 'm-tres' }, tarjeta('mic', 'Audio a texto', 'Clases, juntas y notas de voz, en español', boton('Elegir audio', () => elige('audio', false), 'b1'), boton('Grabar', graba)), tarjeta('video', 'Subtítulos', 'Los escribo, los corriges y te hago el video con ellos', boton('Elegir video', () => elige('video', true), 'b1')), tarjeta('imagen', 'Fotos', 'Quitar el fondo, bajar el peso o cambiar el formato', boton('Elegir fotos', async () => { const x = await m('elige', { que: 'foto' }); if (x?.rutas.length) { elegidas = x.rutas; ir('medios/fotos'); } }, 'b1'))),
+    el('div', { clase: 'm-tres' }, tarjeta('mic', 'Audio a texto', 'Clases, juntas y notas de voz, en español', boton('Elegir audio', () => elige('audio', false), 'b1'), boton('Grabar', graba)), tarjeta('video', 'Subtítulos', 'Los escribo, los corriges y te hago el video con ellos', boton('Elegir video', () => elige('video', true), 'b1'), boton('Solo sacar el audio', () => datos({ elige: 'video', saca: true }))), tarjeta('imagen', 'Fotos', 'Quitar el fondo, bajar el peso o cambiar el formato', boton('Elegir fotos', async () => { const x = await m('elige', { que: 'foto' }); if (x?.rutas.length) { elegidas = x.rutas; ir('medios/fotos'); } }, 'b1'))),
     el('p', { clase: 'c-nada' }, 'También puedes arrastrar aquí el archivo.'), L);
   if (r.lista.length) L.append(el('h2', {}, 'Lo que ya hice'), el('div', { clase: 'c-caja' }, ...r.lista.map(fila))); pinta();
   atiende((q, d) => { if (q === 'm_avance') { const otro = trabajo?.n !== d.n; trabajo = d; otro ? pinta() : avance(); } else if (q === 'm_nivel') { const otro = grabando == null; grabando = d.s; nivel.style.width = d.nivel * 100 + '%'; otro ? pinta() : avance(); } else if (q === 'm_fin') { if (d.falla && d.falla !== 'Cancelado.') tostada(d.falla, 7000); inicio(); } });
@@ -68,12 +71,12 @@ async function inicio() {
 async function datos(d) {
   if (d.elige) { const x = await m('elige', { que: d.elige }); if (!x?.rutas.length) return; d.rutas = x.rutas; }
   if (d.graba) return m('graba');
-  if (!d.rutas?.length) return; if (d.foto) { elegidas = d.rutas; pedido = d.foto; return ir('medios/fotos'); } const p = await m('oye', { rutas: d.rutas, sub: !!d.sub }); if (p) ir('medios/' + p.id + (d.sub ? '/subtitulos' : ''));
+  if (!d.rutas?.length) return; if (d.saca) { if (await m('saca', { rutas: d.rutas })) tostada('Voy con el audio…'); return; } if (d.foto) { elegidas = d.rutas; pedido = d.foto; return ir('medios/fotos'); } const p = await m('oye', { rutas: d.rutas, sub: !!d.sub }); if (p) ir('medios/' + p.id + (d.sub ? '/subtitulos' : ''));
 }
 
 // ------------------------------------------------------------ guardar
 const guardado = r => { if (r) tostada(`Guardado en ${r.lugar}: ${r.nombre}`, 9000, { t: 'Abrir', f: () => pide('abrir', { reciente: r.uri }) }); };
-const guardar = p => cajon('¿Cómo lo guardo?', [el('div', { clase: 'lista' }, ...[['word', 'Word'], ['txt', 'Texto'], ['minutos', 'Texto con los minutos'], ['srt', 'Subtítulos (SRT)'], ['vtt', 'Subtítulos para páginas web (VTT)'], ...(p.propio ? [['audio', 'La grabación']] : [])].map(([k, t]) => el('button', { type: 'button', on: { click: async () => { cerrarCajon(); guardado(await m('guarda', { id: p.id, como: k })); } } }, t)))]);
+const guardar = p => cajon('¿Cómo lo guardo?', [el('div', { clase: 'lista' }, ...[['word', 'Word'], ['txt', 'Texto'], ['minutos', 'Texto con los minutos'], ['srt', 'Subtítulos (SRT)'], ['vtt', 'Subtítulos para páginas web (VTT)'], ...(p.propio ? [['audio', 'La grabación']] : p.video ? [['saca', 'Solo el audio del video (M4A)']] : [])].map(([k, t]) => el('button', { type: 'button', on: { click: async () => { cerrarCajon(); if (k === 'saca') { if (await m('saca', { id: p.id })) tostada('Voy con el audio…'); } else guardado(await m('guarda', { id: p.id, como: k })); } } }, t)))]);
 const titulo = p => { const t = el('input', { type: 'text', clase: 'm-tit', value: p.titulo, 'aria-label': 'Nombre', maxLength: 80 }); t.addEventListener('change', async () => { const r = await m('fija', { id: p.id, titulo: t.value }); if (r) { p.titulo = t.value = r.titulo; } }); t.addEventListener('keydown', e => { if (e.key === 'Enter') t.blur(); }); return t; };
 /** Avance, cancelar, seguir o lo que falló: igual para el texto y los subtítulos. */
 function marcha(p, otra) {

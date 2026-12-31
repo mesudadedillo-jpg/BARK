@@ -91,7 +91,8 @@ class TestOrdenes(unittest.TestCase):
             "transcribe el último audio": ("transcribir_audio", {"cual": "ultimo"}), "pásame a texto el audio de la junta": ("transcribir_audio", {"cual": "nombre:junta"}), "transcribe la clase": ("transcribir_audio", {"cual": "elegir"}),
             "ponle subtítulos al último video": ("hacer_subtitulos", {"cual": "ultimo"}), "quítale el fondo a la última foto": ("arreglar_foto", {"que": "fondo", "cual": "ultimo"}),
             "bájale el peso a la última foto a menos de 200 kb": ("arreglar_foto", {"que": "peso", "cual": "ultimo", "tope": 200000}), "pasa las últimas 3 fotos a webp": ("arreglar_foto", {"que": "formato", "cual": "ultimo:3", "formato": "WEBP"}),
-            "ponle fondo blanco a la última foto": ("arreglar_foto", {"que": "fondo", "cual": "ultimo", "color": "#FFFFFF"}), "graba la clase": ("grabar_audio", {}), "deja de grabar": ("terminar_grabacion", {}),
+            "ponle fondo blanco a la última foto": ("arreglar_foto", {"que": "fondo", "cual": "ultimo", "color": "#FFFFFF"}), "sácale el audio al último video": ("sacar_audio", {"cual": "ultimo"}), "convierte el último video a mp3": ("sacar_audio", {"cual": "ultimo"}), "extrae el audio del video de la boda": ("sacar_audio", {"cual": "nombre:boda"}),
+            "graba la clase": ("grabar_audio", {}), "deja de grabar": ("terminar_grabacion", {}),
         }.items():
             self.assertEqual(_accion_directa(t), espera, t)
 
@@ -272,6 +273,12 @@ class TestCinta(unittest.TestCase):
         todo = np.concatenate(list(cinta.Sonido(os.path.join(MUESTRAS, "t_cancion.m4a")).trozos()))
         self.assertLess(abs(len(todo) - len(medio) - 16000), 1200)
         with tempfile.TemporaryDirectory() as t:
+            for n in ("m_video.mp4", "v_aac.mp4", "t_hola.wav"):
+                cinta.sacar_audio(os.path.join(MUESTRAS, n), a := os.path.join(t, "a.m4a"))
+                o, l = cinta.Sonido(os.path.join(MUESTRAS, n)), cinta.Sonido(a)
+                x, y = (np.concatenate(list(s.trozos())) for s in (o, l))
+                self.assertTrue(abs(len(x) - len(y)) < 3200 and abs(float(x.std()) - float(y.std())) < 0.01, (n, len(x), len(y), x.std(), y.std()))
+                del l
             for n in ("m_video.mp4", "v_mudo.mp4", "v_aac.mp4"):
                 de, a, vistos = os.path.join(MUESTRAS, n), os.path.join(t, n), []
 

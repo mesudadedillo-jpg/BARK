@@ -22,7 +22,7 @@ _COLORES = {"azul marino": "#0D2B52", "azul claro": "#90CAF9", "azul cielo": "#9
             "amarillo": "#FDD835", "naranja": "#FB8C00", "morado": "#8E24AA", "rosa": "#F48FB1", "gris": "#9E9E9E", "beige": "#F5F0E1", "difuminado": "difuminado", "borroso": "difuminado", "desenfocado": "difuminado", "transparente": ""}
 _COLOR = "|".join(sorted(_COLORES, key=len, reverse=True))
 _DESEO = re.compile(r"^(?:(?:quiero(?: que)?|quisiera|necesito|me gustaria|ocupo|ayudame a|me ayudas a|me puedes|puedes|podrias|hay que|por favor) )+")
-_CLAVE = re.compile(r"transcri|desgrab|texto|audio|grab|peso|comprim|aliger|subtit|fondo|foto|imagen|captura|selfie|nota de voz|\bpng\b|\bjpe?g\b|webp|\bescrito\b|captions?")
+_CLAVE = re.compile(r"transcri|desgrab|texto|audio|grab|peso|comprim|aliger|subtit|fondo|foto|imagen|captura|selfie|nota de voz|\bpng\b|\bjpe?g\b|webp|\bescrito\b|captions?|\bvideo\b.*\b(?:mp3|m4a|musica)\b|\b(?:sonido|musica) (?:de|del|al) .*video")
 
 
 def _cual(resto: str, cosa: str) -> str | None:
@@ -61,6 +61,11 @@ def _leer(t: str):
         return "grabar_audio", {}
     if re.fullmatch(r"(?:termina|para|deten|finaliza|acaba) (?:de |la )?(?:grabar|grabacion|grabadora)|ya no grabes|deja de grabar", t):
         return "terminar_grabacion", {}
+    # solo el sonido
+    m = re.fullmatch(rf"(?:saca(?:le|me)?|sacar(?:le)?|extrae(?:le|me)?|extraer(?:le)?|quiero|dame) (?:solo |nomas )?(?:el |la )?(?:audio|sonido|musica) (?:de|del|al|a) (.*\b{_VIDEO}\b.*)", t) or re.fullmatch(rf"(?:convierte(?:me)?|pasa(?:me)?|convertir) (.*\b{_VIDEO}\b.*?) (?:a|en) (?:puro |solo )?(?:audio|mp3|m4a|musica)", t)
+    if m:
+        c = _cual(m[1], _VIDEO)
+        return ("sacar_audio", {"cual": c}) if c else None
     # subtítulos
     s = r"(?:los |unos |sus )?(?:subtitulos?(?: automaticos)?|captions?)"
     m = re.fullmatch(rf"(?:pon(?:le|er|erle)?|agrega(?:le|r)?|haz(?:le|me)?|hacer(?:le)?|crea(?:le|r)?|genera(?:le|r)?|saca(?:le)?|quiero) {s}(?: (.+))?", t) or re.fullmatch(r"subtitula(?:r|me|lo)?(?: (.+))?", t)
@@ -165,6 +170,17 @@ def hacer_subtitulos(cual: str = "elegir") -> str:
         return "Elige el video y empiezo." if l is None else "No encontré ese video. Elígelo tú."
     _pagina(rutas=l[:1], sub=True)
     return f"Voy con {_dice(l[:1])}. Te aviso al terminar."
+
+
+@R.herramienta("medios", "Saca solo el audio de un video de la PC y lo guarda en M4A. cual = «ultimo», «elegir» o «nombre:palabras»", alias=("audio_de_video", "video_a_audio"), palabras=("audio", "video"))
+def sacar_audio(cual: str = "elegir") -> str:
+    from escritorio.medios import VIDEO
+    l = _busca(cual, VIDEO)
+    if not l:
+        _pagina(elige="video", saca=True)
+        return "Elige el video y empiezo." if l is None else "No encontré ese video. Elígelo tú."
+    _pagina(rutas=l[:1], saca=True)
+    return f"Voy con {_dice(l[:1])}. Lo guardo en M4A."
 
 
 @R.herramienta("medios", "Arregla fotos en una copia. que = fondo (color «» transparente, «difuminado» o #RRGGBB), peso (tope en bytes) o formato (JPG, PNG, WEBP). cual = «ultimo», «ultimo:3», «elegir» o «nombre:palabras»",

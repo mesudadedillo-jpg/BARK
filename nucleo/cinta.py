@@ -322,6 +322,46 @@ class Escritor:
         self.w.pide(11)
 
 
+def _audio_para_copiar(l: Lector):
+    """Deja la pista de audio lista: igual si ya es AAC, o en PCM para comprimirla. None si no tiene sonido."""
+    na = l.nativo(PRIMER_AUDIO)
+    if na is None:
+        return None
+    l.elige(PRIMER_AUDIO)
+    if na.es(SUBTIPO, AAC):
+        return na
+    hz = na.entero(FRECUENCIA)
+    hz, c = hz if hz in (44100, 48000) else 48000, min(2, na.entero(CANALES, 2))
+    try:
+        l.pide_tipo(PRIMER_AUDIO, _tipo(MAYOR=AUDIO, SUBTIPO=PCM, BITS=16, FRECUENCIA=hz, CANALES=c, BLOQUE=2 * c, POR_SEGUNDO=2 * c * hz))
+    except OSError as e:
+        raise NoSePuede("Windows no conoce el sonido de ese video.") from e
+    return hz, c
+
+
+def sacar_audio(origen: str, destino: str, avance: Callable[[int], bool] = lambda _: True) -> None:
+    """El sonido de un video en un .m4a. Casi todos traen AAC, y ese se copia tal cual: suena idéntico."""
+    l = Lector(origen)
+    l.elige(CUALQUIERA, False)
+    audio = _audio_para_copiar(l)
+    if audio is None:
+        raise NoSePuede("Ese video no tiene sonido.")
+    e, cero = Escritor(destino, None, audio), None
+    while True:
+        _, f, cuando, m = l.lee(PRIMER_AUDIO)
+        if m:
+            cero = cuando if cero is None else cero
+            m.pide(36, c_int64(cuando - cero), t=(c_int64,))
+            e.pon(e.a, m)
+            if not avance((cuando - cero) // 10000):
+                raise NoSePuede("Cancelado.")
+        if f & 1:
+            raise NoSePuede("Ese video está dañado y Windows no pudo leerlo completo.")
+        if f & _FINAL:
+            break
+    e.cierra()
+
+
 def girar(y: np.ndarray, uv: np.ndarray, grados: int) -> tuple[np.ndarray, np.ndarray]:
     """Endereza un cuadro grabado con el teléfono de lado. `grados`: cuánto hay que girarlo como las manecillas."""
     k = -(grados // 90) % 4
@@ -351,19 +391,7 @@ def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.
     an, al = min(an, ta) & ~1, min(al, th) & ~1
     so, tope = nat.entero(BITRATE), an * al * num / den
     bits = int(min(max(so * 1.3, tope * 0.05, 600_000), max(tope * 0.2, 4_000_000), 40_000_000))
-    na, audio = l.nativo(PRIMER_AUDIO), None
-    if na is not None:
-        l.elige(PRIMER_AUDIO)
-        if na.es(SUBTIPO, AAC):
-            audio = na
-        else:
-            hz = na.entero(FRECUENCIA)
-            hz, c = hz if hz in (44100, 48000) else 48000, min(2, na.entero(CANALES, 2))
-            try:
-                l.pide_tipo(PRIMER_AUDIO, _tipo(MAYOR=AUDIO, SUBTIPO=PCM, BITS=16, FRECUENCIA=hz, CANALES=c, BLOQUE=2 * c, POR_SEGUNDO=2 * c * hz))
-                audio = hz, c
-            except OSError as e:
-                raise NoSePuede("Windows no conoce el sonido de ese video.") from e
+    audio = _audio_para_copiar(l)
     sa, sl = (al, an) if giro in (90, 270) else (an, al)
     e = Escritor(destino, (sa, sl, (num, den), bits), audio)
     abiertas = 1 + (audio is not None)

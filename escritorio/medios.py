@@ -201,7 +201,7 @@ class Taller:
             self.di("m_fin", tipo=t["tipo"], id=t["id"], falla=falla, r=r)
             if falla != "Cancelado." and not self.ventanas():
                 from nucleo import reloj
-                reloj.avisar_ahora(f"{falla} ({t['titulo']})" if falla else {"oir": f"Ya pasé a texto «{t['titulo']}».", "quemar": f"Tu video con subtítulos quedó en {(r or {}).get('lugar', 'Documentos › Bark')}.", "fotos": "Terminé con tus fotos."}[t["tipo"]])
+                reloj.avisar_ahora(f"{falla} ({t['titulo']})" if falla else {"oir": f"Ya pasé a texto «{t['titulo']}».", "quemar": f"Tu video con subtítulos quedó en {(r or {}).get('lugar', 'Documentos › Bark')}.", "fotos": "Terminé con tus fotos.", "sacar": f"El audio de «{t['titulo']}» quedó en Documentos › Bark."}[t["tipo"]])
 
     # ------------------------------------------------------------ oír
     def oir(self, p: Proyecto) -> dict:
@@ -311,6 +311,29 @@ class Taller:
         for v in self.ventanas():
             v.permitir(r["uri"])
         return r | {"u": direccion_media(r["uri"])}
+
+    # ------------------------------------------------------------ solo el sonido de un video
+    def sacar(self, ruta: str) -> dict:
+        from nucleo import cinta
+
+        def hace(t: dict) -> dict:
+            f, temporal = tempfile.mkstemp(".m4a", "bark_audio_")
+            os.close(f)
+            try:
+                dura = max(1, cinta.Lector(ruta).ms)
+
+                def avance(ms: int) -> bool:
+                    self.avanza(t, ms / dura)
+                    return True
+
+                cinta.sacar_audio(ruta, temporal, avance)
+                return self.s.archivos.copia(Path(temporal), limpio(os.path.splitext(os.path.basename(ruta))[0] + ".m4a"))
+            finally:
+                try:
+                    os.unlink(temporal)
+                except OSError:
+                    pass
+        return self.poner("sacar", "", os.path.splitext(os.path.basename(ruta))[0], hace)
 
     # ------------------------------------------------------------ fotos
     def fotos(self, lista: list[str], pedido: dict) -> dict:
@@ -573,6 +596,13 @@ def poner(s) -> None:
             return {"n": t.quemar(p, d["capas"], f, max(2, int(d["ancho"])), max(2, int(d["alto"])))["n"]}
         finally:
             f.unlink(missing_ok=True)
+
+    @hace("m:saca")
+    def saca(v, d, _):
+        r = Proyecto.abrir(d["id"]).d["ruta"] if d.get("id") else _rutas(v, d)[0]
+        if not os.path.isfile(r):
+            raise Falla("Ya no encuentro ese video. ¿Lo moviste o lo borraste?")
+        return {"n": t.sacar(r)["n"]}
 
     @hace("m:fotos")
     def fotos(v, d, _):
