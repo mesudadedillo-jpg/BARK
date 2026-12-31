@@ -48,7 +48,8 @@ sys.exit(1)
 P
 }
 # A veces el emulador entra por red de datos: Bark pregunta antes de gastarlos.
-actualiza() { ve; toca Actualizar; for _ in 1 2 3; do sleep 1; ve; if grep -q "Bajar con datos" /tmp/v.xml; then foto 9_con_datos; toca "Bajar con datos"; di "preguntó por los datos"; return; fi; grep -q 'text="Actualizar"' /tmp/v.xml || return; done; }
+# Al saber cuánto baja, el renglón crece y mueve el botón: se espera a eso para no tocar donde ya no está.
+actualiza() { espera 'Bajo .* de ' 30; sleep 1; ve; toca Actualizar; for _ in 1 2 3; do sleep 1; ve; if grep -q "Bajar con datos" /tmp/v.xml; then foto 9_con_datos; toca "Bajar con datos"; di "preguntó por los datos"; return; fi; grep -q 'text="Actualizar"' /tmp/v.xml || return; done; }
 abre() { adb shell am start -n $P/$P.ui.AjustesActivity --es ir version >/dev/null; }
 
 di "empieza en $(codigo)"

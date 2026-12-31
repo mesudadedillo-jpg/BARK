@@ -27,13 +27,8 @@ abstract class ConBark {
     private fun sinAvisosAjenos(): Boolean { val f = corre("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus" in it }.orEmpty(); if ("Not Responding" !in f || "mx.digipyme.bark" in f) return false
         Log.w("BarkPrueba", "se atoró otra app: $f"); corre("am force-stop " + Regex("Not Responding: ([\\w.]+)").find(f)?.groupValues?.get(1).orEmpty()); SystemClock.sleep(1200); return true }
 
-    /** El inicio del emulador a veces se atora y su aviso tapa la pantalla: se le da «Wait». Si el atorado fuera Bark, se queda y la prueba lo enseña. */
-    private fun quitarAvisoAjeno() = runCatching {
-        val r = ua.rootInActiveWindow ?: return@runCatching; val a = r.findAccessibilityNodeInfosByText("responding").firstOrNull() ?: return@runCatching
-        if ("Bark" !in a.text.toString()) { r.findAccessibilityNodeInfosByText("Wait").firstOrNull { it.isClickable }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); Log.i("BarkPrueba", "aviso ajeno: ${a.text}"); SystemClock.sleep(900) }
-    }
     protected fun foto(nombre: String) {
-        SystemClock.sleep(700); quitarAvisoAjeno()
+        SystemClock.sleep(700); sinAvisosAjenos()
         val d = File(ctx.getExternalFilesDir(null), "fotos").apply { mkdirs() }
         ua.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false)?.let { b ->
             File(d, "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
