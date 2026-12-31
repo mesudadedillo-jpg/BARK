@@ -395,6 +395,85 @@ def imagen(e):
 
 
 @prueba
+def filtros_de_una_imagen(e):
+    e.abre("hoja_torcida.jpg")
+    claro = "(() => { const c = window.barkPc.app.vista.c, d = c.getContext('2d').getImageData(c.width * .6 | 0, c.height * .7 | 0, 30, 30).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]; return s / (d.length / 4); })()"
+    antes = e.js(claro)
+    e.p.locator("#barra .hb", has_text="Filtros").click()
+    e.p.locator("#panel .chip", has_text="Fondo blanco").click()
+    e.espera(f"{claro} > 240", timeout=8000)
+    e.foto("50-filtros-imagen")
+    e.p.locator("#panel .b1").click()
+    assert e.js(claro) > 240, e.js(claro)
+    e.p.keyboard.press("Control+z")
+    igual(round(e.js(claro)), round(antes))
+
+
+@prueba
+def imagen_a_pdf(e):
+    H = "window.barkPc.app.esc"
+    e.p.locator(".tarjeta", has_text="Imagen a PDF").click()
+    e.espera("document.querySelector('.ip-vacio')")
+    e.foto("51-imagen-a-pdf-inicio")
+    ELIGE[:] = [str(MUESTRAS / "hoja_torcida.jpg"), str(MUESTRAS / "foto.jpg"), str(MUESTRAS / "hoja_torcida.jpg")]
+    e.p.locator(".ip-vacio .b1").click()
+    e.espera("document.querySelectorAll('.ip-mini img').length === 3 && document.querySelector('#espera').hidden", timeout=30000)
+    # la hoja se encuentra sola: sus cuatro esquinas quedan a menos de 1 % de las verdaderas
+    bien = [[210 / 1500, 260 / 2000], [1290 / 1500, 190 / 2000], [1390 / 1500, 1690 / 2000], [130 / 1500, 1780 / 2000]]
+    q = e.js(H + ".p[0].q")
+    for a, b in zip(q, bien):
+        assert abs(a[0] - b[0]) < .01 and abs(a[1] - b[1]) < .01, (q, bien)
+    igual(e.js(H + ".p[0].como"), "auto")
+    e.espera("document.querySelectorAll('.ip-fil img').length === 8")
+    e.p.wait_for_timeout(600)
+    e.foto("52-imagen-a-pdf")
+    # a mano
+    e.p.locator(".ip-lado .chip", has_text="A mano").click()
+    asa = e.p.locator(".ip-asa").nth(2)
+    c = asa.bounding_box()
+    x, y = c["x"] + c["width"] / 2, c["y"] + c["height"] / 2
+    e.p.mouse.move(x, y)
+    e.p.mouse.down()
+    e.p.mouse.move(x - 40, y - 60, steps=6)
+    e.foto("53-recorte-a-mano")
+    e.p.mouse.up()
+    e.p.locator(".ip-mandos .b1").click()
+    e.espera(H + ".p[0].como === 'mano'")
+    assert e.js(H + ".p[0].q[2][1]") < bien[2][1] - .02
+    e.p.locator(".ip-lado .chip", has_text="Automático").click()
+    e.espera(H + ".p[0].como === 'auto'")
+    # filtro para todas
+    e.p.locator(".ip-fil button", has_text="Blanco y negro").click()
+    e.p.wait_for_timeout(900)
+    e.foto("54-blanco-y-negro")
+    e.p.locator(".ip-lado .chip", has_text="Usar en todas").click()
+    e.espera(H + ".p.every(p => p.filtro === 'bn') && document.querySelector('#espera').hidden", timeout=20000)
+    # cambiar el orden arrastrando: la foto pasa al principio
+    e.p.locator(".ip-mini").nth(1).drag_to(e.p.locator(".ip-mini").nth(0), target_position={"x": 40, "y": 6})
+    igual(e.js(H + ".p.map(p => p.nombre)"), ["foto", "hoja_torcida", "hoja_torcida"])
+    e.p.locator(".ip-mini").nth(2).click()
+    e.p.locator(".ip-pie [aria-label='Quitar esta hoja']").click()
+    igual(e.js(H + ".p.length"), 2)
+    e.p.locator(".ip-fil button", has_text="Fondo blanco").click()
+    e.p.locator(".ip-marca input").check()
+    e.p.locator(".ip-hacer input").fill("Recibo de prueba")
+    e.p.locator(".ip-hacer .b1").click()
+    e.espera("window.barkPc.app.vista?.tipo === 'pdf' && document.querySelector('#espera').hidden", timeout=60000)
+    e.p.wait_for_timeout(1500)
+    e.espera("document.querySelector('#espera').hidden", timeout=90000)
+    e.foto("55-pdf-hecho")
+    igual(e.js("[window.barkPc.app.vista.p.n, window.barkPc.app.esc, document.body.classList.contains('viendo')]"), [2, None, True])
+    t = e.p.evaluate("async () => window.barkPc.app.vista.texto()").lower()
+    assert "recibo" in t and "4821" in t, t
+    e.p.keyboard.press("Control+s")
+    e.p.wait_for_timeout(500)
+    if e.js("!document.querySelector('#cajon').hidden"):
+        e.p.locator("#cajon .lista button").first.click()
+    e.espera("!window.barkPc.app.sucio", timeout=15000)
+    assert e.js("document.querySelector('.mc-g').hidden")
+
+
+@prueba
 def zip_datos_y_audio(e):
     import wave
     import zipfile

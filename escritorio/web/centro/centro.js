@@ -25,7 +25,7 @@ const PAGINAS = {
       pieza('portada', 'Editor de archivos', 'Word, Excel, PDF, imágenes, código, ZIP…', () => abre({ que: 'inicio' })),
       pieza('musica', 'Spotify', 'Pausa, cambia y pon canciones', () => abre({ pagina: 'spotify' })),
       pieza('crear', 'Crear un documento', 'Con portada y formato', () => abre({ que: 'crear' })),
-      pieza('escanear', 'Escanear', 'Foto o cámara a PDF', () => abre({ que: 'escanear' })),
+      pieza('escanear', 'Imagen a PDF', 'Recorta, aplana y mejora tus fotos', () => abre({ que: 'fotos' })),
       pieza('voz', 'Bark', 'La ventana principal, para platicar', () => pide('bark')),
       r.pendiente ? pieza('reloj', 'Versión nueva lista', 'Se instala al reiniciar', () => { location.hash = 'actualizaciones'; }) : null));
     P.append(el('h2', {}, 'Siempre atento'), el('div', { clase: 'c-caja' },

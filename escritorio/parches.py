@@ -24,8 +24,8 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("Para resumir o preguntar uso Gemini u otra IA con tu clave. Lo demás funciona sin ella.", "Para resumir o preguntar uso Ollama, que trabaja sin internet en tu PC, o Gemini con tu clave. Lo demás funciona sin IA."),
         ("tostada('Elige los demás: mantén presionado uno y toca los otros.', 4000)", "tostada('Elige los demás con Ctrl y clic.', 4000)"),
         ("'También puedes tocar un archivo en WhatsApp, Drive o tu gestor y elegir Bark en «Abrir con».'", "'Arrastra aquí un archivo, o dale clic derecho en el Explorador y elige Abrir con › Bark.'"),
-        ("'Foto a PDF derecho'", "'Foto o cámara a PDF'"),
-        ("'Desde tu galería'", "'Elige varias'"),
+        ("'Foto a PDF derecho'", "'Con la cámara'"),
+        ("g('imagen', 'Fotos a PDF', 'Desde tu galería',", "g('imagen', 'Imagen a PDF', 'Recorta, aplana y mejora',"),
         ("v = new VTexto(bytes, this, ext);", "v = new (window.BarkTexto || VTexto)(bytes, this, ext);"),
         ("if (bytes.length > 4e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 4 MB.`)", "if (bytes.length > 25e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 25 MB.`)"),
         # Lo que no es documento (código, imágenes, audio, zip…) lo abre la parte de escritorio.
@@ -44,7 +44,7 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     # En una pantalla grande la diapositiva cabe completa y un PDF no se abre gigante.
     "js/zoom.js": [("const k = Math.min(1.6, (this.c.clientWidth - margen) / ancho);",
                     "const q = this.c.className === 'mesa' && this.d.querySelector('.dia'), k = Math.min(q ? 4 : document.body.classList.contains('viendo') ? 1.35 : 1.2, (this.c.clientWidth - margen) / ancho, q ? (this.c.clientHeight - 14) / (parseFloat(q.style.height) * 4 / 3) : 9);")],
-    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
+    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { sube: 'M12 19V5M6 11l6-6 6 6', baja: 'M12 5v14M6 13l6 6 6-6', filtro: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z', ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
