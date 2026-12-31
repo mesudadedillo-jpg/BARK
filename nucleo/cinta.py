@@ -263,6 +263,14 @@ class Sonido:
         r, junta, n, salta = Remuestreo(self.hz), [], 0, None
         while True:
             _, f, t, m = self.l.lee(PRIMER_AUDIO)
+            if f & _CAMBIO:  # hay archivos que dicen una frecuencia y al abrir el primer trozo es otra
+                n2 = self.l.tipo(PRIMER_AUDIO)
+                if (n2.entero(FRECUENCIA, self.hz), n2.entero(CANALES, 1)) != (self.hz, self.canales):
+                    if junta:
+                        yield r.pasar(np.concatenate(junta))
+                        junta, n = [], 0
+                    self.hz, self.canales = n2.entero(FRECUENCIA, self.hz), n2.entero(CANALES, 1)
+                    r = Remuestreo(self.hz)
             if m:
                 x = _bytes(m).view(np.int16).astype(np.float32).reshape(-1, self.canales).mean(1) / 32768
                 if salta is None:  # al brincar cae en el cuadro de antes: lo que sobra se tira
