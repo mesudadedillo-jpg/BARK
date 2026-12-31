@@ -3,7 +3,10 @@ import { $, el, bot, tostada, mensaje, esperar } from './ui.js';
 import { VWord } from './v_word.js';
 import { VDia } from './v_dia.js';
 import { NS, trozo, hijo } from './xml.js';
-import { VACIO } from './editor.js';
+import { VACIO, firma } from './editor.js';
+import { Docx } from './docx.js';
+import { Pptx } from './pptx.js';
+import { TextoA } from './textoa.js';
 import { leerImagen, sinLetras, formado, avisaListo, mirando, bajo, enTexto } from './reconocer.js';
 const EMU = 12700, W = VWord.prototype, S = VDia.prototype, x5 = s => String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), R = Math.round, medio = v => R(v * 2) / 2, oscuro = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 150; };
 const BASE = { Arial: .905, Calibri: .952, 'Times New Roman': .891, Cambria: .95, 'Courier New': .833 }, ALTO = { Arial: 1.149, Calibri: 1.2207, 'Times New Roman': 1.149, Cambria: 1.172, 'Courier New': 1.133 };
@@ -11,6 +14,16 @@ const BASE = { Arial: .905, Calibri: .952, 'Times New Roman': .891, Cambria: .95
 const lado = P => P.some((a, i) => P.some((b, j) => j > i && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > .4 * Math.min(a.h, b.h)));
 const chico = (w, h) => w < 60 || h < 14 || w * h < 2600;
 const boton = (id, t, f) => { const b = bot({ i: 'texto', t, act: true, f }), B = $('barra'), a = B.querySelector('.hb'); a ? a.after(b) : B.append(b); };
+// ------------------------------------------------------------ el renglón mide lo que su letra, no lo que diría el estilo
+/** Word da al renglón el alto de las letras que trae. En pantalla mandaba la letra del estilo: 8 puntos ocupaban como 11. */
+for (const C of [Docx, TextoA]) { const pp = C.prototype.pintarP, pr = C.prototype.pintarR, mide = d => { if (!d?.classList?.contains('p') || d.querySelector('.p')) return; let m = 0; for (const s of d.querySelectorAll('[data-r],[data-nr]')) { if (!s.textContent.replaceAll(VACIO, '')) continue; const v = parseFloat(s.style.fontSize); if (!(v > 0) || !/pt$/.test(s.style.fontSize)) return; m = Math.max(m, v); } if (m) d.style.fontSize = m + 'pt'; }; C.prototype.pintarP = function (d) { pp.call(this, d); mide(d); }; C.prototype.pintarR = function (s) { pr.call(this, s); mide(s.closest?.('.p')); }; }
+/** Los cuadros colgados de su párrafo se ven donde van, como en la hoja. */
+const cuelga = z => { for (const x of z.querySelectorAll('.objeto.ancla[data-ancla]')) { let a; try { a = JSON.parse(x.dataset.ancla); } catch { continue; } if (/^(column|character)$/.test(a.hr) && /^(paragraph|line)$/.test(a.vr) && a.h != null && a.v != null && !a.atras) { x.classList.add('ancla-pc'); x.style.setProperty('--al', a.h + 'pt'); x.style.setProperty('--at', a.v + 'pt'); x.closest('.p')?.classList.add('con-ancla'); } } };
+const comodo = VWord.prototype.comodo; VWord.prototype.comodo = function () { comodo.call(this); cuelga(this.cont); };
+// ------------------------------------------------------------ lo escrito en una diapositiva siempre llega al archivo
+Pptx.prototype.sincronizar = function (d) { if (!d) return false; let si = false; for (const z of d._zonas || []) { const f = firma(z); if (f === z._inicial) continue; const o = this.texto.nodos.get(z.dataset.ctx), n = this.texto.emitir(z); if (!o?.parentNode) continue; o.parentNode.replaceChild(n, o); this.texto.nodos.set(z.dataset.ctx, n); z._inicial = f; si = true; } if (si) this.marcar(d._capas.p); return si; };
+VDia.prototype.suelta = function () { if (!this.d) return; this.r?.anotar(); if (this.p.sincronizar(this.d)) this.refrescaMini(this.i); this.fig = null; this.antes = false; };
+VDia.prototype.cambiado = function () { return this.p.cambiado() || (this.d?._zonas || []).some(z => firma(z) !== z._inicial); };
 // ------------------------------------------------------------ Word
 const llave = (v, x) => { const f = v.d.fotoDe(x); return f && f.url + '|' + f.rec.join(); };
 W.leeFotos = function () {

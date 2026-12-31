@@ -46,7 +46,7 @@ async function inicio() {
   const lanza = async (rutas, sub) => { const p = await m('oye', { rutas, sub }); if (p) ir('medios/' + p.id + (sub ? '/subtitulos' : '')); };
   const soltar = async l => {
     const f = [...l]; if (!f.length) return; tostada('Un momento, estoy abriendo el archivo…', 60000); const rutas = [];
-    for (const x of f) { try { const y = await pedirA('m:soltado', { id: await mandar(x), nombre: x.name }); rutas.push(...y.rutas); } catch (e) { return tostada(x.size > 2e8 ? 'Ese archivo es muy grande para arrastrarlo. Usa el botón de elegir.' : mensaje(e), 7000); } }
+    for (const x of f) { try { const y = await pedirA('m:soltado', { id: await mandar(x), nombre: x.name }); rutas.push(...y.rutas); } catch (e) { return tostada(mensaje(e), 7000); } }
     tostada('Listo.', 500); if (f.every(x => x.type.startsWith('image/'))) { elegidas = rutas; return ir('medios/fotos'); }
     if (f[0].type.startsWith('video/')) { const k = await preguntar('¿Qué hago con el video?', '', [{ t: 'Pasarlo a texto' }, { t: 'Ponerle subtítulos', p: 1 }]); if (k < 0) return; return lanza(rutas, k === 1); } lanza(rutas, false);
   };

@@ -28,8 +28,11 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
         ("'Foto a PDF derecho'", "'Con la cámara'"),
         ("g('imagen', 'Fotos a PDF', 'Desde tu galería',", "g('imagen', 'Imagen a PDF', 'Recorta, aplana y mejora',"),
         ("...(v.tipo === 'pptx' ? [el('button', { clase: 'pres'", "...(v.presentar ? [el('button', { clase: 'pres'"),
-        ("v = new VTexto(bytes, this, ext);", "v = new (window.BarkTexto || VTexto)(bytes, this, ext);"),
-        ("if (bytes.length > 4e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 4 MB.`)", "if (bytes.length > 25e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 25 MB.`)"),
+        # Sin tope de tamaño: un texto enorme se abre por partes y se junta al guardar.
+        ("{ if (bytes.length > 4e6) throw new Error(`Es un texto muy grande (${peso(bytes.length)}). Aquí abro hasta 4 MB.`); v = new VTexto(bytes, this, ext); }", "v = new (bytes.length > 8e6 ? window.BarkPartes : window.BarkTexto || VTexto)(bytes, this, ext);"),
+        ("bytes.length > 3e7 ? null : bytes", "bytes.length > 2e9 ? null : bytes"),
+        # El respaldo de un archivo grande tarda más: se hace, pero no cada doce segundos.
+        ("|| this.guardando) return; try { const b = await this.vista.bytes(); if (b.length > 40e6 || !this.sucio) return;", "|| this.guardando) return; if (this.doc.tam > 40e6 && performance.now() - (this._ub ?? -1e9) < 9e4) { clearTimeout(this.tb); this.tb = setTimeout(() => this.borrador(), 3e4); return; } this._ub = performance.now(); try { const b = await this.vista.bytes(); if (!this.sucio) return;"),
         # Lo que no es documento (código, imágenes, audio, zip…) lo abre la parte de escritorio.
         ("const b = d.bytes || await leerArchivo(d.id); let ext = detectar(b, (d.ext || '').toLowerCase()), bytes = b",
          "const b = d.bytes || (d.medio ? new Uint8Array() : await leerArchivo(d.id)); const otra = await window.barkOtra?.(b, d); if (otra) { this.limpia(); this.vista = otra.vista; this.doc = otra.doc; decir('documento', { hay: true }); this.cabeza(); await this.modo('editar'); return; } let ext = detectar(b, (d.ext || '').toLowerCase()), bytes = b"),
@@ -59,7 +62,21 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     # Las letras que vienen como imagen: párrafo y palabras de cada renglón, texto invisible de escáner y parches propios.
     "js/ocr.js": [("lineas: l.map(({ parr, ...x }) => x)", "lineas: l.map(({ parr, ...x }) => x), hondo: 1"),
                   ("base: x.baseline ?", "pal: (x.words || []).map(w => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0, c: w.confidence })), base: x.baseline ?")],
+    # Sin tope: ZIP de más de 4 GB (ZIP64) y todo lo que quepa en la memoria de la PC.
+    "js/zip.js": [
+        ("const LIMITE = 700e6;", "const LIMITE = Infinity;"),
+        ("const n = d.getUint16(f + 10, true); let p = d.getUint32(f + 16, true), total = 0;", "let n = d.getUint16(f + 10, true), p = d.getUint32(f + 16, true), total = 0;"),
+        ("if (n === 0xFFFF || p === 0xFFFFFFFF) throw new Error('El archivo es demasiado grande para abrirlo aquí.');", "if (n === 0xFFFF || p === 0xFFFFFFFF) { const q = f >= 20 && d.getUint32(f - 20, true) === 0x07064b50 ? Number(d.getBigUint64(f - 12, true)) : -1; if (q < 0 || q + 56 > u.length || d.getUint32(q, true) !== 0x06064b50) throw new Error('El archivo está dañado: su índice está cortado. No lo modifiqué.'); n = Number(d.getBigUint64(q + 32, true)); p = Number(d.getBigUint64(q + 48, true)); }"),
+        ("const banderas = d.getUint16(p + 8, true)", "let banderas = d.getUint16(p + 8, true)"),
+        ("const ln = d.getUint16(p + 28, true)", "let ln = d.getUint16(p + 28, true)"),
+        ("if (banderas & 1) throw", "if (tc === 0xFFFFFFFF || tam === 0xFFFFFFFF || pos === 0xFFFFFFFF) { let x = p - lc - le; const z = x + le; while (x + 4 <= z) { const t = d.getUint16(x, true), m = d.getUint16(x + 2, true); if (t === 1) { let y = x + 4; const lee = () => { const v = Number(d.getBigUint64(y, true)); y += 8; return v; }; if (tam === 0xFFFFFFFF) tam = lee(); if (tc === 0xFFFFFFFF) tc = lee(); if (pos === 0xFFFFFFFF) pos = lee(); break; } x += 4 + m; } }\n      if (banderas & 1) throw"),
+        ("const c = new Uint8Array(46 + nb.length), g = dv(c);", "const lejos = pos >= 0xFFFFFFFF, c = new Uint8Array(46 + nb.length + (lejos ? 12 : 0)), g = dv(c); if (lejos) { const k = 46 + nb.length; g.setUint16(30, 12, true); g.setUint16(k, 1, true); g.setUint16(k + 2, 8, true); g.setBigUint64(k + 4, BigInt(pos), true); }"),
+        ("g.setUint32(42, pos, true)", "g.setUint32(42, lejos ? 0xFFFFFFFF : pos, true)"),
+        ("d.setUint16(8, centro.length, true); d.setUint16(10, centro.length, true); d.setUint32(12, tc, true); d.setUint32(16, pos, true);", "const enorme = pos >= 0xFFFFFFFF || centro.length >= 0xFFFF; d.setUint16(8, enorme ? 0xFFFF : centro.length, true); d.setUint16(10, enorme ? 0xFFFF : centro.length, true); d.setUint32(12, tc, true); d.setUint32(16, enorme ? 0xFFFFFFFF : pos, true); if (enorme) { const z = new Uint8Array(76), q = dv(z), N = BigInt; q.setUint32(0, 0x06064b50, true); q.setBigUint64(4, 44n, true); q.setUint16(12, 45, true); q.setUint16(14, 45, true); q.setBigUint64(24, N(centro.length), true); q.setBigUint64(32, N(centro.length), true); q.setBigUint64(40, N(tc), true); q.setBigUint64(48, N(pos), true); q.setUint32(56, 0x07064b50, true); q.setBigUint64(64, N(pos + tc), true); q.setUint32(72, 1, true); centro.push(z); }"),
+        ("const r = new Uint8Array(pos + tc + 22); let p = 0;", "const r = new Uint8Array(pos + tc + 22 + (enorme ? 76 : 0)); let p = 0;"),
+    ],
     "js/pdf.js": [
+        ("if (t > 150e6 ||", "if (t > 1e9 ||"),
         ("b.z = Math.max(...b.ks.map(k => R.T[k]?.z ?? 0));", "b.z = Math.max(...b.ks.map(k => R.T[k]?.z ?? 0)); b.oculta = b.ks.length > 0 && b.ks.every(k => R.T[k]?.tr === 3);"),
         ("m: q.ctm, z: q.z, clip: q.clip })", "m: q.ctm, z: q.z, clip: q.clip, ...window.barkFoto4?.(xo, q, F) })"),
         ("const im = x.ext === 'png' ? await d.embedPng(x.bytes) : await d.embedJpg(x.bytes); p.drawImage(im,", "const im = x.ext === 'png' ? await d.embedPng(x.bytes) : await d.embedJpg(x.bytes); if (x.tapa) { await im.embed(); d.context.lookup(im.ref)?.dict?.set(L().PDFName.of('BkTapa'), L().PDFBool.True); } p.drawImage(im,"),

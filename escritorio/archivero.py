@@ -16,12 +16,11 @@ from pathlib import Path
 
 from escritorio import rutas
 
-TOPE = 150_000_000
 #: Audio y video se tocan desde su lugar, sin copiarlos: pueden pesar mucho más.
 REPRODUCIBLES = {"mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac", "weba", "mp4", "m4v", "webm", "mov", "mkv", "ogv"}
 DIAS_RESPALDO = 30
 MAX_RESPALDOS = 30
-PESO_RESPALDOS = 300_000_000
+PESO_RESPALDOS = 3_000_000_000
 
 
 class Falla(Exception):
@@ -96,8 +95,9 @@ class Archivero:
         base = {"nombre": ruta.name, "ext": ext, "tam": tamano, "uri": str(ruta), "escribible": os.access(ruta, os.W_OK)}
         if ext in REPRODUCIBLES:
             return {**base, "medio": True}
-        if tamano > TOPE:
-            raise Falla(f"«{ruta.name}» pesa {tamano // 1_000_000} MB. Aquí abro hasta {TOPE // 1_000_000} MB.")
+        libre = shutil.disk_usage(self.trabajo).free
+        if tamano + 50_000_000 > libre:  # sin tope de tamaño: lo único que hace falta es lugar para la copia de trabajo
+            raise Falla(f"Para abrir «{ruta.name}» hacen falta {tamano // 1_000_000 + 50} MB libres en tu disco y quedan {libre // 1_000_000}. Libera un poco y vuelve a intentar.")
         clave, copia = self.nuevo()
         try:
             shutil.copyfile(ruta, copia)

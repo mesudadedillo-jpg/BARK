@@ -25,7 +25,6 @@ TIPOS = {".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; char
          ".wasm": "application/wasm", ".ttf": "font/ttf", ".svg": "image/svg+xml", ".json": "application/json", ".gz": "application/gzip", ".png": "image/png", ".ico": "image/x-icon"}
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "font-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; frame-src 'self' blob:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
-TOPE_SUBIDA = 200_000_000
 
 
 class Ventana:
@@ -175,10 +174,18 @@ class _Atiende(BaseHTTPRequestHandler):
             pass
 
     def _cuerpo(self) -> bytes:
-        largo = int(self.headers.get("Content-Length") or 0)
-        if largo > TOPE_SUBIDA:
-            raise Falla("Es demasiado grande para guardarlo desde aquí.")
-        return self.rfile.read(largo)
+        return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+
+    def _al_disco(self, f: Path, sigue: bool) -> None:
+        """Lo que manda la página se escribe conforme llega: un archivo de varios gigas no pasa entero por la memoria."""
+        falta = int(self.headers.get("Content-Length") or 0)
+        with open(f, "ab" if sigue else "wb") as sale:
+            while falta > 0:
+                trozo = self.rfile.read(min(1 << 20, falta))
+                if not trozo:
+                    raise OSError("se cortó")
+                sale.write(trozo)
+                falta -= len(trozo)
 
     # ------------------------------------------------------------ GET
     def do_GET(self) -> None:
@@ -289,8 +296,11 @@ class _Atiende(BaseHTTPRequestHandler):
             return self._nada()
         try:
             if ruta == "nuevo":
-                clave, f = self.servidor.archivos.nuevo()
-                f.write_bytes(self._cuerpo())
+                clave = q.get("de") or ""
+                f = self.servidor.archivos.de(clave) if clave else None
+                if not f:
+                    clave, f = self.servidor.archivos.nuevo()
+                self._al_disco(f, bool(q.get("de")))
                 return self._json({"id": clave})
             datos = json.loads(self._cuerpo() or b"{}")
         except Falla as error:

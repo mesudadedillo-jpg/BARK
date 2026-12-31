@@ -2,6 +2,7 @@
 import { el, barra, panel, tostada, cajon } from './ui.js';
 import { VTexto } from './v_texto.js';
 import { corrector, preferencias } from './revisor.js';
+import { panelBuscar } from './formato.js';
 const PAL = {
   js: 'await async break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof interface let new null of return set static super switch this throw true try type typeof undefined var void while with yield enum implements private protected public readonly',
   py: 'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return self True try while with yield match case',
@@ -78,4 +79,19 @@ export class VCodigo extends VTexto {
     const g = () => { if (k === P.at(-1)) return; }; void g; const fan = () => el('span', { clase: 'fan-a' }, el('span', { clase: 'fantasma' }, this.fan.t));
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[i + 1]; if (k === a) o.push(fan()); if (b == null) break; while (C[c] && C[c][1] <= a) c++; while (F[f] && F[f][1] <= a) f++; const x = [C[c]?.[0] <= a && C[c][2], F[f]?.[0] <= a && F[f][2]].filter(Boolean).join(' '), s = t.slice(a, b); o.push(x ? el('span', { clase: x }, s) : document.createTextNode(s)); } o.push('\n'); return o;
   }
+}
+/** Un texto enorme (un registro de cientos de MB) se abre por partes de unos megas, cortadas en un renglón, y se junta al guardar. */
+const PARTE = 3e6, junta = l => { const r = new Uint8Array(l.reduce((s, x) => s + x.length, 0)); let k = 0; for (const x of l) { r.set(x, k); k += x.length; } return r; }, ancho2 = b => b[0] === 0xFF && b[1] === 0xFE || b[0] === 0xFE && b[1] === 0xFF;
+function cortar(b) { const l = [], w = ancho2(b); let a = 0; while (a < b.length) { let z = Math.min(b.length, a + PARTE); if (z < b.length) { let k = z; const m = Math.min(b.length, z + 2e6), fin = w ? () => k % 2 === 0 && (b[k - 2] === 10 && !b[k - 1] || b[k - 1] === 10 && !b[k - 2]) : () => b[k - 1] === 10; while (k < m && !fin()) k++; if (k < m || k === b.length) z = k; else if (w) z -= z % 2; else while ((b[z] & 0xC0) === 0x80) z--; } l.push({ b: b.subarray(a, z) }); a = z; } return l; }
+export class VPartes extends VCodigo {
+  constructor(bytes, app, ext) { const P = cortar(bytes); super(P[0].b, app, ext); this.P = P; this.k = 0; this.bom = ancho2(bytes) ? bytes.slice(0, 2) : null; this.modos = [['editar', 'Escribir']]; this.avisos = [...this.avisos || []]; }
+  montar(v) { super.montar(v); this.pasa = el('div', { clase: 'pasa-partes' }); v.append(this.pasa); this.pintaPasa(); }
+  pintaPasa() { const b = (t, k) => el('button', { type: 'button', disabled: k < 0 || k >= this.P.length, on: { click: () => this.irPieza(k) } }, t), s = el('input', { type: 'number', min: 1, max: this.P.length, 'aria-label': 'Ir a la parte', on: { change: e => this.irPieza(Math.max(0, Math.min(this.P.length - 1, (+e.target.value || 1) - 1))) } }); s.value = this.k + 1; this.pasa.replaceChildren(b('Anterior', this.k - 1), el('span', {}, 'Parte'), s, el('span', {}, 'de ' + this.P.length), b('Siguiente', this.k + 1)); }
+  lee(k) { const p = this.P[k]; return p.t || new this.t.constructor(k && this.bom ? junta([this.bom, p.b]) : p.b, this.ext); }
+  deja() { this.P[this.k].t = this.t.cambiado() ? this.t : undefined; }
+  irPieza(k) { if (k === this.k) return; this.deja(); this.t = this.lee(k); this.k = k; this.a.value = this.t.texto; this.a.setSelectionRange(0, 0); this.a.scrollTop = 0; this.pinta(true); this.pintaPasa(); this.a.focus(); this.linea(); }
+  cambiado() { return this.t.cambiado() || this.P.some(p => p.t?.cambiado()); }
+  bytes() { this.deja(); return junta(this.P.map((p, k) => { if (!p.t) return p.b; const b = p.t.guardar(); return k && this.bom ? b.subarray(2) : b; })); }
+  buscar() { panel(panelBuscar({ buscar: q => { this.deja(); const l = [], x = q.toLowerCase(); for (let k = 0; k < this.P.length && l.length < 5000; k++) { const T = this.lee(k).texto.toLowerCase(); for (let i = T.indexOf(x); i >= 0 && l.length < 5000; i = T.indexOf(x, i + x.length)) l.push({ ir: () => { this.irPieza(k); this.irA(i, i + q.length); } }); } return l; }, reemplazar: (q, t) => this.reemplazar(q, t) })); }
+  reemplazar(q, t) { this.deja(); let n = 0; const e = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); this.P.forEach((p, k) => { const o = this.lee(k); let c = 0; const v = o.texto.replace(e, () => { c++; return t; }); if (!c) return; n += c; o.texto = v; p.t = o; if (k === this.k) { this.t = o; this.a.value = v; } }); if (n) { this.app.toco(); this.pinta(true); } return n; }
 }

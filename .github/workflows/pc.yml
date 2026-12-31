@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "pdf_con_texto pdf_escaneado word_con_hojas_de_imagen diapositiva_con_foto" }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "word_con_hojas_de_imagen diapositiva_con_foto pdf_escaneado presentacion_enorme otros_enormes texto_grande" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

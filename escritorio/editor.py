@@ -135,8 +135,9 @@ def poner(s: Servidor) -> None:
         try:
             with zipfile.ZipFile(A.de(d.get("id", ""))) as z:
                 lista = [i for i in z.infolist() if not i.is_dir()]
-                if sum(i.file_size for i in lista) > 2_000_000_000:
-                    raise Falla("Adentro trae más de 2 GB. Ábrelo con el Explorador de Windows.")
+                cabe = shutil.disk_usage(carpeta.parent).free - 500_000_000
+                if sum(i.file_size for i in lista) > cabe:
+                    raise Falla("Lo que trae adentro no cabe en tu disco. Libera espacio y vuelve a intentar.")
                 for i in lista:
                     partes = [limpio(x) for x in re.split(r"[\\/]", i.filename) if x not in ("", ".", "..")]
                     if not partes:
@@ -146,8 +147,8 @@ def poner(s: Servidor) -> None:
                     with z.open(i) as entra, open(destino, "wb") as sale:
                         while trozo := entra.read(1 << 18):
                             peso += len(trozo)
-                            if peso > 2_100_000_000:
-                                raise Falla("Adentro trae más de 2 GB. Ábrelo con el Explorador de Windows.")
+                            if peso > cabe:  # un ZIP puede mentir sobre lo que pesa
+                                raise Falla("Lo que trae adentro no cabe en tu disco. Libera espacio y vuelve a intentar.")
                             sale.write(trozo)
                     n += 1
         except RuntimeError:

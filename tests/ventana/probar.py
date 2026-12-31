@@ -1211,6 +1211,150 @@ def _hoja_foto(con_dibujo=True):
     return im.filter(ImageFilter.GaussianBlur(.7))
 
 
+def _ruido(mb):
+    """Una foto que no se puede comprimir, de más o menos esos MB."""
+    import numpy as np
+    from io import BytesIO
+    from PIL import Image
+    lado = int((mb * 1_000_000 / 1.06) ** .5)
+    b = BytesIO()
+    Image.fromarray(np.random.default_rng(int(mb * 10) + len(_ruido.hechas)).integers(0, 255, (lado, lado, 3), dtype="uint8")).save(b, "JPEG", quality=70)
+    _ruido.hechas.append(b.getvalue())
+    return b.getvalue()
+
+
+_ruido.hechas = []
+
+
+def _pptx_grande(ruta, fotos):
+    """base.pptx con una diapositiva más por cada foto, armada a mano para que pese de verdad."""
+    import zipfile
+    with zipfile.ZipFile(MUESTRAS / "base.pptx") as z, zipfile.ZipFile(ruta, "w", zipfile.ZIP_DEFLATED) as s:
+        p = {n: z.read(n) for n in z.namelist()}
+        tipos, pres, rels = (p[n].decode() for n in ("[Content_Types].xml", "ppt/presentation.xml", "ppt/_rels/presentation.xml.rels"))
+        molde, mrels = p["ppt/slides/slide2.xml"].decode(), p["ppt/slides/_rels/slide2.xml.rels"].decode()
+        R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        for i, f in enumerate(fotos):
+            n = 100 + i
+            pic = f'<p:pic xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="{R}"><p:nvPicPr><p:cNvPr id="{n}" name="F{n}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId{n}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="5400000" y="3000000"/><a:ext cx="3000000" cy="3000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+            s.writestr(f"ppt/slides/slide{n}.xml", molde.replace("</p:spTree>", pic + "</p:spTree>"))
+            s.writestr(f"ppt/slides/_rels/slide{n}.xml.rels", mrels.replace("</Relationships>", f'<Relationship Id="rId{n}" Type="{R}/image" Target="../media/g{n}.jpg"/></Relationships>'))
+            s.writestr(zipfile.ZipInfo(f"ppt/media/g{n}.jpg"), f, zipfile.ZIP_STORED)
+            tipos = tipos.replace("</Types>", f'<Override PartName="/ppt/slides/slide{n}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>')
+            rels = rels.replace("</Relationships>", f'<Relationship Id="rId{n}" Type="{R}/slide" Target="slides/slide{n}.xml"/></Relationships>')
+            pres = pres.replace("</p:sldIdLst>", f'<p:sldId id="{5000 + n}" r:id="rId{n}"/></p:sldIdLst>')
+        if 'Extension="jpg"' not in tipos:
+            tipos = tipos.replace("<Default ", '<Default Extension="jpg" ContentType="image/jpeg"/><Default ', 1)
+        p.update({"[Content_Types].xml": tipos.encode(), "ppt/presentation.xml": pres.encode(), "ppt/_rels/presentation.xml.rels": rels.encode()})
+        for n, d in p.items():
+            s.writestr(n, d)
+
+
+def _abre_grande(e, ruta, listo):
+    """Abre y mide: cuánto tarda en verse y cuánto llegó a quedarse sin responder la página."""
+    mb = ruta.stat().st_size / 1e6
+    e.js("(() => { window._traba = 0; let a = performance.now(); clearInterval(window._reloj); window._reloj = setInterval(() => { const b = performance.now(); window._traba = Math.max(window._traba, b - a - 50); a = b; }, 50); })()")
+    t = time.monotonic()
+    e.abre(ruta.name, editar=False)
+    e.espera(listo, timeout=90000)
+    seg = time.monotonic() - t - .5
+    print(f"   {ruta.name}: {mb:.0f} MB, abrió en {seg:.1f} s; lo más que se trabó: {e.js('window._traba') / 1000:.1f} s", flush=True)
+    return seg
+
+
+@prueba
+def presentacion_enorme(e):
+    """Más grande que el tope de 150 MB que había: abre, se presenta, se edita, se guarda y no se daña."""
+    import hashlib
+    import zipfile
+    ruta = MUESTRAS / "enorme.pptx"
+    foto = [_ruido(9) for _ in range(4)]
+    _pptx_grande(ruta, [f + bytes([i]) for i in range(int(os.environ.get("GRANDES", "10"))) for f in foto])  # distintas entre sí
+    antes = hashlib.sha256(ruta.read_bytes()).hexdigest()
+    assert ruta.stat().st_size > 150e6, ruta.stat().st_size
+    seg = _abre_grande(e, ruta, "document.querySelector('.dia .fig')")
+    assert seg < 40, seg
+    e.p.keyboard.press("F5")
+    e.p.wait_for_selector(".pz-hoja > *")
+    t = time.monotonic()
+    for _ in range(9):
+        e.p.keyboard.press("ArrowRight")
+        e.p.wait_for_timeout(250)
+    e.espera("[...document.querySelectorAll('.pz-hoja img')].every(i => i.complete && i.naturalWidth)", timeout=20000)
+    print(f"   nueve diapositivas en {time.monotonic() - t:.1f} s", flush=True)
+    e.foto("91-enorme-presenta")
+    e.p.keyboard.press("Escape")
+    e.espera("document.querySelector('#pantalla').hidden")
+    e.p.locator("#lapiz").click()
+    e.espera("!document.body.classList.contains('viendo')")
+    z = e.p.locator(".dia .zona .p").first
+    z.click()
+    z.click()
+    e.p.keyboard.press("End")
+    e.p.keyboard.type(" EDITADO")
+    e.p.wait_for_timeout(600)
+    e.foto("92-enorme-edita")
+    t = time.monotonic()
+    fin = _guarda(e)
+    print(f"   guardó en {time.monotonic() - t:.1f} s", flush=True)
+    igual(hashlib.sha256(ruta.read_bytes()).hexdigest(), antes)  # el original, intacto
+    with zipfile.ZipFile(ruta) as a, zipfile.ZipFile(fin) as b:
+        igual(b.testzip(), None)
+        igual(sorted(a.namelist()), sorted(b.namelist()))
+        assert all(a.getinfo(n).CRC == b.getinfo(n).CRC for n in a.namelist() if "/media/" in n)
+        assert any("EDITADO" in b.read(n).decode("utf-8", "replace") for n in b.namelist() if n.startswith("ppt/slides/slide"))
+    # Lo que se escribe después de guardar tampoco se pierde.
+    e.p.keyboard.type(" OTRAVEZ")
+    e.p.wait_for_timeout(600)
+    e.p.keyboard.press("Control+s")
+    e.p.wait_for_timeout(1500)
+    e.espera("!window.barkPc.app.sucio", timeout=30000)
+    with zipfile.ZipFile(e.js("window.barkPc.app.doc.copia || window.barkPc.app.doc.uri")) as b:
+        assert any("OTRAVEZ" in b.read(n).decode("utf-8", "replace") for n in b.namelist() if n.startswith("ppt/slides/slide"))
+
+
+@prueba
+def otros_enormes(e):
+    """PDF, Word y texto de más de 150 MB."""
+    import docx
+    from io import BytesIO
+    from docx.shared import Pt
+    from PIL import Image
+    fotos = [_ruido(9) for _ in range(4)]
+    hojas = [Image.open(BytesIO(f)) for f in fotos]
+    (hojas[0]).save(MUESTRAS / "enorme.pdf", save_all=True, append_images=[hojas[i % 4] for i in range(1, 24)], resolution=300, quality=70)
+    seg = _abre_grande(e, MUESTRAS / "enorme.pdf", "document.querySelector('.pag')?._k")
+    assert seg < 60, seg
+    e.p.keyboard.press("F5")
+    e.p.wait_for_selector(".pz-hoja canvas")
+    e.p.keyboard.press("ArrowRight")
+    e.p.wait_for_timeout(1500)
+    e.p.keyboard.press("Escape")
+    d = docx.Document()
+    d.add_paragraph("Documento con muchas fotos.")
+    for i in range(20):
+        d.add_picture(BytesIO(fotos[i % 4] + bytes([i])), width=Pt(300))
+    d.save(MUESTRAS / "enorme.docx")
+    seg = _abre_grande(e, MUESTRAS / "enorme.docx", "document.querySelector('.hoja')")
+    assert seg < 60, seg
+    with open(MUESTRAS / "enorme.log", "wb") as f:
+        bloque = "".join(f"2026-12-31 08:{i % 60:02d} renglón {i} con acentos: canción\n" for i in range(20000)).encode()
+        for _ in range(160_000_000 // len(bloque) + 1):
+            f.write(bloque)
+        f.write("EL FINAL\n".encode())
+    seg = _abre_grande(e, MUESTRAS / "enorme.log", "window.barkPc.app.vista?.P?.length > 40")
+    assert seg < 30, seg
+    e.p.locator("#lapiz").click()
+    e.js("window.barkPc.app.vista.irPieza(window.barkPc.app.vista.P.length - 1)")
+    assert "EL FINAL" in e.js("window.barkPc.app.vista.a.value")
+    e.p.keyboard.press("Control+End")
+    e.p.keyboard.type("AGREGADO")
+    e.p.wait_for_timeout(300)
+    e.foto("93-texto-enorme")
+    fin = _guarda(e)
+    igual(fin.stat().st_size, (MUESTRAS / "enorme.log").stat().st_size + 8)
+
+
 def _guarda(e, archivo=None):
     """Guarda una copia y devuelve dónde quedó."""
     e.p.keyboard.press("Control+s")
@@ -1283,6 +1427,7 @@ def pdf_escaneado(e):
     igual(leido[1][0], " ".join(PARRAFO))
     igual([leido[0][0], leido[0][3], leido[0][5]], ["Contrato de servicios", True, "c"])
     igual([leido[1][2], leido[2][2]], ["Times New Roman", "Calibri"])
+    igual([x[3] for x in leido], [True, False, False, False, False, False, True, False])
     assert abs(leido[0][1] - 22) < 1.2 and abs(leido[1][1] - 12) < .7, leido
     c = e.js(DONDE, [0, "El presente", "leido"])
     _clic_en(e, c, .02, .12)

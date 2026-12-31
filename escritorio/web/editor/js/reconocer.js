@@ -4,21 +4,23 @@ import { $, el, tostada, mensaje, barra, bot, panel, colores } from './ui.js';
 import { leerTexto } from './ocr.js';
 import { lienzo, aBlob, abrirImagen } from './imagenes.js';
 import { app } from './app.js';
-import { parrafos, alinear, tintas, hexa, cubre, borrar, sobra, parecido } from './leido.js';
+import { parrafos, alinear, fondoDe, tintas, hexa, cubre, borrar, sobra, parecido } from './leido.js';
 const FAM = [['Arial', 'Liberation Sans'], ['Calibri', 'Carlito'], ['Times New Roman', 'Liberation Serif'], ['Cambria', 'Caladea'], ['Courier New', 'Liberation Mono']];
 export const mirando = () => document.body.classList.contains('viendo');
 let listas = null; const cargaLetras = () => listas ??= Promise.all(FAM.flatMap(([, f]) => [400, 700].map(b => document.fonts.load(`${b} 40px "${f}"`, 'aá')))).catch(() => {});
 const pinta = lienzo(8, 8), G = pinta.getContext('2d', { willReadFrequently: true });
 /** La mancha que dejaría ese renglón escrito con una letra, ajustada al hueco del original. */
-function molde(t, est, w, h) {
-  G.setTransform(1, 0, 0, 1, 0, 0); G.font = est; const m = G.measureText(t), W = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, H = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent; if (!(W > 1 && H > 1)) return null; G.clearRect(0, 0, w, h); G.setTransform(w / W, 0, 0, h / H, 0, 0); G.fillStyle = '#000'; G.fillText(t, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); G.setTransform(1, 0, 0, 1, 0, 0); const d = G.getImageData(0, 0, w, h).data, r = new Float32Array(w * h); for (let i = 0; i < r.length; i++) r[i] = d[i * 4 + 3] / 255; return { r, W, H };
+function molde(t, est, w, h, z = 0) {
+  G.setTransform(1, 0, 0, 1, 0, 0); G.font = est; const m = G.measureText(t), W = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, H = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent; if (!(W > 1 && H > 1)) return null; G.clearRect(0, 0, w, h); G.setTransform(w / W, 0, 0, h / H, 0, 0); G.fillStyle = '#000'; G.filter = z ? `blur(${z}px)` : 'none'; G.fillText(t, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent); G.filter = 'none'; G.setTransform(1, 0, 0, 1, 0, 0); const d = G.getImageData(0, 0, w, h).data, r = new Float32Array(w * h); for (let i = 0; i < r.length; i++) r[i] = d[i * 4 + 3] / 255; return { r, W, H };
 }
 /** Qué letra se parece más: se escribe el renglón con cada una y se compara con la foto. */
 function letraDe(c, p) {
   const l = [...p.l].sort((a, b) => Math.min(60, b.t.length) - Math.min(60, a.t.length) || b.conf - a.conf)[0], k = Math.min(1, 640 / l.w, 56 / l.h), w = Math.max(6, Math.round(l.w * k)), h = Math.max(6, Math.round(l.h * k)); if (pinta.width < w) pinta.width = w; if (pinta.height < h) pinta.height = h;
   G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, w, h); G.imageSmoothingQuality = 'high'; G.drawImage(c, l.x, l.y, l.w, l.h, 0, 0, w, h); const a = cubre(G.getImageData(0, 0, w, h).data, w, h, 0, 0, w, h, p.papel, p.tinta), N = {};
-  const nota = (f, b, i) => { const m = molde(l.t, `${i ? 'italic ' : ''}${b ? 700 : 400} 100px "${f}"`, w, h); return m ? { v: parecido(a, m.r) - Math.abs(Math.log((l.w / m.W) / (l.h / m.H))) * .9, sz: l.t.length > 3 ? 100 * l.w / m.W : 100 * l.h / m.H } : { v: -9, sz: p.sz }; };
-  for (const [n, f] of FAM) { const r = nota(f, false), b = nota(f, true); N[n] = b.v > r.v + .015 ? { ...b, b: true } : { ...r, b: false }; } return { N, cursiva: (n, b) => { const f = FAM.find(x => x[0] === n)[1]; return /Mono/.test(f) ? null : nota(f, b, true); }, peso: Math.sqrt(l.t.length) };
+  const nota = (f, b, i, z = 0) => { const m = molde(l.t, `${i ? 'italic ' : ''}${b ? 700 : 400} 100px "${f}"`, w, h, z); return m ? { v: parecido(a, m.r) - Math.abs(Math.log((l.w / m.W) / (l.h / m.H))) * .9, sz: l.t.length > 3 ? 100 * l.w / m.W : 100 * l.h / m.H, z, b, i } : { v: -9, sz: p.sz, z, b, i }; };
+  // Una foto siempre está algo borrosa, y borrosa toda letra parece negrita: el molde se desenfoca igual antes de decidir el grueso.
+  const mejor = (f, b, i) => [0, 1.2, 2.4, 3.8].map(z => nota(f, b, i, z * h / 56)).reduce((x, y) => y.v > x.v ? y : x), previo = FAM.map(([n, f]) => ({ n, f, v: Math.max(nota(f, false).v, nota(f, true).v) })).sort((x, y) => y.v - x.v);
+  previo.forEach(({ n, f, v }, k) => { if (k > 2) { N[n] = { v: v - .02, sz: nota(f, false).sz, b: false }; return; } const r = mejor(f, false), b = mejor(f, true); N[n] = b.v > r.v + (n === 'Courier New' ? .06 : .008) ? b : r; }); return { N, cursiva: (n, b) => { const f = FAM.find(x => x[0] === n)[1]; return /Mono/.test(f) ? null : mejor(f, b, true); }, peso: Math.sqrt(l.t.length) };
 }
 /** Lee un lienzo y devuelve sus párrafos con todo lo necesario para escribirlos igual. fuera(l) descarta renglones que ya son texto. */
 export async function leerFoto(c, fuera) {
@@ -35,7 +37,7 @@ let cola = Promise.resolve(), n = 0; const aviso = el('div', { id: 'leyendo', ro
 export function formado(texto, f) { n++; const v = app.vista; return cola = cola.then(async () => { if (app.vista !== v) return; aviso.lastChild.textContent = texto; aviso.hidden = false; await f(); }).catch(e => { console.warn('No pude reconocer', mensaje(e)); }).finally(() => { if (!--n) aviso.hidden = true; }); }
 let dicho = null; export function avisaListo(t) { if (dicho === app.vista) return; dicho = app.vista; tostada(t, 5000); }
 /** Una imagen suelta (de Word o PowerPoint) → {P, W, H, sola}: sus párrafos y si aparte de las letras no trae casi nada. */
-export async function leerImagen(bytes, rec = [0, 0, 0, 0]) { const c = await lienzoDe(bytes, rec); const P = await leerFoto(c); let sola = 0; if (P.length) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; sola = sobra(d, c.width, c.height, P, tintas(d, c.width, c.height, c.width * .02, c.height * .02, c.width * .96, c.height * .96).papel); } const r = { P, W: c.width, H: c.height, sobra: sola }; c.width = 0; return r; }
+export async function leerImagen(bytes, rec = [0, 0, 0, 0]) { const c = await lienzoDe(bytes, rec); const P = await leerFoto(c); let sola = 0; if (P.length) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; sola = sobra(d, c.width, c.height, P, fondoDe(d, c.width, c.height)); } const r = { P, W: c.width, H: c.height, sobra: sola }; c.width = 0; return r; }
 /** La imagen recortada como se ve, con buen tamaño para leerla. */
 export async function lienzoDe(bytes, rec = [0, 0, 0, 0]) { const i = await abrirImagen(bytes), [l, t, r, b] = rec.map(v => v / 100), sw = Math.max(1, i.width * (1 - l - r)), sh = Math.max(1, i.height * (1 - t - b)), k = Math.max(sw, sh) > 2800 ? 2800 / Math.max(sw, sh) : Math.max(sw, sh) < 1100 ? 2 : 1, c = lienzo(sw * k, sh * k), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(i, i.width * l, i.height * t, sw, sh, 0, 0, c.width, c.height); i.close(); return c; }
 export async function sinLetras(bytes, rec, res) { const c = limpiar(await lienzoDe(bytes, rec), res.P.flatMap(p => p.l)), png = bytes[0] === 0x89, b = await aBlob(c, png ? 'image/png' : 'image/jpeg', .92); const r = { bytes: b, ext: png ? 'png' : 'jpg', w: c.width, h: c.height }; c.width = 0; return r; }
