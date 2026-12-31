@@ -25,6 +25,9 @@ def main() -> None:
     faulthandler.enable(open(CARPETA / "bark_crash.log", "w", encoding="utf-8"))
     anotar(f"Python {sys.version} en {sys.executable}")
     try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from nucleo import aplicar
+        aplicar.al_abrir()  # si hay una versión nueva ya bajada, se instala antes de cargar lo demás
         anotar("importando main…")
         from main import main as iniciar
         modo = "--atento" if "--atento" in sys.argv else "--ui"

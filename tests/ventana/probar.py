@@ -25,8 +25,9 @@ os.chdir(CASA)
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-from escritorio import dialogos, ia_texto  # noqa: E402
+from escritorio import centro, dialogos, ia_texto  # noqa: E402
 from escritorio.__main__ import crear  # noqa: E402
+from nucleo import actualizador, spotify  # noqa: E402
 
 MUESTRAS = CASA / "muestras"
 shutil.copytree(RAIZ / "android/app/src/androidTest/assets/documentos", MUESTRAS)
@@ -456,6 +457,106 @@ def principal() -> int:
     s.cerrar()
     print(f"{len(PRUEBAS) - fallas} de {len(PRUEBAS)} bien")
     return 1 if fallas else 0
+
+
+class Centro(Editor):
+    """Las demás ventanas: mismo servidor, otra página."""
+
+    def __init__(self, base, pagina):
+        self.s, self.ctx = base.s, base.ctx
+        self.p = self.ctx.new_page()
+        self.errores = base.errores
+        self.p.on("pageerror", lambda e: self.errores.append(str(e.stack or e)[:700]))
+        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type == "error" and "ERR_" not in m.text else None)
+        ancho, alto = centro.PAGINAS[pagina]
+        self.p.set_viewport_size({"width": ancho, "height": alto - 30})
+        self.p.goto(self.s.direccion(self.s.ventana("centro/index.html#" + pagina)))
+        self.espera("document.querySelector('#pagina h1')")
+
+
+@prueba
+def centro_herramientas(e):
+    c = Centro(e, "inicio")
+    c.espera("document.querySelectorAll('.pieza').length >= 5 && document.querySelectorAll('.caja').length >= 2")
+    c.foto("30-herramientas")
+    c.p.locator("#menu button", has_text="Voz").click()
+    c.espera("document.querySelectorAll('.linea').length > 8")
+    c.foto("31-voz")
+    c.p.locator("#menu button", has_text="Cómo se usa").click()
+    c.espera("document.querySelectorAll('kbd').length > 6")
+    c.foto("32-guia")
+
+
+@prueba
+def centro_respuestas(e):
+    c = Centro(e, "respuestas")
+    c.espera("document.querySelectorAll('details').length > 50")
+    c.p.get_by_placeholder("buenas noches jefe").fill("ya llegué | ya vine")
+    c.p.get_by_placeholder("Descansa, Joshua").fill("Bienvenido a casa.")
+    c.p.get_by_role("button", name="Guardar").click()
+    c.p.get_by_text("Las tuyas").wait_for()
+    c.p.get_by_placeholder("Escribe algo y mira").fill("ya vine")
+    c.p.get_by_role("button", name="Contestar").click()
+    c.espera("document.querySelector('.dicho').textContent === 'Bienvenido a casa.'")
+    c.foto("33-respuestas")
+    c.p.get_by_role("button", name="Olvidar").click()
+    c.p.get_by_role("button", name="Olvidarla").click()
+    c.espera("!document.body.innerText.includes('Las tuyas')")
+
+
+@prueba
+def ventana_spotify(e):
+    class Falso:
+        disponible = True
+        estado = {"titulo": "Hasta la Raíz", "artista": "Natalia Lafourcade", "album": "Hasta la Raíz", "reproduciendo": True, "posicion": 42.0, "duracion": 221.0,
+                  "actualizado": 0.0, "mezclar": False, "repetir": "None", "portada": str(MUESTRAS / "foto.jpg")}
+        hechas: list = []
+
+        def iniciar(self): pass
+        def cerrar(self): pass
+        def ordenar(self, orden, valor=""):
+            self.hechas.append((orden, valor))
+            if orden == "pausa":
+                Falso.estado = {**Falso.estado, "reproduciendo": not Falso.estado["reproduciendo"]}
+            return True
+        portada = spotify.Control.portada
+
+    antes = spotify.Control, spotify.buscar, spotify.poner, spotify.instalado
+    spotify.Control, spotify.instalado = Falso, lambda: True
+    spotify.buscar = lambda q, **_: [{"titulo": "Tú sí sabes quererme", "artista": "Natalia Lafourcade", "album": "", "segundos": 199, "imagen": ""}, {"titulo": "Nunca es suficiente", "artista": "Natalia Lafourcade", "album": "", "segundos": 230, "imagen": ""}]
+    spotify.poner = lambda t, a="", c=None: f"Sonando en Spotify: {t}, de {a}."
+    try:
+        c = Centro(e, "spotify")
+        c.espera("document.querySelector('h1').textContent === 'Hasta la Raíz'")
+        c.foto("34-spotify")
+        c.p.get_by_role("button", name="Pausar").click()
+        c.espera("document.querySelector('.gra').getAttribute('aria-label') === 'Reproducir'")
+        c.p.get_by_role("button", name="Siguiente").click()
+        c.p.get_by_role("button", name="Aleatorio").click()
+        c.p.wait_for_timeout(500)
+        assert ("pausa", "") in Falso.hechas and ("siguiente", "") in Falso.hechas and ("mezclar", "1") in Falso.hechas, Falso.hechas
+        c.p.get_by_placeholder("Busca una canción").fill("natalia")
+        c.p.locator(".can", has_text="Nunca es suficiente").click()
+        c.espera("document.querySelector('#tostada').textContent.includes('Sonando en Spotify')")
+        c.foto("35-spotify-buscar")
+    finally:
+        spotify.Control, spotify.buscar, spotify.poner, spotify.instalado = antes
+
+
+@prueba
+def centro_actualizaciones(e):
+    antes = actualizador.revisar, actualizador.bajar
+    actualizador.revisar = lambda base=None: {"actual": "1.0.0", "nueva": "1.0.1", "hay": True, "novedades": ["Corrige la ventana de Spotify."], "fecha": "", "peso": 340_000, "cuantos": 4, "lista": False, "git": False}
+    actualizador.bajar = lambda avance, base=None: (avance(170_000, 340_000), {"version": "1.0.1", "ya": False})[1]
+    try:
+        c = Centro(e, "actualizaciones")
+        c.p.get_by_role("button", name="Bajarla").wait_for()
+        c.foto("36-actualizaciones")
+        c.p.get_by_role("button", name="Bajarla").click()
+        c.p.get_by_role("button", name="Reiniciar ahora").wait_for()
+        c.foto("37-lista-para-instalar")
+    finally:
+        actualizador.revisar, actualizador.bajar = antes
 
 
 if __name__ == "__main__":

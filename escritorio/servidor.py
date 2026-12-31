@@ -60,6 +60,7 @@ class Servidor:
         self.trabajos = 0
         self.manejadores: dict[str, object] = {}
         self.hojas: dict[str, str] = {}
+        self.al_cerrar: list = []
         yo = self
 
         class Atiende(_Atiende):
@@ -75,6 +76,11 @@ class Servidor:
 
     def cerrar(self) -> None:
         self.apagar.set()
+        for f in self.al_cerrar:
+            try:
+                f()
+            except Exception as error:  # noqa: BLE001
+                print(f"[ESCRITORIO] al cerrar: {error}")
         self.http.shutdown()
         self.http.server_close()
 

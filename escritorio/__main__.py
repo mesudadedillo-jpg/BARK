@@ -10,9 +10,14 @@ import os
 import sys
 import time
 
-import requests
+from nucleo import aplicar
 
-from escritorio import rutas
+if __name__ == "__main__":
+    aplicar.al_abrir()  # una versión ya bajada se instala antes de cargar lo demás
+
+import requests  # noqa: E402
+
+from escritorio import rutas  # noqa: E402
 
 ESTADO = "escritorio.json"
 
@@ -72,7 +77,7 @@ def principal(args: list[str]) -> int:
     os.replace(temporal, estado)
     abrir(s, orden)
     try:
-        while s.vivas():
+        while s.vivas() and not s.apagar.is_set():
             time.sleep(1)
     except KeyboardInterrupt:
         pass

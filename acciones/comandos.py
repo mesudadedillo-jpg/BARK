@@ -1541,32 +1541,17 @@ def controlar_spotify(accion: str) -> str:
 
 
 def buscar_y_reproducir_spotify(cancion: str) -> str:
-    """
-    Abre Spotify, usa su buscador (Ctrl+K) y escribe la busqueda.
-    Limitacion real: no puede confirmar automaticamente cual resultado
-    tocar sin vision o la API oficial de Spotify, asi que deja la
-    busqueda lista y el usuario presiona Enter/selecciona.
-    """
+    """Busca la canción en la app de Spotify y la pone; avisa si no pudo comprobar que empezó a sonar."""
+    from nucleo import spotify
+    control = spotify.Control()
+    control.iniciar()
     try:
-        import pyautogui
-        import time
-
-        abrir_aplicacion("spotify")
-        time.sleep(2)  # esperar que la app tome foco
-
-        pyautogui.hotkey("ctrl", "k")
-        time.sleep(0.5)
-        pyautogui.write(cancion, interval=0.02)
-        time.sleep(1)
-        pyautogui.press("down")
-        pyautogui.press("enter")
-
-        return (
-            f"Se buscó '{cancion}' y se envió la orden de reproducir el primer resultado en Spotify. "
-            "No puedo confirmar el estado final ni si está disponible sin conexión."
-        )
+        return spotify.poner(cancion, control=control)
     except Exception as e:
         return f"Error al buscar en Spotify: {e}"
+    finally:
+        control.cerrar()
+
 
 
 # ============================================================

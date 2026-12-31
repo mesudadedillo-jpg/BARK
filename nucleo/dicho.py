@@ -14,6 +14,9 @@ DICHOS = [(re.compile(a, re.I | re.S), b) for a, b in [
     (rf"Abr[ií] ['«]([^'»\n]{{1,60}})['»] (?:encontrada en|usando).*", r"Abriendo \1."),
     (rf"Abr[ií]:? (?:[a-z]:[\\/]|/).*", "Aquí está."),
     (rf"Abr[ií] ['«]([^'»\n]{{1,60}})['»]\.?", "Aquí está."),
+    (r"Abro tu archivo .*", "Abro tu archivo."),
+    (r"Hay una versi[oó]n nueva: .*", "Hay una versión nueva. Te abro la página para instalarla."),
+    (r"Listo\. Cuando me digas «.*", "Listo, ya me lo aprendí."),
     (r"Abr[ií] la carpeta .*", "Aquí está la carpeta."),
     (r"Abr[ií] la configuraci[oó]n de .*", "Te abro los ajustes."),
     (rf"Cerr[eé] {_N}(?: \(.*\)| .*)?\.?", r"Cerré \1."),
@@ -35,6 +38,8 @@ DICHOS = [(re.compile(a, re.I | re.S), b) for a, b in [
     (r"Brillo ajustado a (\d+) ?%\.?", r"Brillo al \1 por ciento."),
     (r"Esta pantalla no permite cambiar el brillo.*", "Esta pantalla no me deja cambiar el brillo."),
     (r"Comando ['«]?[\w ]+['»]? enviado a Spotify\.?", "Listo."),
+    (r"Sonando en Spotify: .*", "Sonando en Spotify."),
+    (r"Dej[eé] «.*» en el buscador de Spotify.*|La busqu[eé] en Spotify, pero .*", "La busqué en Spotify. Dale clic para que suene."),
     (r"Se envi[oó] Ctrl\+W .*", "Cerré la pestaña."),
     (r"Listo, te aviso en (.{1,30}?) \(a las .*", r"Te aviso en \1."),
     (r"Cancel[eé] \d+ temporizador\(es\)\.?", "Cancelé el temporizador."),
@@ -111,9 +116,12 @@ Encontré una falta.
 No encontré faltas.
 Ya lo corregí.
 ¿Qué archivo abro?
+Elige tus fotos y las hago PDF.
+Tu PDF está listo.
 ¿Qué canción pongo?
 Sonando en Spotify.
 La busco en Spotify.
+Estoy buscando la canción.
 Estoy pensando.
 Dame un momento.
 Ya casi.""".split("\n")

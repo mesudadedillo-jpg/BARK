@@ -71,7 +71,7 @@ class Respuestas:
             v.dichos += t.dichos
         self.temas = {k: t for k, t in self.temas.items() if t.especial != "quitar"}
         self._exactos: dict[str, Tema] = {}
-        for t in self.temas.values():
+        for t in sorted(self.temas.values(), key=lambda t: not t.nombre.startswith("mia_")):  # lo que enseñó la persona manda
             for d in t.dichos:
                 self._exactos.setdefault(d, t)
                 self._exactos.setdefault(_sencillo(d), t)
@@ -108,6 +108,7 @@ class Respuestas:
 
 
 _unico: Respuestas | None = None
+_marca = None
 _cerrojo = threading.Lock()
 
 
@@ -119,9 +120,55 @@ def _lineas(ruta: str) -> list[str]:
         return []
 
 
+def ruta_mias() -> str:
+    """Las que enseñó la persona: van con su memoria, no con el programa."""
+    return os.path.join(os.environ.get("BARK_DATOS_ESCRITORIO") or os.path.join(config.CARPETA_BD, "escritorio"), "respuestas_mias.txt")
+
+
 def cargar() -> Respuestas:
-    global _unico
+    global _unico, _marca
+    try:
+        marca = os.stat(ruta_mias()).st_mtime_ns
+    except OSError:
+        marca = 0
     with _cerrojo:
-        if _unico is None:
-            _unico = Respuestas(_lineas(os.path.join(ASSETS, "respuestas.txt")), _lineas(os.path.join(DATOS_PC, "respuestas_pc.txt")))
+        if _unico is None or marca != _marca:  # otra ventana de Bark pudo enseñarle algo
+            _unico = Respuestas(_lineas(os.path.join(ASSETS, "respuestas.txt")),
+                                _lineas(os.path.join(DATOS_PC, "respuestas_pc.txt")) + _lineas(ruta_mias()))
+            _marca = marca
         return _unico
+
+
+def mias() -> list[dict]:
+    return [{"id": k, "cuando": t.dichos, "di": t.textos} for k, t in leer(_lineas(ruta_mias())).items()]
+
+
+def _guardar_mias(lista: list[dict]) -> None:
+    ruta = ruta_mias()
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta + ".nuevo", "w", encoding="utf-8") as f:
+        f.write("# Respuestas que le enseñaste a Bark. Se cambian en su ventana de Respuestas.\n")
+        for x in lista:
+            f.write(f"\n@{x['id']}\n? {' | '.join(x['cuando'])}\n" + "".join(f"> {t}\n" for t in x["di"]))
+    os.replace(ruta + ".nuevo", ruta)
+
+
+def ensenar(cuando: str, di: str) -> dict:
+    """«Cuando te diga X, contesta Y». Si ya había una para eso, la cambia."""
+    dichos = [d for d in (plano(x) for x in re.split(r"[|\n]", cuando)) if d]
+    textos = [" ".join(x.split())[:400] for x in di.split("\n") if x.strip()]
+    if not dichos or not textos:
+        raise ValueError("Falta qué me vas a decir o qué contesto.")
+    lista = [x for x in mias() if not set(x["cuando"]) & set(dichos)]
+    n = 1 + max([int(x["id"][4:]) for x in lista if x["id"][4:].isdigit()] or [0])
+    nueva = {"id": f"mia_{n}", "cuando": dichos[:12], "di": textos[:8]}
+    _guardar_mias([*lista, nueva])
+    return nueva
+
+
+def olvidar(clave: str) -> bool:
+    lista = mias()
+    quedan = [x for x in lista if x["id"] != clave]
+    if len(quedan) != len(lista):
+        _guardar_mias(quedan)
+    return len(quedan) != len(lista)
