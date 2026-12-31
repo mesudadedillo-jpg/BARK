@@ -46,3 +46,11 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 
 - Separar el fondo de las fotos: U²-Netp (Apache-2.0), en `escritorio/datos/fondo.onnx`.
 - Pasar voz a texto: NVIDIA FastConformer en español (CC BY 4.0). Se baja aparte.
+
+## Aspecto
+
+Todo sale de la guía de estilo de Bark: fondo negro, placas con dos esquinas cortadas, línea fina y cian para lo que se toca. El núcleo es lo único que brilla; se pone morado mientras Bark piensa.
+
+- `escritorio/web/editor/estilo/variables.css`, `piezas.css` y `js/iconos.js` son copia de la guía: se cambian allá, no aquí.
+- `escritorio/web/editor/estilo/placas.css` viste con eso las ventanas de la PC. La hoja de los documentos no se toca.
+- La pastilla, los avisos y la alarma usan los mismos colores y la misma forma desde `nucleo/pantalla.py`.
