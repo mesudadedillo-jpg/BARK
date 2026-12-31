@@ -26,7 +26,7 @@ _FONDO = "#0b1622"
 
 
 class Pildora:
-    def __init__(self, motor, al_abrir_bark=None):
+    def __init__(self, motor, al_abrir_bark=None, al_encima=None):
         self.motor = motor
         self.al_abrir_bark = al_abrir_bark
         self._estados: queue.Queue = queue.Queue()
@@ -45,6 +45,8 @@ class Pildora:
         self.texto.pack(side="left", padx=(0, 12), pady=4)
         self.menu = tk.Menu(self.raiz, tearoff=0)
         self.menu.add_command(label="Silenciar / escuchar", command=self.alternar)
+        if al_encima:
+            self.menu.add_command(label="Bark aquí encima    Ctrl+Alt+B", command=al_encima)
         if al_abrir_bark:
             self.menu.add_command(label="Abrir Bark", command=al_abrir_bark)
         self.menu.add_separator()

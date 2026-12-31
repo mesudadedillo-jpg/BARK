@@ -1,5 +1,6 @@
 /* Sobre qué texto trabaja Bark: lo seleccionado, el párrafo donde está el cursor o todo el documento. */
 import { app } from './app.js';
+import { cambios, diferencias } from './dif.js';
 const VACIO = /[\u200b\u00ad]/g;
 /** El editor de texto con formato que está abierto (Word o la diapositiva), si hay. */
 export const rico = () => app.vista?.r?.bloques ? app.vista.r : null;
@@ -35,11 +36,4 @@ const busca = (R, p) => R.bloques().find(b => b.p === p);
 function foco(R, q) { R.zonaDe(q.commonAncestorContainer)?.closest('[contenteditable=true]')?.focus({ preventScroll: true }); const s = getSelection(); s.removeAllRanges(); s.addRange(q); }
 /** Cambia solo las palabras distintas, para no perder negritas ni colores del resto. */
 function menudo(R, p, a, viejo, nuevo) { for (const [i, j, t] of cambios(viejo, nuevo).reverse()) { const b = busca(R, p); if (i === j) { const r = R.rangoDe(b, a + Math.max(0, i - 1), a + Math.max(1, i)), c = r.toString(); R.reemplazar(r, i ? c + t : t + c); } else R.reemplazar(R.rangoDe(b, a + i, a + j), t); } }
-/** [[desde, hasta, texto nuevo]] a nivel de palabra. */
-export function cambios(a, b) { const o = []; let i = 0; for (const [q, t] of diferencias(a, b)) { if (q === '=') i += t.length; else if (q === '-') { const u = o.at(-1); if (u && u[1] === i) u[1] = i + t.length; else o.push([i, i + t.length, '']); i += t.length; } else { const u = o.at(-1); if (u && u[1] === i) u[2] += t; else o.push([i, i, t]); } } return o; }
-/** [['='|'-'|'+', texto]] */
-export function diferencias(a, b) {
-  const p = s => s.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) || [], A = p(a), B = p(b), n = A.length, m = B.length; if (n * m > 4e6) return [['-', a], ['+', b]];
-  const T = new Uint32Array((n + 1) * (m + 1)), W = m + 1; for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i * W + j] = A[i] === B[j] ? T[(i + 1) * W + j + 1] + 1 : Math.max(T[(i + 1) * W + j], T[i * W + j + 1]);
-  const o = [], pon = (q, t) => { if (o.at(-1)?.[0] === q) o.at(-1)[1] += t; else o.push([q, t]); }; let i = 0, j = 0; while (i < n && j < m) if (A[i] === B[j]) { pon('=', A[i++]); j++; } else if (T[(i + 1) * W + j] >= T[i * W + j + 1]) pon('-', A[i++]); else pon('+', B[j++]); while (i < n) pon('-', A[i++]); while (j < m) pon('+', B[j++]); return o;
-}
+export { cambios, diferencias };

@@ -21,6 +21,9 @@ OTROS = {"herramientas": "inicio", "centro": "inicio", "musica": "spotify", "mú
 
 def abrir_pagina(s, nombre: str, **_):
     nombre = OTROS.get(nombre, nombre)
+    if nombre == "encima":
+        from nucleo import mirada
+        return s.encima.aparecer(mirada.ventana_de_trabajo())
     if nombre not in PAGINAS:
         nombre = "inicio"
     return s.ventana("centro/index.html#" + nombre, tamano=PAGINAS[nombre])

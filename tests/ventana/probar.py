@@ -609,6 +609,86 @@ def centro_herramientas(e):
     c.foto("32-guia")
 
 
+def otro_programa(texto):
+    """Un programa de Windows de verdad, con [texto] seleccionado. → (proceso, hwnd, archivo donde queda lo que tenga)"""
+    import subprocess
+    base = CASA / f"programa{time.monotonic_ns()}"
+    base.with_suffix(".txt").write_text(texto, encoding="utf-8")
+    p = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(RAIZ / "tests/ventana/programa.ps1"), str(base.with_suffix(".txt")), str(RAIZ / "tests/muestras/qr_pagina.png"), str(base)])
+    aviso = Path(f"{base}.hwnd")
+    for _ in range(300):
+        if aviso.is_file() and aviso.read_text():
+            break
+        time.sleep(.1)
+    time.sleep(.6)
+    return p, int(aviso.read_text()), base
+
+
+@prueba
+def bark_encima(e):
+    from nucleo import mirada
+    malo = "Hola maestro, le escribo por que no pude entregar la tarea ayer. Nesesito un dia mas porfavor."
+    p, hwnd, sale = otro_programa(malo)
+    try:
+        m = mirada.mirar(hwnd)
+        assert m.seleccion == malo, f"selección: {m}"
+        e.s.encima.aparecer(hwnd)
+        c = Centro.__new__(Centro)
+        c.s, c.ctx, c.errores = e.s, e.ctx, e.errores
+        c.p = e.ctx.new_page()
+        c.p.on("pageerror", lambda x: e.errores.append(str(x.stack or x)[:700]))
+        c.p.set_viewport_size({"width": 426, "height": 600})
+        c.p.goto(e.s.direccion(e.s.encima.v))
+        c.p.get_by_text("Seleccionaste 17 palabras").wait_for()
+        c.p.get_by_role("button", name="Leer el código QR").wait_for()
+        c.foto("38-encima")
+        c.p.get_by_role("button", name="Corregir faltas").click()
+        c.p.get_by_role("button", name="Reemplazar").wait_for(timeout=30000)
+        c.foto("39-encima-corrige")
+        c.p.get_by_role("button", name="Reemplazar").click()
+        for _ in range(60):
+            if sale.is_file():
+                break
+            time.sleep(.1)
+        nuevo = sale.read_text(encoding="utf-8")
+        assert "Necesito un día más por favor" in nuevo and nuevo.startswith("Hola maestro"), nuevo
+        # otra vez, ahora con órdenes escritas
+        e.s.encima.aparecer(hwnd)
+        campo = c.p.get_by_placeholder("Escribe qué necesitas")
+        campo.fill("lee el código QR de la pantalla")
+        campo.press("Enter")
+        c.p.get_by_text("upt.edu.mx", exact=True).wait_for()
+        campo.fill("copia el texto de la pantalla")
+        campo.press("Enter")
+        c.p.locator(".e-renglones button", has_text="Hola maestro").wait_for()
+        assert "Necesito un día más" in (mirada._portapapeles() or ""), mirada._portapapeles()
+        campo.fill("presiona el botón guardar")
+        campo.press("Enter")
+        c.p.get_by_role("button", name="Sí, tócalo").click()
+        c.p.get_by_text("Listo.", exact=True).wait_for()
+        time.sleep(.3)
+        assert Path(f"{sale}.boton").is_file(), "no se oprimió el botón"
+        c.foto("40-encima-ordenes")
+    finally:
+        p.kill()
+
+
+@prueba
+def letras_de_una_imagen(e):
+    from PIL import Image, ImageDraw, ImageFont
+    from nucleo import letras
+    i = Image.new("RGB", (900, 200), "white")
+    ImageDraw.Draw(i).text((30, 60), "Entrega del proyecto: viernes 9 de enero", fill="black", font=ImageFont.truetype("arial.ttf", 40))
+    t = time.monotonic()
+    try:
+        r = letras.leer(i)
+    except letras.SinLector as error:
+        print("   sin lector en esta máquina:", error)
+        return
+    print(f"   leyó en {time.monotonic() - t:.1f} s: {r!r}")
+    assert "viernes 9 de enero" in r, r
+
+
 @prueba
 def centro_respuestas(e):
     c = Centro(e, "respuestas")

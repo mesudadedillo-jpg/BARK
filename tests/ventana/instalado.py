@@ -45,6 +45,64 @@ time.sleep(9)
 revisa("«Abrir con Bark» levanta el editor", estado, str(estado))
 foto("60-abrir-con-bark")
 
+# Ctrl + Alt + B sobre otro programa y sobre una página
+import ctypes
+import tempfile
+sys.path.insert(0, str(Path(".").resolve()))
+from nucleo import mirada
+
+u, casa = ctypes.windll.user32, Path(tempfile.mkdtemp())
+(casa / "t.txt").write_text("Hola maestro, nesesito un dia mas para la tarea.", encoding="utf-8")
+otro = subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tests/ventana/programa.ps1", str(casa / "t.txt"), str(Path("tests/muestras/qr_pagina.png").resolve()), str(casa / "o")])
+for _ in range(200):
+    if (casa / "o.hwnd").is_file():
+        break
+    time.sleep(.1)
+time.sleep(1)
+hwnd = int((casa / "o.hwnd").read_text())
+
+
+def llama():
+    mirada._teclas(0x11, 0x12, 0x42)
+    t = time.monotonic()
+    while time.monotonic() - t < 25:
+        h = mirada.buscar_ventana("Bark encima")
+        if h and u.IsWindowVisible(h):
+            return h, time.monotonic() - t
+        time.sleep(.05)
+    return 0, 0
+
+
+mirada.al_frente(hwnd)
+time.sleep(.5)
+h, t = llama()
+time.sleep(4)
+revisa("Ctrl+Alt+B saca a Bark encima", h, f"{t:.1f} s")
+if h:
+    revisa("queda sobre las demás", u.GetWindowLongW(h, -20) & 8 and mirada.ventana_actual() == h, f"{mirada.titulo_de(mirada.ventana_actual())} {mirada.rectangulo(h)}")
+    revisa("la ventana de trabajo sigue siendo la otra", mirada.ventana_de_trabajo() == hwnd, mirada.titulo_de(mirada.ventana_de_trabajo()))
+foto("62-encima")
+mirada._teclas(0x1B)
+time.sleep(1)
+revisa("Esc la esconde y regresa al programa", h and not u.IsWindowVisible(h) and mirada.ventana_actual() == hwnd, mirada.titulo_de(mirada.ventana_actual()))
+
+pagina = casa / "p.html"
+pagina.write_text("<meta charset=utf-8><title>Noticia</title><h1>Reforestarán el parque</h1><p>" + "El sábado 10 de enero plantarán doscientos árboles en el parque de la ciudad. " * 6 + "</p><a href='https://www.upt.edu.mx'>Más en www.upt.edu.mx/noticias</a><p>Informes: 775 123 4567 o hola@ejemplo.org", encoding="utf-8")
+edge = next(x for x in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if Path(x).is_file())
+subprocess.Popen([edge, f"--user-data-dir={casa / 'edge'}", "--no-first-run", "--window-size=1000,700", pagina.as_uri()])
+time.sleep(8)
+w2 = mirada.ventana_actual()
+m = mirada.mirar(w2)
+t = time.monotonic()
+texto = mirada.leer(m)
+revisa("lee una página de Edge", "doscientos árboles" in texto, f"{time.monotonic() - t:.2f} s, {len(texto)} letras, {m.titulo!r} {m.pagina!r} {texto[:200]!r}")
+print("INSTALADO hallazgos", mirada.hallazgos(texto))
+h2, t = llama()
+time.sleep(3)
+revisa("vuelve a salir sobre la página", h2 and h2 == h, f"{t:.2f} s")
+foto("63-encima-pagina")
+otro.kill()
+
 p = subprocess.Popen([str(py), "-B", str(base / "iniciar_bark.pyw")], cwd=base)
 time.sleep(28)
 revisa("Bark abre y sigue abierto", p.poll() is None, (base / "bd_memoria/registros/bark_error.log").read_text(encoding="utf-8")[-900:] if (base / "bd_memoria/registros/bark_error.log").is_file() else "")

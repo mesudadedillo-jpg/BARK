@@ -56,17 +56,30 @@ def abrir_interfaz() -> None:
                      cwd=config.CARPETA_BASE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+def encender_atajo() -> None:
+    """Ctrl + Alt + B: Bark aparece sobre el programa que se esté usando."""
+    from conectores import ventanas
+    from nucleo import mirada
+    mirada.atajo(ventanas.encima)
+
+
+def _encima() -> None:
+    from conectores import ventanas
+    threading.Thread(target=ventanas.encima, daemon=True).start()
+
+
 def _ejecutar_atento() -> None:
     motor = atento.Atento(procesar_mensaje, hablar=atento.hablar_atento)
     configurar_solicitador_permiso(motor.pedir_permiso)
     try:
         from interfaz.pildora import Pildora
-        pildora = Pildora(motor, al_abrir_bark=lambda: (motor.terminar(), abrir_interfaz()))
+        pildora = Pildora(motor, al_abrir_bark=lambda: (motor.terminar(), abrir_interfaz()), al_encima=_encima)
     except Exception as error:  # sin pantalla: se queda atento igual
         print(f"Bark: sin indicador en pantalla ({error}).")
         atento.ejecutar(motor)
         return
     motor.al_estado = pildora.mostrar_estado
+    encender_atajo()
     fallo: list[Exception] = []
 
     def escuchar() -> None:

@@ -2,7 +2,7 @@ name: Bark PC
 
 on:
   push:
-    branches: [bark-pc]
+    branches: [bark-pc, bark-pc-prueba]
     paths: ["escritorio/**", "nucleo/**", "interfaz/**", "acciones/**", "conectores/**", "config/**", "tests/**", "*.py", "*.pyw", "*.ps1", "*.json", ".github/workflows/pc.yml"]
 
 permissions:

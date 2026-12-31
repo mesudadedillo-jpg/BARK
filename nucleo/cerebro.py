@@ -747,10 +747,11 @@ def _accion_conectores(mensaje: str, texto: str):
 def _accion_directa(mensaje: str):
     """Atajos deterministas para controles comunes que un LLM pequeño confunde."""
     texto = _normalizar(mensaje).strip()
-    from conectores import ventanas
-    propia = ventanas.orden(mensaje.strip().rstrip(" .!"), texto.rstrip(" .!"), _original)
-    if propia:
-        return propia
+    from conectores import encima, ventanas
+    for modulo in (ventanas, encima):
+        propia = modulo.orden(mensaje.strip().rstrip(" .!"), texto.strip(" .!¿?¡"), _original)
+        if propia:
+            return propia
     sitios = {
         "google": "https://www.google.com", "youtube": "https://www.youtube.com",
         "gmail": "https://mail.google.com", "correo": "https://mail.google.com",

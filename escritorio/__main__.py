@@ -1,4 +1,4 @@
-"""python -m escritorio [archivo | --pagina nombre] — abre el editor o una herramienta de Bark.
+"""python -m escritorio [archivo | --pagina nombre | --encima] — abre el editor o una herramienta de Bark.
 
 Solo hay un servidor: si ya está abierto, se le pide que abra otra ventana.
 """
@@ -39,17 +39,20 @@ def pedir_a_otro(orden: dict) -> bool:
 
 
 def crear():
-    from escritorio import centro, editor
+    from escritorio import centro, editor, encima
     from escritorio.servidor import Servidor
     s = Servidor()
     editor.poner(s)
     centro.poner(s)
+    s.encima = encima.Encima(s)
     s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
     return s
 
 
 def abrir(s, d: dict) -> None:
-    if d.get("pagina"):
+    if "encima" in d:
+        s.encima.aparecer(int(d["encima"] or 0), str(d.get("accion") or ""), str(d.get("con") or ""))
+    elif d.get("pagina"):
         from escritorio.centro import abrir_pagina
         abrir_pagina(s, str(d["pagina"]))
     elif d.get("archivo"):
@@ -63,6 +66,10 @@ def principal(args: list[str]) -> int:
     orden: dict = {}
     if args[:1] == ["--pagina"] and len(args) > 1:
         orden = {"pagina": args[1]}
+    elif args[:1] == ["--encima"]:
+        from nucleo import mirada
+        orden = {"encima": int(args[1]) if len(args) > 1 and args[1].isdigit() else mirada.ventana_de_trabajo(), "accion": args[2] if len(args) > 2 else "", "con": args[3] if len(args) > 3 else ""}
+        mirada.ceder_turno()
     elif args[:1] == ["--que"] and len(args) > 1:
         orden = {"que": args[1], "datos": json.loads(args[2]) if len(args) > 2 else {}}
     elif args and args[0]:
@@ -75,6 +82,8 @@ def principal(args: list[str]) -> int:
     temporal = estado.with_suffix(".nuevo")
     temporal.write_text(json.dumps({"puerto": s.puerto, "clave": s.clave, "pid": os.getpid()}), encoding="utf-8")
     os.replace(temporal, estado)
+    from nucleo import mirada
+    mirada.atajo(lambda: s.encima.aparecer(mirada.ventana_de_trabajo()))
     abrir(s, orden)
     try:
         while s.vivas() and not s.apagar.is_set():

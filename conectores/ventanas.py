@@ -32,6 +32,14 @@ def _lanzar(*args: str, orden: dict) -> None:
                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+def encima(hwnd: int = 0, accion: str = "", con: str = "") -> None:
+    """Bark sobre el programa que se está usando. Se fija cuál es antes de abrir nada."""
+    from nucleo import mirada
+    hwnd = hwnd or mirada.ventana_de_trabajo()
+    mirada.ceder_turno()
+    _lanzar("--encima", str(hwnd), accion, con, orden={"encima": hwnd, "accion": accion, "con": con})
+
+
 def _pagina(nombre: str) -> None:
     _lanzar("--pagina", nombre, orden={"pagina": nombre})
 

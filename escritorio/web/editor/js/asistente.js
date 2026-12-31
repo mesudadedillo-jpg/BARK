@@ -4,7 +4,7 @@ import { pedirA, decir } from './puente.js';
 import { app } from './app.js';
 import { varias, EJEMPLOS } from './ordenes.js';
 import { objetivo, diferencias } from './objetivo.js';
-import { corrector } from './revisor.js';
+import { arreglar } from './dif.js';
 /** ¿Se puede usar la IA con este texto? La de la PC no pregunta; la de internet, sí. */
 export async function permiso(letras = 0) {
   let i; try { i = app.ia = (await pedirA('ia?')).ia; } catch (e) { tostada(mensaje(e)); return false; }
@@ -40,11 +40,10 @@ export class Asistente {
     const o = objetivo(); if (/^¿|\?$|^(que|qué|quien|quién|cual|cuál|cuanto|cuánto|donde|dónde|cuando|cuándo|como|cómo|por que|por qué|dime|hay)\b/i.test(t) || !o) return this.pregunta(t); if (/^(escribe|redacta|genera|inventa|agrega|añade|haz|hazme|dame|crea|pon)\b/i.test(t) || !o.texto.trim()) return this.escribe(t); return this.trabaja('libre', false, t);
   }
   /** Las faltas claras, sin IA: tildes, reglas y palabras con una sola opción buena. */
-  async faltas(o) { const c = await corrector(); let n = 0, dudas = 0; const t = o.texto.split('\n').map(l => { let r = l; for (const f of [...c.revisar(l)].reverse()) { const op = f.op; if (!op.length) { dudas++; continue; } if (f.tipo === 'palabra' && op.length > 1 && !(op[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === f.mal.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()) && f.mal.length < 5) { dudas++; continue; } r = r.slice(0, f.a) + op[0] + r.slice(f.b); n++; } return r; }).join('\n'); return { t, n, dudas }; }
   async trabaja(accion, todo, extra) {
     let o = objetivo({ todo }); if (!o) { if (accion === 'faltas') return app.ortografia(); return this.pregunta(extra || { resumir: 'Resume este documento en puntos cortos y claros.', explicar: 'Explica de qué trata este documento.' }[accion] || NOMBRES[accion]); }
     if (accion === 'completar') { const { conIA } = await import('./completar.js'); return conIA(true); } if (!o.texto.trim() && o.que === 'parrafo') o = objetivo({ todo: true }); if (!o.texto.trim()) return this.dice('Todavía no hay texto. Escribe algo o dime qué escribo.');
-    if (accion === 'faltas') { if (o.que === 'parrafo') o = objetivo({ todo: true }); const r = await this.faltas(o); if (!r.n) return this.dice(r.dudas ? `Hay ${r.dudas} palabras que no conozco. Revísalas una por una.` : 'No encontré faltas de ortografía.', 'bark', r.dudas ? this.boton('Revisar', () => app.ortografia()) : null); return this.propone(o, r.t, `${r.n} ${r.n === 1 ? 'corrección' : 'correcciones'}, sin internet${r.dudas ? `. Quedan ${r.dudas} palabras por revisar contigo` : ''}`, () => this.trabaja('faltas', todo)); }
+    if (accion === 'faltas') { if (o.que === 'parrafo') o = objetivo({ todo: true }); const r = await arreglar(o.texto); if (!r.n) return this.dice(r.dudas ? `Hay ${r.dudas} palabras que no conozco. Revísalas una por una.` : 'No encontré faltas de ortografía.', 'bark', r.dudas ? this.boton('Revisar', () => app.ortografia()) : null); return this.propone(o, r.t, `${r.n} ${r.n === 1 ? 'corrección' : 'correcciones'}, sin internet${r.dudas ? `. Quedan ${r.dudas} palabras por revisar contigo` : ''}`, () => this.trabaja('faltas', todo)); }
     if (/^(resumir|explicar)$/.test(accion) && o.que === 'parrafo') o = objetivo({ todo: true }); const T = app.ia?.local === false ? 60000 : 9000; if (o.texto.length > T) { if (/^(resumir|explicar)$/.test(accion)) o = { ...o, texto: o.texto.slice(0, T) }; else return this.dice(`Es mucho texto para una sola vez (${o.texto.length.toLocaleString('es-MX')} letras). Selecciona una parte.`); }
     if (!await permiso(o.texto.length)) return; const r = await this.pide(p => pedirA('ia_texto', { accion, texto: o.texto, extra: extra || '', antes: o.antes || '' }, p)); if (!r) return; if (/^(resumir|explicar)$/.test(accion)) return this.respuesta(r, o); this.propone(o, r, 'Así quedaría ' + DONDE[o.que], () => this.trabaja(accion, todo, extra));
   }

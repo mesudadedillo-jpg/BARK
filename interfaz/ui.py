@@ -173,6 +173,11 @@ class VentanaBark:
         self.raiz.after(20, self._integrar_con_windows)
         self.raiz.protocol("WM_DELETE_WINDOW", self._cerrar)
         self.medios.iniciar()
+        try:
+            from nucleo.servicio import encender_atajo
+            encender_atajo()
+        except Exception as error:
+            print(f"[ATAJO] {error}")
         if not (config.GEMINI_API_KEY or config.OPENAI_API_KEY):
             self._agregar("Sistema", "Sin claves de Gemini ni OpenAI Bark funciona en local. Para voces de nube y Gemini Live, "
                                      "agrégalas en ⚙ Ajustes › Claves y datos.", "sistema")
@@ -683,7 +688,7 @@ class VentanaBark:
         rejilla.pack(fill="both", expand=True, padx=6, pady=(2, 8))
         acciones = (
             ("Editor de archivos", lambda: self._abrir_ventana("abrir_editor")), ("Imagen a PDF", lambda: self._abrir_ventana("imagenes_a_pdf")),
-            ("Spotify", lambda: self._abrir_ventana("ventana_spotify")), ("Herramientas", lambda: self._abrir_ventana("centro_de_herramientas")),
+            ("Bark encima  Ctrl+Alt+B", lambda: self._abrir_ventana("encima")), ("Spotify", lambda: self._abrir_ventana("ventana_spotify")), ("Herramientas", lambda: self._abrir_ventana("centro_de_herramientas")),
             ("¿Qué puedes hacer?", None), ("Resume mi día", None), ("Diagnostica el equipo", None),
             ("¿Qué clima hará mañana?", None), ("Conectores", self._abrir_conectores),
             ("Optimización", self._abrir_centro_optimizacion), ("Biblioteca", self._abrir_biblioteca),
