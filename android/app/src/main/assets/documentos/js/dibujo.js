@@ -58,7 +58,7 @@ export function forma(spPr, estilo, w, h, cx, soloLinea) {
   const base = lr && num(lr, 'idx') > 0 ? cx.tema.lineas[num(lr, 'idx') - 1] : null, ln = hijo(spPr, 'ln');
   let lf = relleno(hijoRelleno(ln), cx) || (base && (relleno(hijoRelleno(base), cx, cx.tema.color(lr, cx.mapa)))); const lw = num(ln, 'w', num(base, 'w', 9525)) / EMU;
   if (lf?.nada || !lf) lf = null; if ((!f || f.nada) && !lf) return null;
-  const s = svg('svg', { width: w, height: h, viewBox: `0 0 ${Math.max(w, .01)} ${Math.max(h, .01)}`, style: `position:absolute;left:0;top:0;width:${w}pt;height:${h}pt;overflow:visible;pointer-events:none`, preserveAspectRatio: 'none' }), defs = svg('defs'); s.append(defs);
+  const W1 = Math.max(w, 1), H1 = Math.max(h, 1), s = svg('svg', { width: W1, height: H1, viewBox: `0 0 ${W1} ${H1}`, style: `position:absolute;left:0;top:0;width:${W1}pt;height:${H1}pt;overflow:visible;pointer-events:none`, preserveAspectRatio: 'none' }), defs = svg('defs'); s.append(defs);
   const tinta = (x) => {
     if (!x || x.nada) return ['none', 1]; if (x.color) return ['#' + x.color.h, x.color.a]; const id = 'g' + (++ids);
     if (x.grad) { const p = x.grad.map(g => svg('stop', { offset: g.p + '%', 'stop-color': '#' + g.c.h, 'stop-opacity': g.c.a })); const a = x.ang * Math.PI / 180, c = Math.cos(a) / 2, q = Math.sin(a) / 2; defs.append(x.radial ? svg('radialGradient', { id, cx: x.en[0] / 100, cy: x.en[1] / 100, r: .5 + Math.max(Math.abs(x.en[0] - 50), Math.abs(x.en[1] - 50)) / 100 + .2 }, ...p) : svg('linearGradient', { id, x1: .5 - c, y1: .5 - q, x2: .5 + c, y2: .5 + q }, ...p)); return [`url(#${id})`, 1]; }
@@ -68,7 +68,7 @@ export function forma(spPr, estilo, w, h, cx, soloLinea) {
   const [fc, fa] = tinta(f), [lc, la] = tinta(lf), d = at(hijo(ln, 'prstDash'), 'val'), U = Math.max(lw, .5);
   const guion = { dash: [4, 3], sysDash: [3, 1], dot: [1, 3], sysDot: [1, 1], lgDash: [8, 3], dashDot: [4, 3, 1, 3], lgDashDot: [8, 3, 1, 3], sysDashDot: [3, 1, 1, 1] }[d]?.map(q => q * U).join(' ');
   const punta = (e, ini) => { const t = at(e, 'type'); if (!t || t === 'none' || !lf) return null; const id = 'm' + (++ids); defs.append(svg('marker', { id, viewBox: '0 0 10 10', refX: t === 'oval' ? 5 : 9, refY: 5, markerWidth: 4, markerHeight: 4, orient: ini ? 'auto-start-reverse' : 'auto' }, svg('path', { d: t === 'oval' ? 'M0 5a5 5 0 1 1 10 0a5 5 0 1 1-10 0' : t === 'diamond' ? 'M0 5L5 0L10 5L5 10Z' : 'M0 0L10 5L0 10Z', fill: lc }))); return `url(#${id})`; };
-  for (const t of geometria(spPr, w, h).t) {
+  for (const t of [...geometria(spPr, w, h).t].sort((a, b) => a.relleno === b.relleno ? 0 : a.relleno ? -1 : 1)) {
     s.append(svg('path', { d: t.d, fill: t.relleno ? fc : 'none', 'fill-opacity': fa, 'fill-rule': 'evenodd', stroke: t.linea ? lc : 'none', 'stroke-opacity': la, 'stroke-width': lw, 'stroke-dasharray': guion, 'stroke-linejoin': 'round', 'marker-start': punta(hijo(ln, 'headEnd'), true), 'marker-end': punta(hijo(ln, 'tailEnd')) })); if (t.luz && t.relleno && fc !== 'none') s.lastChild.before(svg('path', { d: t.d, fill: fc, 'fill-opacity': fa, 'fill-rule': 'evenodd' })), s.lastChild.setAttribute('fill', t.luz[0]), s.lastChild.setAttribute('fill-opacity', t.luz[1] * fa);
   } return s;
 }

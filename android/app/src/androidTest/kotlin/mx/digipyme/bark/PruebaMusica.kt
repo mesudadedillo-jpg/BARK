@@ -97,7 +97,7 @@ class PruebaMusica : ConBark() {
         // Sin silencio entre una y otra.
         val esta = Reproductor.cancion!!; ins.runOnMainSync { Reproductor.actual!!.irA(esta.duracion - 2500) }; esperar(15_000, "pasar sola a la siguiente") { Reproductor.cancion!!.id != esta.id && Reproductor.actual!!.sonando }; Log.i("BarkPrueba", "sin hueco: ya iba en ${Reproductor.actual!!.posicion} ms")
         shell("input swipe ${m.widthPixels / 2} ${m.heightPixels / 3} ${m.widthPixels / 2} ${m.heightPixels * 5 / 6} 200"); esperar(5000, "cerrar hacia abajo") { !s0.isShown }; foto("29b_cerrada")
-        assertEquals("Apago la música en 30 minutos.", pedir("apaga la música en media hora")); assertTrue(Reproductor.apagaA > 0); assertEquals("Ya no la apago.", pedir("ya no apagues la música")); assertEquals("Van tus favoritas.", pedir("pon mis favoritas")); assertEquals(listOf("Atardecer"), Reproductor.cola.map { it.titulo })
+        assertEquals("Apago la música en 30 minutos.", pedir("apaga la música en media hora")); esperar(3000, "programar el apagado") { Reproductor.apagaA > 0 }; assertEquals("Ya no la apago.", pedir("ya no apagues la música")); assertEquals("Van tus favoritas.", pedir("pon mis favoritas")); assertEquals(listOf("Atardecer"), Reproductor.cola.map { it.titulo })
         assertEquals("La quité de tus favoritas.", pedir("ya no me gusta esta canción")); assertEquals("Aquí está lo que suena.", pedir("abre lo que está sonando")); SystemClock.sleep(2500); foto("29c_por_voz")
     }
     private fun vistas(v: android.view.View): List<android.view.View> = listOf(v) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { vistas(g.getChildAt(it)) } } ?: emptyList())

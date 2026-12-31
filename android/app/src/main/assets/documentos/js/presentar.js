@@ -60,8 +60,12 @@ export class Presentar {
     if (this.escribiendo) return this.acaba(e); const dx = d.x - d.x0, ms = Date.now() - d.t; if (this.herr === 'puntero') { if (!this.raton) this.punto.hidden = true; if (!d.mov && ms < 300) this.va(d.x < this.W * .33 ? -1 : 1); return; }
     if (d.mov) { this.dx = 0; if (d.o || this.z.k > 1) return; if (Math.abs(dx) > this.W * .16 || Math.abs(dx) > 32 && Math.abs(dx) / ms > .35) this.va(dx < 0 ? 1 : -1, dx); else this.pon(0, true); return; } this.va(d.x < this.W * .33 ? -1 : 1);
   }
-  /** Android se quedó con el gesto (casi siempre el de atrás): se deja todo como estaba. */
-  cancela(e) { this.dedos.delete(e.pointerId); clearTimeout(this.tl); this.dos = null; this.dx = 0; if (!this.dedos.size) this.nada = false; this.tira(); this.punto.hidden = true; this.pon(0, true); }
+  /** Android se quedó con el gesto. Si empezó en la orilla era el de atrás: se deja todo como estaba. */
+  cancela(e) {
+    const d = this.dedos.get(e.pointerId), dx = d ? d.x - d.x0 : 0, pasa = d?.mov && !d.o && !this.dos && !this.nada && this.herr === 'pasar' && this.z.k <= 1 && Math.abs(dx) > this.W * .16;
+    this.dedos.delete(e.pointerId); clearTimeout(this.tl); this.dos = null; this.dx = 0; if (!this.dedos.size) this.nada = false; this.tira(); this.punto.hidden = true;
+    if (pasa) this.va(dx < 0 ? 1 : -1, dx); else this.pon(0, true); // si el dedo ya iba a media pantalla, sí quería pasar
+  }
   acerca(k, o, cx, cy) { k = Math.max(1, Math.min(5, k)); const l = this.lams.get(this.i); if (!l?.caja) return; const X = l.caja.offsetLeft + l.w / 2, Y = l.caja.offsetTop + l.h / 2, r = k / o.z.k; this.z = { k, x: cx - X - (o.cx - X - o.z.x) * r, y: cy - Y - (o.cy - Y - o.z.y) * r }; this.topes(); this.escala(); }
   topes() { const l = this.lams.get(this.i), z = this.z; if (!l?.caja) return; const mx = Math.max(0, (l.w * z.k - this.W) / 2), my = Math.max(0, (l.h * z.k - this.H) / 2); z.x = Math.max(-mx, Math.min(mx, z.x)); z.y = Math.max(-my, Math.min(my, z.y)); }
   tecla(e) {
@@ -76,13 +80,13 @@ export class Presentar {
   enHoja(e, l) { const r = l.caja.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width]; }
   empieza(e) { const l = this.lams.get(this.i); if (!l?.caja) return; const q = this.enHoja(e, l); if (this.herr === 'borrador') { this.va0 = true; this.borra(q, l); return; } this.tr0 = { m: this.herr === 'marcador', c: this.color[this.herr], g: GRUESOS[this.grueso][1] * (this.herr === 'marcador' ? 4.5 : 1), p: [q] }; this.pintaVivo(); }
   sigue(e) { const l = this.lams.get(this.i); if (!l?.caja) return; if (this.herr === 'borrador') { if (this.va0) this.borra(this.enHoja(e, l), l); return; } if (!this.tr0) return; for (const x of e.getCoalescedEvents?.() || [e]) { const q = this.enHoja(x.clientX != null ? x : e, l), u = this.tr0.p.at(-1); if (Math.hypot(q[0] - u[0], q[1] - u[1]) > .0012) this.tr0.p.push(q); } if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.pintaVivo(); }); }
-  acaba() { this.va0 = false; const l = this.lams.get(this.i), t = this.tr0; this.tr0 = null; if (t && l?.caja) { this.guardaPaso(); this.de(this.i).push(t); this.pintaTinta(l); } this.limpiaVivo(); }
+  acaba() { this.va0 = this.goma = false; const l = this.lams.get(this.i), t = this.tr0; this.tr0 = null; if (t && l?.caja) { this.guardaPaso(); this.de(this.i).push(t); this.pintaTinta(l); } this.limpiaVivo(); }
   /** Lo que iba a medias se tira: resultó ser otro gesto. */
-  tira() { this.tr0 = null; this.va0 = false; this.limpiaVivo(); }
+  tira() { this.tr0 = null; this.va0 = false; if (this.goma) this.deshace(); this.goma = false; this.limpiaVivo(); }
   de(i) { if (!this.tinta.has(i)) this.tinta.set(i, []); return this.tinta.get(i); }
   guardaPaso() { (this.pasos ??= []).push([this.i, [...this.de(this.i)]]); if (this.pasos.length > 100) this.pasos.shift(); }
   deshace() { const p = this.pasos?.pop(); if (!p) return; this.tinta.set(p[0], p[1]); const l = this.lams.get(p[0]); if (l?.caja) this.pintaTinta(l); }
-  borra(q, l) { const t = this.de(this.i), r = t.filter(x => !(x.p.length > 1 ? x.p.some((a, k) => k && lejos(q, x.p[k - 1], a) < .018 + x.g / 2) : Math.hypot(q[0] - x.p[0][0], q[1] - x.p[0][1]) < .022)); if (r.length === t.length) return; this.guardaPaso(); this.tinta.set(this.i, r); this.pintaTinta(l); }
+  borra(q, l) { const t = this.de(this.i), r = t.filter(x => !(x.p.length > 1 ? x.p.some((a, k) => k && lejos(q, x.p[k - 1], a) < .018 + x.g / 2) : Math.hypot(q[0] - x.p[0][0], q[1] - x.p[0][1]) < .022)); if (r.length === t.length) return; if (!this.goma) this.guardaPaso(); this.goma = true; /* una pasada del borrador es un solo paso */ this.tinta.set(this.i, r); this.pintaTinta(l); }
   borraTodo() { if (!this.de(this.i).length) return; this.guardaPaso(); this.tinta.set(this.i, []); const l = this.lams.get(this.i); if (l?.caja) this.pintaTinta(l); }
   trazo(g, t, k, x0 = 0, y0 = 0) { const P = t.p, X = a => x0 + a[0] * k, Y = a => y0 + a[1] * k; g.globalAlpha = t.m ? .42 : 1; g.strokeStyle = g.fillStyle = t.c; g.lineWidth = Math.max(1.5, t.g * k); g.lineCap = t.m ? 'butt' : 'round'; g.lineJoin = 'round'; if (P.length === 1) { g.beginPath(); g.arc(X(P[0]), Y(P[0]), g.lineWidth * .7, 0, 7); g.fill(); return; } g.beginPath(); g.moveTo(X(P[0]), Y(P[0])); for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(X(P[i]), Y(P[i]), (X(P[i]) + X(P[i + 1])) / 2, (Y(P[i]) + Y(P[i + 1])) / 2); g.lineTo(X(P.at(-1)), Y(P.at(-1))); g.stroke(); }
   pintaTinta(l) { const c = l.tinta, t = this.tinta.get(l.i) || [], q = Math.min(2, devicePixelRatio) * 1.25; if (!t.length) { c.width = c.height = 0; return; } c.width = Math.round(l.w * q); c.height = Math.round(l.h * q); const g = c.getContext('2d'); for (const x of t) this.trazo(g, x, c.width); }
