@@ -206,7 +206,14 @@ def agregar_evento(titulo: str, fecha: str = "hoy", hora: str = "") -> str:
     momento = interpretar_hora(hora, datetime.combine(dia, time(0, 0))) if hora else None
     EVENTOS.agregar({"id": uuid.uuid4().hex[:8], "titulo": titulo.strip(), "fecha": dia.isoformat(),
                      "hora": momento.strftime("%H:%M") if momento else ""})
+    _reloj()
     return f"Agendé «{titulo.strip()}» el {_DIAS[dia.weekday()]} {dia:%d/%m}" + (f" a las {momento:%H:%M}" if momento else "") + "."
+
+
+def _reloj() -> None:
+    """Un evento con hora avisa diez minutos antes."""
+    from nucleo import reloj
+    reloj.cambio()
 
 
 def _formatear_eventos(eventos: list[dict]) -> str:
@@ -243,4 +250,5 @@ def borrar_evento(titulo: str) -> str:
     if not elegido:
         return similitud.texto_sugerencias(titulo, [e["titulo"] for e in sugerencias], "un evento")
     EVENTOS.guardar([e for e in eventos if e["id"] != elegido["id"]])
+    _reloj()
     return f"Borré «{elegido['titulo']}» del {elegido['fecha']}."

@@ -250,7 +250,7 @@ class TestRutasDirectas(unittest.TestCase):
             "anota comprar tortillas y café.": ("crear_nota", {"texto": "comprar tortillas y café"}),
             "agrega a mis pendientes estudiar cálculo": ("agregar_pendiente", {"tarea": "estudiar cálculo"}),
             "mándale un whatsapp a mamá que ya voy": ("enviar_whatsapp", {"contacto": "mamá", "mensaje": "ya voy"}),
-            "recuérdame a las 5 que saque la ropa": ("recordatorio_a_las", {"hora": "5", "mensaje": "Recordatorio: saque la ropa"}),
+            "recuérdame a las 5 que saque la ropa": ("recordar", {"que": "a las 5 que saque la ropa"}),
             "qué conectores tienes": ("listar_conectores", {}),
             "conéctate a la red Casa Lemus": ("conectar_wifi", {"nombre": "Casa Lemus"}),
         }

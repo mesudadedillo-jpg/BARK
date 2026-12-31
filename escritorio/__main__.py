@@ -39,12 +39,13 @@ def pedir_a_otro(orden: dict) -> bool:
 
 
 def crear():
-    from escritorio import centro, editor, encima, limpieza
+    from escritorio import centro, dia, editor, encima, limpieza
     from escritorio.servidor import Servidor
     s = Servidor()
     editor.poner(s)
     centro.poner(s)
     limpieza.poner(s)
+    dia.poner(s)
     s.encima = encima.Encima(s)
     s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
     return s
@@ -55,7 +56,9 @@ def abrir(s, d: dict) -> None:
         s.encima.aparecer(int(d["encima"] or 0), str(d.get("accion") or ""), str(d.get("con") or ""))
     elif d.get("pagina"):
         from escritorio.centro import abrir_pagina
-        abrir_pagina(s, str(d["pagina"]))
+        v = abrir_pagina(s, str(d["pagina"]))
+        if v and d.get("datos"):
+            v.avisar("datos", **d["datos"])
     elif d.get("archivo"):
         s.abrir_archivo(str(d["archivo"]), str(d.get("orden") or ""))
     else:
@@ -66,7 +69,7 @@ def abrir(s, d: dict) -> None:
 def principal(args: list[str]) -> int:
     orden: dict = {}
     if args[:1] == ["--pagina"] and len(args) > 1:
-        orden = {"pagina": args[1]}
+        orden = {"pagina": args[1], "datos": json.loads(args[3]) if args[2:3] == ["--datos"] else {}}
     elif args[:1] == ["--encima"]:
         from nucleo import mirada
         orden = {"encima": int(args[1]) if len(args) > 1 and args[1].isdigit() else mirada.ventana_de_trabajo(), "accion": args[2] if len(args) > 2 else "", "con": args[3] if len(args) > 3 else ""}

@@ -734,6 +734,72 @@ def limpieza(e):
 
 
 @prueba
+def tu_dia(e):
+    """Escribir lo que quiero hacer, acomodarlo, moverlo y tacharlo; una alarma; una nota que se guarda sola."""
+    from datetime import date, timedelta
+    from conectores.productividad import agregar_pendiente
+    from nucleo import dia as D
+    os.environ["BARK_SIN_TAREAS"] = "1"
+    agregar_pendiente("Entregar la tarea de cálculo")
+    c = Centro(e, "dia")
+    c.espera("document.querySelectorAll('.d-tira button').length >= 9 && document.querySelector('.d-pend .c-linea')")
+    c.foto("70-dia-vacio")
+    m = date.today() + timedelta(days=1)
+    if m.weekday() == 0:
+        c.p.get_by_role("button", name="Semana siguiente").click()
+        c.p.wait_for_timeout(400)
+    c.p.locator(".d-tira > button:not(.ico)").nth(m.weekday()).click()
+    c.espera("/Mañana/.test(document.querySelector('.d-dos h2').textContent)")
+    c.p.get_by_role("button", name="Nuevo evento").click()
+    c.p.get_by_label("Qué es").fill("Clase de estructura de datos")
+    c.p.get_by_label("Hora").fill("10:00")
+    c.p.locator("#cajon").get_by_role("button", name="Guardar").click()
+    c.espera("document.querySelectorAll('.d-cosa.evento').length === 1")
+    campo = c.p.get_by_label("Qué quieres hacer")
+    campo.fill("Gimnasio una hora, comer a las 2 y terminar el reporte dos horas")
+    campo.press("Enter")
+    c.espera("document.querySelectorAll('.d-prop .d-hora').length === 3")
+    igual(c.js("[...document.querySelectorAll('.d-prop .d-hora')].map(x => x.value)"), ["08:00", "11:00", "14:00"])
+    c.foto("71-dia-propuesta")
+    c.p.locator(".d-prop").get_by_role("button", name="Guardar").click()
+    c.espera("document.querySelectorAll('.d-cosa').length === 4 && !document.querySelector('.d-prop')")
+    c.p.get_by_label("Hecho: Gimnasio").click()
+    c.espera("document.querySelectorAll('.d-cosa.hecha').length === 1")
+    c.foto("72-dia")
+    c.p.locator(".d-cosa", has_text="Comer").locator(".nombre").click()
+    c.p.get_by_label("Hora").fill("15:30")
+    c.p.locator("#cajon").get_by_role("button", name="Guardar").click()
+    c.espera("[...document.querySelectorAll('.d-cosa')].some(x => /3:30.*Comer/.test(x.textContent))")
+    igual(next(p["desde"] for p in D.PASOS.leer() if p["texto"] == "Comer"), 930)
+    c.p.locator(".d-pesta button", has_text="Mes").click()
+    c.espera("document.querySelectorAll('.d-mes button').length === 42 && document.querySelector('.d-mes .evento')")
+    c.foto("73-mes")
+    c.p.locator(".d-pesta button", has_text="Alarmas").click()
+    c.p.get_by_role("button", name="Nueva alarma").click()
+    c.p.locator("#cajon input[type=time]").fill("06:30")
+    for d in ("lunes", "martes", "miércoles", "jueves", "viernes"):
+        c.p.get_by_role("button", name=d, exact=True).click()
+    c.p.get_by_label("Nombre").fill("Escuela")
+    c.p.locator(".d-sonidos button", has_text="Campana").click()
+    c.espera("document.querySelector('.d-sonidos .act')?.textContent === 'Campana'")
+    c.foto("74-alarma-nueva")
+    c.p.locator("#cajon").get_by_role("button", name="Guardar").click()
+    c.espera("document.querySelectorAll('.d-alarma').length === 1 && /De lunes a viernes/.test(document.querySelector('.d-alarma').textContent)")
+    a = D.ALARMAS.leer()[0]
+    igual((a["minuto"], a["dias"], a["sonido"], a["activa"]), (390, 31, "bark:campana", True))
+    c.foto("75-alarmas")
+    c.p.locator(".d-pesta button", has_text="Notas").click()
+    c.p.get_by_role("button", name="Nueva", exact=True).click()
+    c.p.get_by_label("Título").fill("Súper")
+    c.p.get_by_label("Nota", exact=True).fill("Leche\nPan\nHuevos")
+    c.espera("document.querySelectorAll('.d-notas button').length === 1 && /Súper/.test(document.querySelector('.d-notas').textContent)")
+    c.foto("76-notas")
+    c.p.get_by_role("button", name="Borrar", exact=True).click()
+    c.p.get_by_role("button", name="Borrarla").click()
+    c.espera("!document.querySelector('.d-notas button')")
+
+
+@prueba
 def letras_de_una_imagen(e):
     from PIL import Image, ImageDraw, ImageFont
     from nucleo import letras

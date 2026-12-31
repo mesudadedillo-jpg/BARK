@@ -115,6 +115,34 @@ revisa("vuelve a salir sobre la página", h2 and h2 == h, f"{t:.2f} s")
 foto("63-encima-pagina")
 otro.kill()
 
+# una alarma y un aviso de verdad: los pone Bark, los despierta Windows
+from datetime import datetime, timedelta
+python = str(py.with_name("python.exe"))
+quita = subprocess.run([python, "-B", "-c", """
+from datetime import datetime, timedelta
+from nucleo import dia, reloj
+c = datetime.now() + timedelta(seconds=100)
+c = c.replace(second=0)
+dia.poner_alarma(c.hour * 60 + c.minute, nombre='Escuela', sonido='bark:campana')
+dia.poner_aviso(c - timedelta(seconds=15), 'Sacar la ropa de la lavadora')
+print('programado', reloj.programar(), c)
+"""], cwd=base, capture_output=True, text=True, encoding="utf-8", errors="replace")
+revisa("deja la alarma en Windows", "programado True" in quita.stdout, (quita.stdout + quita.stderr)[-700:])
+print("INSTALADO tarea", subprocess.run(["schtasks", "/Query", "/TN", "Bark\\Alarmas", "/FO", "LIST"], capture_output=True, text=True, errors="replace").stdout.replace("\n", " | ")[:400])
+h, t = 0, time.monotonic()
+while time.monotonic() - t < 130 and not h:
+    time.sleep(.5)
+    h = u.FindWindowW(None, "Bark: alarma")
+sono = datetime.now()
+time.sleep(4)
+revisa("la alarma aparece sola a su hora", h and sono.second < 15, sono.isoformat())
+foto("64-alarma")
+if h:
+    mirada._teclas(0x20)  # cinco minutos más
+    time.sleep(3)
+    revisa("«5 minutos más» la vuelve a poner", not u.IsWindowVisible(h) and "luego" in (base / "bd_memoria/alarmas.json").read_text(encoding="utf-8"), (base / "bd_memoria/alarmas.json").read_text(encoding="utf-8")[:400])
+    foto("65-aviso")
+
 p = subprocess.Popen([str(py), "-B", str(base / "iniciar_bark.pyw")], cwd=base)
 time.sleep(28)
 revisa("Bark abre y sigue abierto", p.poll() is None, (base / "bd_memoria/registros/bark_error.log").read_text(encoding="utf-8")[-900:] if (base / "bd_memoria/registros/bark_error.log").is_file() else "")

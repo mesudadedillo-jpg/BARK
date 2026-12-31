@@ -295,6 +295,11 @@ def _avisar(texto: str) -> None:
             winsound.Beep(1000, 250)
     except Exception:
         pass
+    try:
+        from nucleo import reloj
+        return reloj.avisar_ahora(texto.removeprefix("Recordatorio: "))
+    except Exception as error:  # noqa: BLE001
+        print(f"[AVISO] {error}")
     # MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST
     ctypes.windll.user32.MessageBoxW(0, texto, "Bark · Recordatorio", 0x00 | 0x40 | 0x10000 | 0x40000)  # type: ignore[attr-defined]
 
@@ -309,6 +314,17 @@ def crear_temporizador(minutos: float, mensaje: str = "") -> str:
         return "Puedo programar avisos entre unos segundos y 24 horas."
     texto = (mensaje or "").strip() or "Se acabó el tiempo."
     cuando = datetime.now() + timedelta(minutes=minutos)
+    duracion = f"{round(minutos * 60)} s" if minutos < 1 else f"{minutos:g} min"
+    dice = f"Listo, te aviso en {duracion} (a las {cuando.strftime('%H:%M')}): {texto}"
+    if minutos >= 2 and _ES_WINDOWS:  # se lo encarga a Windows, así avisa aunque Bark se cierre
+        try:
+            from nucleo import dia, reloj
+            aviso = dia.poner_aviso(cuando, texto.removeprefix("Recordatorio: "))
+            if reloj.programar():
+                return dice
+            dia.quitar(dia.AVISOS, aviso["id"])
+        except Exception as error:  # noqa: BLE001
+            print(f"[AVISO] {error}")
     registro = {"hora": cuando, "mensaje": texto}
 
     def disparar() -> None:
@@ -321,19 +337,25 @@ def crear_temporizador(minutos: float, mensaje: str = "") -> str:
     registro["hilo"] = hilo
     _temporizadores.append(registro)
     hilo.start()
-    duracion = f"{round(minutos * 60)} s" if minutos < 1 else f"{minutos:g} min"
-    return f"Listo, te aviso en {duracion} (a las {cuando.strftime('%H:%M')}): {texto}"
+    return dice
 
 
 def listar_temporizadores() -> str:
-    if not _temporizadores:
+    from nucleo import dia
+    guardados = [{"hora": datetime.fromisoformat(a["cuando"]), "mensaje": a["texto"]} for a in dia.AVISOS.leer()]
+    if not _temporizadores and not guardados:
         return "No hay temporizadores activos."
-    ordenados = sorted(_temporizadores, key=lambda t: t["hora"])
+    ordenados = sorted([*_temporizadores, *guardados], key=lambda t: t["hora"])
     return "Temporizadores activos:\n" + "\n".join(f"- {t['hora'].strftime('%H:%M:%S')}: {t['mensaje']}" for t in ordenados)
 
 
 def cancelar_temporizadores() -> str:
-    cantidad = len(_temporizadores)
+    from nucleo import dia, reloj
+    avisos = dia.AVISOS.leer()
+    cantidad = len(_temporizadores) + len(avisos)
+    if avisos:
+        dia.AVISOS.guardar([])
+        reloj.cambio()
     for registro in list(_temporizadores):
         registro["hilo"].cancel()
         _temporizadores.remove(registro)

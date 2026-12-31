@@ -28,6 +28,7 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 | **Siempre atento** | Espera a oír «Bark» sin transcribir ni mandar nada. |
 | **Encima de tus programas** | **Ctrl + Alt + B** en cualquier programa: corrige o mejora lo que seleccionaste y lo pone por ti, lee en voz alta, resume, traduce, copia textos, enlaces, teléfonos y códigos, y lee códigos QR diciendo a dónde llevan. No lee contraseñas ni guarda lo que ve. |
 | **Limpieza** | Qué ocupa el disco y qué frena la PC: repetidos, pesados, capturas, instaladores, temporales, cachés y programas que arrancan solos. Tú marcas y confirmas; tus archivos van a la Papelera. |
+| **Tu día** | Dile o escribe lo que quieres hacer y lo acomoda alrededor de tus eventos: «organiza mi día: tarea, gimnasio y súper a las 5». Trae el mes, pendientes, notas y alarmas con cuatro sonidos o tu canción, que suenan aunque Bark esté cerrado. |
 | **Spotify** | Una ventana chica para pausar, cambiar, buscar y poner canciones en tu Spotify. |
 
 ## Lo de Android que en Windows no aplica

@@ -1,11 +1,11 @@
 {
- "version": "1.1.0",
+ "version": "1.2.0",
  "fecha": "2026-12-31",
  "novedades": [
-  "Bark encima de cualquier programa con Ctrl + Alt + B: corrige y mejora lo que seleccionas, lee, copia, resume y traduce lo que ves.",
-  "Lee códigos QR de la pantalla y te dice a dónde llevan antes de abrirlos.",
-  "Limpieza de la PC: repetidos, pesados, capturas, instaladores, temporales y programas que arrancan solos. Tú eliges qué se borra.",
-  "El corrector ya distingue «mas» de «más» y «por que» de «porque»."
+  "Tu día: escribe o di lo que quieres hacer y Bark lo acomoda alrededor de tus eventos, con el mes y tus pendientes.",
+  "Alarmas que suenan aunque Bark esté cerrado, con cuatro sonidos o tu canción, y «cinco minutos más».",
+  "Recordatorios en una esquina de la pantalla, a la hora que pidas.",
+  "Notas que se guardan solas."
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -37,8 +37,8 @@
    72684
   ],
   "acciones/sistema.py": [
-   "7d362be750a767957c3fba1de84d92266f5a974a42b65729a5c03ad70316a1f8",
-   17933
+   "7fef77f952a6ac742890d44b3d543c506ff60418de04cf82a0fd42119f0dd668",
+   18900
   ],
   "android/app/src/main/assets/clips.bin": [
    "19c3188302c8ea57173d9a877b492432691dfb0788d88b2f5141b1d31cc0e395",
@@ -461,8 +461,8 @@
    4909
   ],
   "conectores/__init__.py": [
-   "bb607b5fb00c9309a723b18c3e3a1764bb34416142dcc22c0a2d703ca69cd839",
-   2837
+   "129c467ac5bf204d5168b4b2a8839345a828b5bdf9fd08c792c322472c14f529",
+   2844
   ],
   "conectores/_util.py": [
    "63c81abb399b2bdfd26da3e4506ea8834f409af05956f3789a7168f5c0cad3d9",
@@ -483,6 +483,10 @@
   "conectores/desarrollo.py": [
    "3c442de4318f5df5af7d4e1ac1c5c5cc39ecb7ce6fd927bdf1a7ad515efc3717",
    2271
+  ],
+  "conectores/dia.py": [
+   "dc96cee97ac68ba3666120d1df921fcc6016e9d518b1221102e123d56b563c99",
+   20014
   ],
   "conectores/encima.py": [
    "84808fbbb4b682c7c56117b2ffda100acac1ea8abf5cfad180035ed898743a87",
@@ -517,8 +521,8 @@
    4319
   ],
   "conectores/productividad.py": [
-   "4c3cb8e2625f82b44a8d6789b81f9aa3ceae26062101ecebc3403d843e3dcd73",
-   11813
+   "7b05c646eace6e0acc53c83d0aae9902bab874e45ed5207bc563705ffaca5518",
+   11966
   ],
   "conectores/red.py": [
    "d9569fbc036aa40e8398fbe16deb1b6f82b0d99852c803df744176f00780319f",
@@ -541,8 +545,8 @@
    3161
   ],
   "conectores/ventanas.py": [
-   "13db6249379fa401e7dd43b2551cf9b3c38da8597c20eba37b5ca80f41944e8e",
-   8358
+   "b03a56c0facdcd48125e309faa1dc6ab7e9118878dcb979681ce575f379363ca",
+   8435
   ],
   "config/.env.example": [
    "96e993b7b1e5651dd29f09931a317dde718ba09f2caefb72c2ffc5e9a9d50dc1",
@@ -589,8 +593,8 @@
    3209
   ],
   "docs/PC.md": [
-   "ee4a358dbda3562f5461efb58b80f9e960d2ad04ff01443be009165951250d82",
-   3158
+   "48271ce8564ff9c271f4fffa223c7ae3a1399e4d82b623eacc959652e54501bf",
+   3420
   ],
   "docs/SIN_INTERNET.md": [
    "6089bb3a8963577b8c4e62492e4d457141156a4a722b2c59b8a90a3275a5929e",
@@ -601,16 +605,16 @@
    447
   ],
   "escritorio/__main__.py": [
-   "c4f1d2c961222b8c7a8fa8e625af6e4dbbe4774251d1a85b39b3032e1f80786d",
-   3634
+   "c8814b7d16b2f74df362ea27d5c64f9622f433723dd68a2d9e6df8bfa5ecc19c",
+   3803
   ],
   "escritorio/archivero.py": [
    "37acce13d877f2bff871cabec138fbab5b75e782266df0ec9cabea13cd8eda54",
    14204
   ],
   "escritorio/centro.py": [
-   "f69f9a38b5cc7bcdebff4b2c56cb87f4c3758ab8fc54f3881d9ae74a101a91f0",
-   11729
+   "08d39000ea7812137acc40666062bed4ffaab0a732ffb6a88de0f2ce3502e924",
+   11797
   ],
   "escritorio/datos/clips_pc.bin": [
    "db05eaa4f3694083281dfcd548ff246a9326675e5a8fcdc2d52518760049899e",
@@ -619,6 +623,26 @@
   "escritorio/datos/respuestas_pc.txt": [
    "5140f8aab340f939155b846d13380521c89b3c40320f4e356abd436a761d093b",
    2899
+  ],
+  "escritorio/datos/sonidos/amanecer.wav": [
+   "99092ced658d3fd143f3d18010f39f6947746441f31c646811ccf45c308160b2",
+   705678
+  ],
+  "escritorio/datos/sonidos/campana.wav": [
+   "c8a2156aed48022bcddf563142f041621a6b4d39dbc824fb453b6358520f3884",
+   352878
+  ],
+  "escritorio/datos/sonidos/pulso.wav": [
+   "982d4bedb5243eb8bac09b46869b71b195ce10ea1ae94f80556264407be1df7c",
+   264678
+  ],
+  "escritorio/datos/sonidos/urgente.wav": [
+   "37e966ca6d88f5ccfd6f3350f6f8052d82c60236d763526de31e416745a13190",
+   176478
+  ],
+  "escritorio/dia.py": [
+   "aac3316917f31d30e95bff02b91c5f12d62b83cb9a61f67b65211069bd723c42",
+   9570
   ],
   "escritorio/dialogos.py": [
    "cbceea9fffa99dd8da50813ec8b786db1089bd284a0f7e1df0e1470ae8bb6964",
@@ -665,12 +689,16 @@
    5826
   ],
   "escritorio/web/centro/centro.css": [
-   "708290a3d1ec4bfce1bebce0e7154d56fae7729123fcdad210000414395dae22",
-   12327
+   "5da5bc7d9373f387591b02061f7d6e9dd56999e3c3506a92112db3938dcac59a",
+   17623
   ],
   "escritorio/web/centro/centro.js": [
-   "312e19da4a0e4c3a6a0ca49617e6acd7a52629557d0a4df50886cd21076c79a1",
-   22909
+   "797ff911482e70b77b15ff17fd1b2da249250c458a5bec5c250e693f047647e3",
+   23448
+  ],
+  "escritorio/web/centro/dia.js": [
+   "6780622dda3b4f1559c7a6df56b7f7279efef170a33c4af2596dbd49901dc4fa",
+   18897
   ],
   "escritorio/web/centro/encima.js": [
    "10335db915d2c8098de79f6a15aee64a9c5f9f7faba93eda765244326b3a36e5",
@@ -817,8 +845,8 @@
    8208
   ],
   "nucleo/cerebro.py": [
-   "830d634987398c5bd2afaf90c617466004b0c1d20ca006018a6507f6e7ef1575",
-   68326
+   "80fe478256ddea5a8de4881d915da2995560f2829904289a3d3a43ab197b8c1d",
+   68336
   ],
   "nucleo/clips.py": [
    "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",
@@ -827,6 +855,10 @@
   "nucleo/descargas.py": [
    "badd33ba4713c7372cde19152e15584f5265d2c709478bd588217601ac6d935c",
    7075
+  ],
+  "nucleo/dia.py": [
+   "93a64033acddf685c9aaa7e14728e160d4646a35d761b527ef2894580f2c0110",
+   17826
   ],
   "nucleo/dicho.py": [
    "5774cc41a3731823a4442869646a8f2f8cce3842b247b1a1397d29eb5bbf11a2",
@@ -873,8 +905,8 @@
    14766
   ],
   "nucleo/mirada.py": [
-   "4299c6bea0fd1ea6e60f4efbe4501a5e4659000997e1e9f52ecf10580e7834ba",
-   26822
+   "b64be91f22f697a3fe0df9fcc32856f9133c280914610e6b1a49db3b3ffc49ca",
+   26670
   ],
   "nucleo/numeros.py": [
    "711e528d00d29bc7d34613b8cf33d7fe4ed63624a3d72207001bf5437f3ae251",
@@ -915,6 +947,10 @@
   "nucleo/recursos_escucha/silero_vad.onnx": [
    "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
    643854
+  ],
+  "nucleo/reloj.py": [
+   "596244bc16e26b0ade188f3619e873d10d2b920a1147900c93676145627bfaed",
+   19034
   ],
   "nucleo/respuestas.py": [
    "4d73116381b49af7f7fae903263bb5f1fdb2bcb5b87fac99b0799fbff6f4f560",

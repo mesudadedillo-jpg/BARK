@@ -40,8 +40,8 @@ def encima(hwnd: int = 0, accion: str = "", con: str = "") -> None:
     _lanzar("--encima", str(hwnd), accion, con, orden={"encima": hwnd, "accion": accion, "con": con})
 
 
-def _pagina(nombre: str) -> None:
-    _lanzar("--pagina", nombre, orden={"pagina": nombre})
+def _pagina(nombre: str, **datos) -> None:
+    _lanzar("--pagina", nombre, *(["--datos", json.dumps(datos)] if datos else []), orden={"pagina": nombre, "datos": datos})
 
 
 def _que(que: str, **datos) -> None:

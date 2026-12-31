@@ -14,9 +14,9 @@ from escritorio import ia_texto, rutas
 from escritorio.archivero import Falla
 from nucleo import actualizador, aplicar
 
-PAGINAS = {"inicio": (1080, 760), "spotify": (440, 780), "respuestas": (980, 760), "voz": (760, 720), "actualizaciones": (760, 680), "guia": (880, 760), "limpieza": (1040, 780)}
+PAGINAS = {"inicio": (1080, 760), "spotify": (440, 780), "respuestas": (980, 760), "voz": (760, 720), "actualizaciones": (760, 680), "guia": (880, 760), "limpieza": (1040, 780), "dia": (1080, 800)}
 #: Otras formas de pedir cada una, por voz o en la línea de comandos.
-OTROS = {"herramientas": "inicio", "centro": "inicio", "musica": "spotify", "música": "spotify", "version": "actualizaciones", "ayuda": "guia"}
+OTROS = {"herramientas": "inicio", "centro": "inicio", "musica": "spotify", "música": "spotify", "version": "actualizaciones", "ayuda": "guia", "notas": "dia/notas", "alarmas": "dia/alarmas"}
 
 
 def abrir_pagina(s, nombre: str, **_):
