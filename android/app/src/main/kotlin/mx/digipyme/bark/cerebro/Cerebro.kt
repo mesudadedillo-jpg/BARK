@@ -99,8 +99,10 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         val completo = porCompletar?.let { porCompletar = null; if (Enrutador.interpretar(t) is Orden.Callar) t else if (Enrutador.interpretar(t) != null && t.split(' ').size > 3) t else it + t } ?: t
         if (completo.isBlank()) return Respuesta("Dime.", seguir = true)
         ensenada(completo)?.let { return encadenar(it) }
-        Enrutador.varias(completo, ::esApp)?.let { return encadenar(it) }
         val leida = Enrutador.interpretar(completo)
+        val conLista = leida is Orden.Propia && leida.modulo == "dia" && leida["lista"].isNotEmpty() // sus comas y sus «y» son de la lista
+        if (conLista) return proponer(leida!!)
+        Enrutador.varias(completo, ::esApp)?.let { return encadenar(it) }
         // En una oración larga puede ir la orden en medio de la plática, o ser pura plática que se parece a una orden.
         val larga = completo.trim().split(Regex("\\s+")).size >= 7; val hallada = if (larga && respuestas.exacta(completo) == null) largas.buscar(completo, leida) else null
         if (hallada?.pregunta != null) { porConfirmar = hallada.orden; Centro.preguntar(hallada.pregunta); return Respuesta(hallada.pregunta, seguir = true) }
@@ -238,7 +240,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.Sismos -> enVivo(o) { vivo.sismos() }
         is Orden.Saber -> enVivo(o) { vivo.saber(o.tema) }
         is Orden.Linterna -> di(acciones.linterna(o.encender))
-        is Orden.Alarma -> {
+        is Orden.Alarma -> if (ajustes.alarmasPropias) mx.digipyme.bark.dia.OrdenesDia.alarma(taller, memoria, o.cuando, 0, o.nombre, "") else {
             // El reloj de Android solo acepta alarmas para la próxima vez que den esa hora.
             val proxima = LocalDateTime.now().let { a -> a.toLocalDate().atTime(o.cuando.toLocalTime()).let { if (it.isAfter(a)) it else it.plusDays(1) } }
             if (o.cuando.toLocalDate() == proxima.toLocalDate()) di(acciones.alarma(o.cuando, o.nombre, cuando(o.cuando)))
@@ -258,7 +260,7 @@ class Cerebro(private val ctx: Context, private val ajustes: Ajustes, val memori
         is Orden.BorrarNotas -> { val n = notasDe(o.cual); n.forEach { memoria.borrarNota(it.id) }; di(if (n.size == 1) "Nota borrada." else "Borré ${n.size} notas.") }
         is Orden.AgregarPendiente -> { memoria.agregarPendiente(o.texto.mayuscula()); di("Agregué ${o.texto} a tus pendientes.") }
         is Orden.LeerPendientes -> leer(memoria.pendientes(), "pendiente", "pendientes", "No tienes pendientes. Bien ahí.")
-        is Orden.CompletarPendiente -> parecida(memoria.pendientes(), o.cual).let { f -> if (f == null) di("No encontré ese pendiente.") else { memoria.completarPendiente(f.id); di("Listo, quité «${corta(f.texto)}».") } }
+        is Orden.CompletarPendiente -> parecida(memoria.pendientes(), o.cual).let { f -> if (f == null) di(if (mx.digipyme.bark.dia.OrdenesDia.hecho(ctx, o.cual)) "Hecho. Uno menos." else "No encontré ese pendiente.") else { memoria.completarPendiente(f.id); di("Listo, quité «${corta(f.texto)}».") } }
         is Orden.Recordar -> di(if (memoria.recordar(o.dato)) "Lo voy a recordar: ${o.dato}." else "Eso ya lo sabía.")
         is Orden.LeerRecuerdos -> leer(memoria.recuerdos(), "recuerdo tuyo", "recuerdos tuyos", "Todavía no me has pedido recordar nada.")
         is Orden.Olvidar -> { if (o.que == "todo") memoria.olvidarTodo() else recuerdosDe(o.que).forEach { memoria.olvidar(it.id) }; di("Olvidado.") }

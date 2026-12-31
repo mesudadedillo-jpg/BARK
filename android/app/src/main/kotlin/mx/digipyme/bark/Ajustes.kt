@@ -53,6 +53,16 @@ class Ajustes(ctx: Context) {
     /** Con cuál navegador abro las páginas que me enseñas. Vacío = el de siempre; [navegadorElegido] dice si ya me lo contestaste. */
     var navegador: String get() = datos.getString("navegador", "")!!; set(v) = datos.edit().putString("navegador", v).apply()
     var navegadorElegido get() = b("navegador_elegido", false); set(v) = p("navegador_elegido", v)
+    // Tu día
+    /** Que todas las alarmas suenen en Bark, y no en el reloj del teléfono. */
+    var alarmasPropias get() = b("alarmas_propias", false); set(v) = p("alarmas_propias", v)
+    /** El sonido de las alarmas nuevas: «dirección|nombre». Vacío = el del teléfono. */
+    var sonidoAlarma: String get() = datos.getString("sonido_alarma", "")!!; set(v) = datos.edit().putString("sonido_alarma", v).apply()
+    /** Al apagar la alarma de la mañana, decir cómo viene el día. */
+    var buenosDias get() = b("buenos_dias", true); set(v) = p("buenos_dias", v)
+    /** Avisar cuando toca algo del plan. */
+    var avisarPlan get() = b("avisar_plan", true); set(v) = p("avisar_plan", v)
+
     /** Que salga encima de la app que esté abierta al decir «Bark». */
     var asomarse get() = b("asomarse", true); set(v) = p("asomarse", v)
     /** Al abrirlo con el botón, preguntar «¿qué necesitas?» en voz alta. */

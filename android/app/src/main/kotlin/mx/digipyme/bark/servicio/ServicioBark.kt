@@ -325,6 +325,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
     /** Suelta el modelo de plática si está cargado. Vuelve solo cuando haga falta. */
     fun soltarPlatica(): Boolean = modelo.despierto.also { if (it) modelo.cerrar() }
 
+    fun callar() { principal.post { voz.callar() } }
     fun anunciar(t: String) { if (!ajustes.hablar) { Centro.responde(t); mostrar(t) } else if (Centro.estado != Estado.ESCUCHANDO) principal.post { val mio = ++turno; Centro.responde(t); Centro.fijar(Estado.HABLANDO); voz.decir(t) { if (mio == turno) volverAEsperar() } } }
 
     override fun dormir() { ajustes.atento = false; principal.postDelayed({ apagarSiCallado() }, 1500) }

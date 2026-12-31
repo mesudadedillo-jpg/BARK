@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Que la alarma se vea sobre la pantalla bloqueada -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Internet: bajar el modelo una vez y hablar con él dentro del mismo teléfono (127.0.0.1) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -238,6 +240,37 @@
             android:name="mx.digipyme.bark.medios.ServicioMedios"
             android:exported="false"
             android:foregroundServiceType="mediaProcessing|dataSync|microphone" />
+        <!-- Tu día: calendario, plan y alarmas -->
+        <activity
+            android:name="mx.digipyme.bark.dia.DiaActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="mx.digipyme.bark.dia.SuenaActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
+        <service
+            android:name="mx.digipyme.bark.dia.ServicioAlarma"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver
+            android:name="mx.digipyme.bark.dia.ReceptorAlarma"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="mx.digipyme.bark.dia.ReceptorPlan"
+            android:exported="false" />
         <service
             android:name="mx.digipyme.bark.musica.Reproductor"
             android:exported="false"

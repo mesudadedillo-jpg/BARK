@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import mx.digipyme.bark.dia.Alarma
+import mx.digipyme.bark.dia.Paso
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -19,10 +21,10 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         db.execSQL("CREATE TABLE contactos(nombre TEXT PRIMARY KEY, numero TEXT NOT NULL)")
         db.execSQL("CREATE TABLE avisos(id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, cuando INTEGER NOT NULL, texto TEXT NOT NULL)")
         db.execSQL("CREATE TABLE turnos(id INTEGER PRIMARY KEY AUTOINCREMENT, rol TEXT NOT NULL, texto TEXT NOT NULL, fecha INTEGER NOT NULL)")
-        db.execSQL(ENSENADAS); db.execSQL(SITIOS)
+        db.execSQL(ENSENADAS); db.execSQL(SITIOS); db.execSQL(PASOS); db.execSQL(ALARMAS)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) { if (de < 2) db.execSQL(ENSENADAS); if (de < 3) db.execSQL(SITIOS) }
+    override fun onUpgrade(db: SQLiteDatabase, de: Int, a: Int) { if (de < 2) db.execSQL(ENSENADAS); if (de < 3) { db.execSQL(SITIOS); db.execSQL(PASOS); db.execSQL(ALARMAS) } }
 
     /** Un nombre que le enseñaste y lo que abre: una página, o «app:» y el nombre de una app. [navegador]: su paquete, o vacío para el de siempre. */
     data class Sitio(val clave: String, val dicho: String, val url: String, val navegador: String)
@@ -35,6 +37,16 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
     fun ensenadas(): List<Ensenada> = readableDatabase.rawQuery("SELECT id, frase, pasos FROM ensenadas ORDER BY id", null).use { c -> buildList { while (c.moveToNext()) add(Ensenada(c.getLong(0), c.getString(1), c.getString(2).split('\n'))) } }
     fun ensenar(frase: String, pasos: List<String>) { writableDatabase.insertWithOnConflict("ensenadas", null, ContentValues().apply { put("frase", frase); put("pasos", pasos.joinToString("\n")) }, SQLiteDatabase.CONFLICT_REPLACE) }
     fun olvidarEnsenada(id: Long) = borrar("ensenadas", id)
+
+    // El plan del día y las alarmas que suenan aquí
+    private fun paso(c: android.database.Cursor) = Paso(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3), c.getInt(4), c.getInt(5) == 1)
+    fun pasos(desde: String, hasta: String): List<Paso> = readableDatabase.rawQuery("SELECT id, texto, dia, desde, dura, hecho FROM pasos WHERE dia BETWEEN ? AND ? ORDER BY dia, CASE WHEN desde < 0 THEN 9999 ELSE desde END, id", arrayOf(desde, hasta)).use { c -> buildList { while (c.moveToNext()) add(paso(c)) } }
+    fun paso(id: Long): Paso? = readableDatabase.rawQuery("SELECT id, texto, dia, desde, dura, hecho FROM pasos WHERE id=?", arrayOf("$id")).use { c -> if (c.moveToFirst()) paso(c) else null }
+    fun guardarPaso(p: Paso): Long = writableDatabase.insertWithOnConflict("pasos", null, ContentValues().apply { if (p.id > 0) put("id", p.id); put("texto", p.texto); put("dia", p.dia); put("desde", p.desde); put("dura", p.dura); put("hecho", if (p.hecho) 1 else 0) }, SQLiteDatabase.CONFLICT_REPLACE)
+    fun borrarPaso(id: Long) = borrar("pasos", id)
+    fun alarmas(): List<Alarma> = readableDatabase.rawQuery("SELECT id, minuto, dias, nombre, sonido, dicho, activa, fecha FROM alarmas ORDER BY minuto, id", null).use { c -> buildList { while (c.moveToNext()) add(Alarma(c.getLong(0), c.getInt(1), c.getInt(2), c.getString(3), c.getString(4), c.getString(5), c.getInt(6) == 1, c.getLong(7))) } }
+    fun guardarAlarma(a: Alarma): Long = writableDatabase.insertWithOnConflict("alarmas", null, ContentValues().apply { if (a.id > 0) put("id", a.id); put("minuto", a.minuto); put("dias", a.dias); put("nombre", a.nombre); put("sonido", a.sonido); put("dicho", a.dicho); put("activa", if (a.activa) 1 else 0); put("fecha", a.fecha) }, SQLiteDatabase.CONFLICT_REPLACE)
+    fun borrarAlarma(id: Long) = borrar("alarmas", id)
 
     private fun insertar(tabla: String, vararg pares: Pair<String, Any>): Long = writableDatabase.insertOrThrow(tabla, null, ContentValues().apply {
         for ((k, v) in pares) if (v is Long) put(k, v) else put(k, v.toString())
@@ -99,6 +111,7 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         for (t in TABLAS) put(t, JSONArray(filas(t).map { JSONObject().put("texto", it.texto).put("fecha", it.fecha) }))
         put("contactos", JSONObject(contactos()))
         put("sitios", JSONArray(sitios().map { JSONObject().put("clave", it.clave).put("dicho", it.dicho).put("url", it.url).put("navegador", it.navegador) }))
+        put("plan", JSONArray(pasos("0000", "9999").map { JSONObject().put("texto", it.texto).put("dia", it.dia).put("desde", it.desde).put("dura", it.dura).put("hecho", it.hecho) }))
         put("ensenadas", JSONObject(ensenadas().associate { it.frase to it.pasos.joinToString("\n") }))
     }.toString(2)
 
@@ -114,10 +127,13 @@ class Memoria(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "bark.db"
         }
         o.optJSONObject("contactos")?.let { c -> for (k in c.keys()) { guardarContacto(k, c.getString(k)); n++ } }
         o.optJSONObject("ensenadas")?.let { c -> for (k in c.keys()) { ensenar(k, c.getString(k).split('\n')); n++ } }
+        o.optJSONArray("plan")?.let { a -> val ya = pasos("0000", "9999").map { it.dia + it.texto }.toSet(); for (i in 0 until a.length()) { val p = a.getJSONObject(i); if (p.getString("dia") + p.getString("texto") !in ya && Regex("\\d{4}-\\d\\d-\\d\\d").matches(p.getString("dia"))) { guardarPaso(Paso(0, p.getString("texto"), p.getString("dia"), p.optInt("desde", -1), p.optInt("dura", 45), p.optBoolean("hecho"))); n++ } } }
         o.optJSONArray("sitios")?.let { a -> for (i in 0 until a.length()) { val s = a.getJSONObject(i); val u = s.getString("url"); if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("app:")) { guardarSitio(Sitio(s.getString("clave"), s.getString("dicho"), u, s.optString("navegador"))); n++ } } }
         return n
     }
 
     private companion object { val TABLAS = listOf("notas", "pendientes", "recuerdos"); const val ENSENADAS = "CREATE TABLE ensenadas(id INTEGER PRIMARY KEY AUTOINCREMENT, frase TEXT NOT NULL UNIQUE, pasos TEXT NOT NULL)"
+        const val PASOS = "CREATE TABLE pasos(id INTEGER PRIMARY KEY AUTOINCREMENT, texto TEXT NOT NULL, dia TEXT NOT NULL, desde INTEGER NOT NULL, dura INTEGER NOT NULL, hecho INTEGER NOT NULL)"
+        const val ALARMAS = "CREATE TABLE alarmas(id INTEGER PRIMARY KEY AUTOINCREMENT, minuto INTEGER NOT NULL, dias INTEGER NOT NULL, nombre TEXT NOT NULL, sonido TEXT NOT NULL, dicho TEXT NOT NULL, activa INTEGER NOT NULL, fecha INTEGER NOT NULL)"
         const val SITIOS = "CREATE TABLE sitios(clave TEXT PRIMARY KEY, dicho TEXT NOT NULL, url TEXT NOT NULL, navegador TEXT NOT NULL)" }
 }

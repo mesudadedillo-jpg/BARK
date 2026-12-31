@@ -78,8 +78,12 @@ object OrdenesConectores : Modulo {
         return when (o.accion) {
             "abrir" -> pantalla("Aquí están tus conectores.")
             "agenda" -> {
+                val r = Agenda.rango(o["dicho"])
+                // Lo que hay en tu plan y en tus avisos también cuenta como tu día.
+                val mio = if (!r.unDia) emptyList() else mx.digipyme.bark.datos.Memoria(ctx).use { m -> mx.digipyme.bark.dia.Dia(ctx, m).de(r.desde).filter { !it.hecho && it.de != mx.digipyme.bark.dia.Dia.De.ALARMA && it.de != mx.digipyme.bark.dia.Dia.De.CALENDARIO } }
+                if (mio.isNotEmpty()) return Respuesta(mx.digipyme.bark.datos.Memoria(ctx).use { m -> mx.digipyme.bark.dia.Dia(ctx, m).leer(r.desde, r.dicho) })
                 if (!tel.veCalendario) return pantalla(SIN_CAL)
-                val r = Agenda.rango(o["dicho"]); val ahora = LocalDateTime.now(); val l = tel.eventos(r.desde, r.hasta).filter { it.todoElDia || it.fin >= ahora || r.desde > ahora.toLocalDate() }
+                 val ahora = LocalDateTime.now(); val l = tel.eventos(r.desde, r.hasta).filter { it.todoElDia || it.fin >= ahora || r.desde > ahora.toLocalDate() }
                 if (l.isEmpty()) return Respuesta("No tienes nada para ${r.dicho}.")
                 val x = l.take(8).joinToString(". ") { e -> (if (r.unDia) "" else dia(e.inicio.toLocalDate()) + ", ") + decir(e) } + if (l.size > 8) ". Y ${l.size - 8} más" else ""
                 Respuesta("${if (l.size == 1) "Tienes una cosa" else "Tienes ${l.size} cosas"} para ${r.dicho}: $x.")

@@ -12,6 +12,11 @@ import android.widget.TextView
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import mx.digipyme.bark.datos.Memoria
+import mx.digipyme.bark.dia.Alarma
+import mx.digipyme.bark.dia.Alarmas
+import mx.digipyme.bark.dia.DiaActivity
+import mx.digipyme.bark.dia.ServicioAlarma
+import mx.digipyme.bark.dia.SuenaActivity
 import mx.digipyme.bark.servicio.ServicioBark
 import mx.digipyme.bark.ui.AjustesActivity
 import mx.digipyme.bark.ui.BuscarActivity
@@ -27,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+import java.time.LocalDate
 
 /** Recorre toda la app: que cada opción abra su pantalla y esté ahí, que nada se salga ni quede chico para el dedo, y toma fotos. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -123,6 +129,31 @@ class PruebaPantallas : ConBark() {
         val n = Memoria(ctx).use { it.exportar() }; assertTrue(n.contains("ejemplo.edu.mx"))
         abrir(Intent(ctx, AjustesActivity::class.java).putExtra("ir", "ensenado"), AjustesActivity::class.java); ver("89_ensenado"); SystemClock.sleep(300)
         prender(); pedir("olvida la página de mi escuela"); assertEquals("Ya no la recuerdo.", pedir("sí", contesta = true)); assertEquals(1, Memoria(ctx).use { it.sitios() }.size); acabar()
+    }
+
+    /** Un plan platicado, el calendario y alarmas que de verdad suenan, también con el teléfono bloqueado. */
+    @Test fun g_tuDia() {
+        Ajustes(ctx).apply { bienvenida = true; hablar = false; alarmasPropias = false; sonidoAlarma = ""; avisarPlan = true }; val hoy = LocalDate.now(); val man = hoy.plusDays(1).toString()
+        Memoria(ctx).use { m -> m.pasos("0000", "9999").forEach { m.borrarPaso(it.id) }; m.alarmas().forEach { Alarmas.quitar(ctx, m, it.id) } }; prender()
+        assertEquals("Lo acomodé así. ¿Lo dejo?", pedir("Hazme un plan para mañana: gimnasio una hora, tarea de cálculo y súper a las 5 de la tarde")); assertEquals(3, Centro.tarjetas.size); SystemClock.sleep(500); ver("90_plan")
+        assertEquals("Lo cambié. ¿Lo dejo así?", pedir("mueve gimnasio a las 7 de la noche", contesta = true)); assertEquals("Listo, lo agregué. ¿Lo dejo así?", pedir("agrega lavar la ropa", contesta = true)); assertEquals("Lo quité. ¿Lo dejo así?", pedir("quita la tarea", contesta = true))
+        assertEquals("Listo, ya está en tu plan.", pedir("sí", contesta = true)); Memoria(ctx).use { m -> val l = m.pasos(man, man); Log.i("BarkPrueba", "plan: $l"); assertEquals(setOf("Gimnasio", "Súper", "Lavar la ropa"), l.map { it.texto }.toSet()); assertEquals(19 * 60, l.first { it.texto == "Gimnasio" }.desde) }
+        esperar(10_000, "abrir tu día") { arriba() is DiaActivity }; SystemClock.sleep(900); ver("91_dia")
+        toca("Ya hice Gimnasio"); assertTrue(Memoria(ctx).use { it.pasos(man, man) }.first { it.texto == "Gimnasio" }.hecho); ver("92_dia_hecho"); toca("Agregar"); foto("93_agregar"); shell("input keyevent BACK"); SystemClock.sleep(500); toca("Mes"); ver("94_mes")
+        prender(); val r = pedir("qué tengo planeado mañana"); assertTrue(r, "súper" in r.lowercase()); assertEquals("Lo quité de tu plan.", pedir("quita el súper de mi plan de mañana"))
+
+        val a = pedir("pon una alarma de lunes a viernes a las 6 de la mañana con campana"); assertTrue(a, a.startsWith("Alarma puesta")); SystemClock.sleep(400); ver("95_alarma_puesta"); val x = Memoria(ctx).use { it.alarmas() }.single(); assertEquals(31, x.dias); assertEquals("bark:campana", x.sonido); assertEquals(360, x.minuto)
+        assertEquals("Aquí están tus alarmas.", pedir("qué alarmas tengo")); esperar(10_000, "abrir alarmas") { arriba() is DiaActivity }; SystemClock.sleep(700); ver("96_alarmas"); bajar(); foto("96_alarmas_b")
+        abrir(Intent(ctx, DiaActivity::class.java).putExtra("ver", "alarmas").putExtra("id", x.id), DiaActivity::class.java); ver("97_editar_alarma"); toca("Oír Pulso".takeIf { t -> todas().any { it.contentDescription == t } } ?: todas().first { it.contentDescription?.startsWith("Oír") == true }.contentDescription.toString()); SystemClock.sleep(600); bajar(); foto("97_editar_alarma_b")
+
+        // Suena de verdad: primero con la app abierta, y luego con el teléfono bloqueado.
+        fun enUnRato(n: String) = Memoria(ctx).use { m -> val t = java.time.LocalDateTime.now().plusSeconds(6); Alarmas.guardar(ctx, m, Alarma(0, t.hour * 60 + t.minute, 0, n, "bark:amanecer", "Amanecer", true, System.currentTimeMillis() + 6000)) }
+        prender(); enUnRato("Levantarme"); esperar(20_000, "que suene") { ServicioAlarma.sonando != null }; esperar(10_000, "ver la alarma") { SuenaActivity.actual != null }; SystemClock.sleep(1200); foto("98_suena"); assertTrue("no se oye", ServicioAlarma.suena.isNotEmpty())
+        assertEquals("Va, cinco minutos más.", pedir("cinco minutos más")); esperar(8_000, "que se calle") { ServicioAlarma.sonando == null }; SystemClock.sleep(600)
+        shell("input keyevent SLEEP"); SystemClock.sleep(1500); enUnRato("Tomar el camión"); esperar(25_000, "que suene bloqueado") { ServicioAlarma.sonando != null }; SystemClock.sleep(3500); foto("99_suena_bloqueado"); Log.i("BarkPrueba", "bloqueado: pantalla ${SuenaActivity.actual != null}, suena ${ServicioAlarma.suena}")
+        val s = SuenaActivity.actual ?: throw AssertionError("bloqueado no se vio la alarma"); shell("input swipe 360 ${ctx.resources.displayMetrics.heightPixels / 2} ${ctx.resources.displayMetrics.widthPixels - 20} ${ctx.resources.displayMetrics.heightPixels / 2} 300"); SystemClock.sleep(900)
+        if (ServicioAlarma.sonando != null) { Log.w("BarkPrueba", "el gesto no la apagó"); ins.runOnMainSync { s.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_DOWN)) } }; esperar(8_000, "apagarla") { ServicioAlarma.sonando == null }
+        shell("input keyevent WAKEUP"); shell("wm dismiss-keyguard"); SystemClock.sleep(900); Memoria(ctx).use { m -> m.alarmas().forEach { Alarmas.quitar(ctx, m, it.id) } }; acabar()
     }
 
     @Test fun h_chicoYLetraGrande() {

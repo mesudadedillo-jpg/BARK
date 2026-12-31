@@ -101,7 +101,7 @@ class ReceptorAviso : BroadcastReceiver() {
 class ReceptorArranque : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        Memoria(ctx).use { Avisos.restaurar(ctx, it) }
+        Memoria(ctx).use { Avisos.restaurar(ctx, it); mx.digipyme.bark.dia.Alarmas.restaurar(ctx, it); mx.digipyme.bark.dia.Avisar.restaurar(ctx, it) }
         runCatching { mx.digipyme.bark.limpieza.AvisoLimpieza.programar(ctx) }
         if (mx.digipyme.bark.Ajustes(ctx).atento && !BarkInteraccion.esAsistente(ctx)) Avisos.ofrecerVolver(ctx)
     }

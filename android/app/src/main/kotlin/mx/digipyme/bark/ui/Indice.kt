@@ -5,6 +5,7 @@ import android.content.Intent
 import mx.digipyme.bark.R
 import mx.digipyme.bark.cerebro.Guias
 import mx.digipyme.bark.conectores.ConectoresActivity
+import mx.digipyme.bark.dia.DiaActivity
 import mx.digipyme.bark.documentos.DocumentosActivity
 import mx.digipyme.bark.limpieza.LimpiarActivity
 import mx.digipyme.bark.medios.FotosActivity
@@ -53,6 +54,8 @@ object Indice {
         h("Escanear", "Foto de una hoja a PDF derecho", R.drawable.i_escanear, "escaner camara hoja pdf papel digitalizar", DocumentosActivity::class.java, "ver" to "escanear"),
         h("Música", "Tus canciones, listas y artistas", R.drawable.i_musica, "canciones rolas reproductor listas playlist mp3 tocar", MusicaActivity::class.java),
         h("Notas y pendientes", "Lo que me pediste apuntar", R.drawable.i_nota, "nota pendiente tarea lista apuntar recuerdos compras", NotasActivity::class.java, "ver" to "notas"),
+        h("Tu día", "Calendario, plan y lo que sigue", R.drawable.i_calendario, "calendario agenda plan planes organizar horario mes semana citas eventos", DiaActivity::class.java),
+        h("Alarmas", "Con el sonido o la canción que elijas", R.drawable.i_alarma, "alarma despertador sonido tono cancion despertar", DiaActivity::class.java, "ver" to "alarmas"),
         h("Recordatorios", "Lo que te voy a avisar y cuándo", R.drawable.i_campana, "alarma aviso temporizador recordar avisar", NotasActivity::class.java, "ver" to "avisos"),
         h("Limpiar", "Liberar espacio y que vaya más rápido", R.drawable.i_limpiar, "limpieza espacio lleno lento acelerar optimizar basura borrar memoria repetidos", LimpiarActivity::class.java),
         h("Audio a texto", "Clases, juntas y notas de voz", R.drawable.i_audiotexto, "transcribir transcripcion grabar grabadora clase junta nota de voz whatsapp dictar", MediosActivity::class.java, "ver" to "audio"),
@@ -93,7 +96,7 @@ object Indice {
         val m = (HERRAMIENTAS + AJUSTES.filter { it.a.con.toMap()["cual"] == null }).associateBy { it.titulo }; fun l(t: String, vararg o: String) = t to o.map { m.getValue(it) }
         listOf(l("Documentos", "Documentos", "Abrir un documento", "Crear un documento", "Escanear", "Fotos a PDF", "Unir PDF", "Portadas"),
             l("Música, video y fotos", "Música", "Listas de música", "Reproductor preferido", "Audio a texto", "Subtítulos", "Audio de un video", "Fotos"),
-            l("Tu día", "Notas y pendientes", "Pendientes", "Recordatorios", "Recuerdos y números", "Conectores", "Mis órdenes"),
+            l("Tu día", "Tu día", "Alarmas", "Notas y pendientes", "Pendientes", "Recordatorios", "Recuerdos y números", "Conectores", "Mis órdenes"),
             l("Tu teléfono", "Limpiar", "Buscar basura", "Archivos repetidos", "Archivos pesados", "Papelera", "Revisar mis apps", "Apps que no uso", "Avisos de limpieza"),
             l("Bark", "Asistente en pantalla", "Escucha", "Voz", "IA externa", "Permisos opcionales", "Qué puedo hacer", "Todo"))
     }
@@ -180,7 +183,7 @@ object Indice {
     }
 
     /** La pantalla de la que habla cada guía, para abrirla desde los pasos. */
-    private val DE_GUIA = mapOf("Poner música" to "Música", "Alarmas y recordatorios" to "Recordatorios", "Notas y pendientes" to "Notas y pendientes", "Enseñarme cosas" to "Mis órdenes", "Enseñarme páginas y nombres" to "Mis órdenes", "IA externa" to "IA externa", "Tu calendario" to "Conectores", "Tus contactos" to "Conectores", "Conectar servicios" to "Conectores",
+    private val DE_GUIA = mapOf("Poner música" to "Música", "Alarmas y recordatorios" to "Recordatorios", "Notas y pendientes" to "Notas y pendientes", "Enseñarme cosas" to "Mis órdenes", "Enseñarme páginas y nombres" to "Mis órdenes", "Organizar tu día" to "Tu día", "Alarmas con tu sonido" to "Alarmas", "IA externa" to "IA externa", "Tu calendario" to "Conectores", "Tus contactos" to "Conectores", "Conectar servicios" to "Conectores",
         "Abrir y editar documentos" to "Documentos", "Corregir la ortografía" to "Documentos", "Imágenes en un documento" to "Documentos", "Páginas de un PDF" to "Documentos", "Editar un PDF" to "Documentos", "Unir, dividir y proteger un PDF" to "Documentos", "Presentaciones" to "Documentos", "Escanear hojas" to "Escanear", "Portadas" to "Portadas", "Leer en voz alta" to "Documentos", "Modo estudio" to "Documentos", "Regresar un documento a como estaba" to "Documentos", "Crear documentos" to "Crear un documento",
         "Limpiar el teléfono" to "Limpiar", "Hacer que el teléfono vaya más rápido" to "Limpiar", "Archivos repetidos" to "Archivos repetidos", "Revisar tus apps" to "Revisar mis apps", "Pasar audio a texto" to "Audio a texto", "Grabar una clase o una junta" to "Audio a texto", "Subtítulos para tus videos" to "Subtítulos", "Quitar el fondo y aligerar fotos" to "Fotos",
         "Música del teléfono" to "Música", "Elegir tu reproductor" to "Reproductor preferido", "Audio de un video" to "Audio de un video", "Encontrar cualquier opción" to "Todo")
