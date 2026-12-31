@@ -56,8 +56,8 @@ export class Presentar {
     if (this.herr === 'puntero') return this.laser(e); if (this.escribiendo) return this.sigue(e); if (!d.mov || d.o) return;
     if (this.z.k > 1) { const o = d.z ??= { ...this.z }; this.z.x = o.x + dx; this.z.y = o.y + dy; this.topes(); return this.escala(); } this.dx = this.i + (dx < 0 ? 1 : -1) < 0 ? dx * .25 : dx; this.pon(this.dx);
   }
-  sube(e) {
-    const d = this.dedos.get(e.pointerId); if (!d) return; this.dedos.delete(e.pointerId); clearTimeout(this.tl); if (e.clientX || e.clientY) { d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.mov = true; } // con el teléfono atrasado, el último movimiento puede llegar junto con soltar if (this.nada) { if (!this.dedos.size) this.nada = false; return; }
+  sube(e) { // con el teléfono atrasado, el último movimiento puede llegar junto con soltar: cuenta hasta dónde llegó el dedo
+    const d = this.dedos.get(e.pointerId); if (!d) return; this.dedos.delete(e.pointerId); clearTimeout(this.tl); if (e.clientX || e.clientY) { d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.mov = true; } if (this.nada) { if (!this.dedos.size) this.nada = false; return; }
     if (this.dos) { if (this.dedos.size) return; const o = this.dos; this.dos = null; if (!o.lupa && Math.abs(o.corre || 0) > 60) this.va(o.corre < 0 ? 1 : -1); else if (this.z.k < 1.08) { this.z = { k: 1, x: 0, y: 0 }; this.escala(); } return; }
     if (this.escribiendo) return this.acaba(e); const dx = d.x - d.x0, ms = e.timeStamp - d.t; if (this.herr === 'puntero') { if (!this.raton) this.punto.hidden = true; if (!d.mov && ms < 300) this.va(d.x < this.W * .33 ? -1 : 1); return; }
     if (d.mov) { this.dx = 0; if (d.o || this.z.k > 1) return; if (Math.abs(dx) > this.W * .16 || Math.abs(dx) > 32 && Math.abs(dx) / ms > .35) this.va(dx < 0 ? 1 : -1, dx); else this.pon(0, true); return; } this.va(d.x < this.W * .33 ? -1 : 1);
