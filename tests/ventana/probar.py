@@ -7,6 +7,7 @@ No la corre unittest: necesita `playwright` y un navegador instalado. La usa .gi
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
