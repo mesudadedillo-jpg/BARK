@@ -773,6 +773,7 @@ def tu_dia(e):
     igual(next(p["desde"] for p in D.PASOS.leer() if p["texto"] == "Comer"), 930)
     c.p.locator(".d-pesta button", has_text="Mes").click()
     c.espera("document.querySelectorAll('.d-mes button').length === 42 && document.querySelector('.d-mes .evento')")
+    igual(c.js("Math.round((document.querySelector('.d-mes .evento').closest('button').getBoundingClientRect().left - document.querySelector('.d-mes button').getBoundingClientRect().left) / document.querySelector('.d-mes button').offsetWidth)"), m.weekday())
     c.foto("73-mes")
     c.p.locator(".d-pesta button", has_text="Alarmas").click()
     c.p.get_by_role("button", name="Nueva alarma").click()
