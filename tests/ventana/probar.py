@@ -1002,6 +1002,102 @@ def ventana_spotify(e):
         spotify.Control, spotify.buscar, spotify.poner, spotify.instalado = antes
 
 
+class Principal:
+    """La ventana de Bark de verdad, con su hilo de Tk, vista por Edge en una pantalla con escala de 150 %."""
+
+    def __init__(self, e, escala=1.5, ancho=1360, alto=860):
+        import threading
+        from interfaz import principal, ui
+        from interfaz.principal import permisos
+        self.dichas, self.ui, self.antes = [], ui, (ui.procesar_mensaje, ui.hablar)
+        ui.procesar_mensaje = self.contesta
+        ui.hablar = lambda t, *a, **k: self.dichas.append(t)
+        permisos.guardar_preferencia("nombre", "Joshua")
+        listo = threading.Event()
+
+        def corre():
+            principal.nitido()
+            self.b = principal.crear(mostrar=False)
+            listo.set()
+            self.b.ejecutar()
+            self.b.s.soltar()
+            self.b.s.cerrar()
+            self.b.termino = True
+        threading.Thread(target=corre, daemon=True).start()
+        assert listo.wait(40), "no arrancó"
+        self.ctx = e.ctx.browser.new_context(viewport={"width": ancho, "height": alto}, device_scale_factor=escala, locale="es-MX")
+        self.p, self.errores = self.ctx.new_page(), []
+        self.p.on("pageerror", lambda x: self.errores.append(str(x.stack or x)[:700]))
+        self.p.on("console", lambda m: self.errores.append(m.text[:500]) if m.type in ("error", "warning") and "GPU stall" not in m.text else None)
+        self.p.goto(self.b.s.direccion(self.b.v))
+        self.p.wait_for_selector(".escribe textarea")
+
+    espera, js, foto = Editor.espera, Editor.js, Editor.foto
+
+    def contesta(self, t, *a, **k):
+        if "borra" in t:
+            return "Borrado." if self.b._pedir_permiso("Borrar 3 archivos temporales") else "No borré nada."
+        time.sleep(0.4)
+        return f"Me dijiste: {t}.\nEsto lo **pensé** en tu PC."
+
+    def cierra(self):
+        self.ui.procesar_mensaje, self.ui.hablar = self.antes
+        self.ctx.close()
+
+
+@prueba
+def ventana_principal(e):
+    from nucleo import mirada
+    c = Principal(e)
+    clima = {"ciudad": "Tulancingo", "region": "Hidalgo", "temperatura": 17.4, "sensacion": 16, "humedad": 52, "viento": 9, "descripcion": "parcialmente nublado", "icono": "⛅",
+             "dias": [{"nombre": n, "maxima": a, "minima": b, "lluvia": 10, "icono": "☀"} for n, a, b in (("Hoy", 21, 7), ("Mañana", 22, 8), ("Pasado", 19, 6))]}
+    c.b.raiz.after(0, lambda: c.b._mostrar_clima(clima))
+    c.espera("document.querySelector('.k-lugar').textContent === 'Tulancingo'")
+    c.p.wait_for_timeout(4500)
+    c.foto("50-principal")
+    lienzo = c.js("(() => { const c = document.querySelector('.orbe-c'), r = c.getBoundingClientRect(); return [c.width / r.width, c.classList.contains('sin-gl')]; })()")
+    assert lienzo[0] > 1.2, f"el orbe sale borroso: {lienzo}"
+    c.p.locator(".escribe textarea").fill("hola, ¿cómo vas?")
+    c.p.keyboard.press("Enter")
+    c.espera("document.querySelectorAll('.h-m.bk').length > 1")
+    c.p.wait_for_timeout(600)
+    c.foto("51-principal-chat")
+    assert "**" not in c.p.locator(".hilo").inner_text() and c.dichas, c.p.locator(".hilo").inner_text()
+    c.p.locator(".escribe textarea").fill("borra lo que sobra")
+    c.p.keyboard.press("Enter")
+    c.p.locator("#cajon button", has_text="Sí, permitir").wait_for()
+    c.foto("52-principal-permiso")
+    c.p.locator("#cajon button", has_text="No").last.click()
+    c.espera("document.querySelector('.hilo').textContent.includes('No borré nada.')")
+    c.p.locator("#menu button", has_text="Ajustes").click()
+    c.p.wait_for_selector(".a-clave")
+    c.foto("53-ajustes")
+    antes = c.b.leer_respuestas.get()
+    c.p.get_by_role("switch", name="Leer mis respuestas en voz alta").click()
+    c.espera("!document.querySelector('#tostada').hidden")
+    assert c.b.leer_respuestas.get() != antes and c.b.lectura_activa != antes
+    assert not c.js("[...document.querySelectorAll('.a-clave input')].some(x => x.value)"), "una clave llegó a la página"
+    for pagina, espera in (("inicio", ".c-pieza"), ("memoria", ".d-pesta"), ("conectores", ".x-l"), ("dia", ".d-tira"), ("medios", ".m-tres"), ("limpieza", ".c-caja")):
+        c.js("k => { location.hash = k; }", pagina)
+        c.p.wait_for_selector(espera, timeout=20000)
+        c.foto(f"54-{pagina}")
+        igual(c.p.title(), "Bark")
+    c.js("location.hash = 'bark'")
+    c.p.wait_for_selector(".h-m.bk")
+    c.b._alternar_voz = lambda: None
+    c.p.keyboard.press("F11")
+    c.b.raiz.after(0, lambda: (c.b._cambiar_estado("hablando"), c.b.orbe.fijar_subtitulos("¿Qué tengo mañana?", "Mañana tienes clase a las 8 y entregas la práctica de Estructura de Datos.")))
+    c.espera("document.querySelector('.sub-bk').textContent.includes('Mañana')")
+    c.p.wait_for_timeout(1500)
+    c.foto("55-modo-voz")
+    igual(c.errores, [])
+    fin = time.monotonic()
+    c.cierra()
+    while not getattr(c.b, "termino", False) and time.monotonic() - fin < 25:
+        time.sleep(.2)
+    assert getattr(c.b, "termino", False), "cerrar la ventana no cerró a Bark"
+
+
 @prueba
 def centro_actualizaciones(e):
     antes = actualizador.revisar, actualizador.bajar

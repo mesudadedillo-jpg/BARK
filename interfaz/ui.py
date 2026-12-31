@@ -288,6 +288,15 @@ class VentanaBark:
         if getattr(self, "_cerrando", False):
             return
         self._cerrando = True
+        self._apagar_motores()
+        try:
+            self.raiz.withdraw()  # desaparece al instante; se destruye cuando Tk termina el evento
+            self.raiz.after(60, self.raiz.destroy)
+        except tk.TclError:
+            pass
+
+    def _apagar_motores(self):
+        """Suelta el micrófono, la bocina, la cámara y los controles multimedia."""
         self.detener_voz.set()
         if self.motor_atento:
             self.motor_atento.terminar()
@@ -298,11 +307,6 @@ class VentanaBark:
         self.medios.detener()
         if self.vision.activa:
             self.vision.detener()
-        try:
-            self.raiz.withdraw()  # desaparece al instante; se destruye cuando Tk termina el evento
-            self.raiz.after(60, self.raiz.destroy)
-        except tk.TclError:
-            pass
 
     # ============================================================
     # Construcción del HUD
@@ -1179,9 +1183,10 @@ class VentanaBark:
         """Fija la ciudad del clima (la ubicación por IP puede marcar otro municipio)."""
         actual = os.getenv("BARK_CIUDAD", "") or (self._clima or {}).get("ciudad", "")
         ciudad = simpledialog.askstring("Ciudad del clima", "¿En qué ciudad o municipio estás?", initialvalue=actual, parent=self.raiz)
-        if not ciudad or not ciudad.strip():
-            return
-        ciudad = ciudad.strip()
+        if ciudad and ciudad.strip():
+            self._fijar_ciudad(ciudad.strip())
+
+    def _fijar_ciudad(self, ciudad: str):
         self.clima_desc.config(text="Buscando…")
 
         def trabajo():
@@ -1702,11 +1707,15 @@ class VentanaBark:
                                 if self.estado == "hablando" else None)
             threading.Thread(target=leer, daemon=True).start()
 
+    def _preguntar(self, titulo: str, texto: str) -> bool:
+        """Sí o no, desde el hilo de la ventana. La página de Bark la cambia por un aviso suyo."""
+        return messagebox.askyesno(titulo, texto)
+
     def _pedir_permiso(self, descripcion):
         resultado = threading.Event()
         respuesta = {"valor": False}
         def dialogo():
-            respuesta["valor"] = messagebox.askyesno("Permiso requerido", f"Bark quiere realizar:\n\n{descripcion}\n\n¿Autorizas?")
+            respuesta["valor"] = self._preguntar("Permiso requerido", f"Bark quiere realizar:\n\n{descripcion}\n\n¿Autorizas?")
             resultado.set()
         self.raiz.after(0, dialogo)
         resultado.wait()
@@ -1719,13 +1728,13 @@ class VentanaBark:
     def _permiso_dispositivo(self, clave: str, capacidad: str, explicacion: str) -> bool:
         """Pide el permiso la primera vez y comprueba que Windows no bloquee el dispositivo."""
         if permisos.consentimiento(clave) is not True:
-            if not messagebox.askyesno("Permiso de Bark", explicacion + "\n\n¿Permites que Bark lo use?"):
+            if not self._preguntar("Permiso de Bark", explicacion + "\n\n¿Permites que Bark lo use?"):
                 permisos.guardar_consentimiento(clave, False)
                 self._agregar("Sistema", "Permiso no concedido. Puedes cambiarlo en «Permisos de micrófono y cámara».", "sistema")
                 return False
             permisos.guardar_consentimiento(clave, True)
         if permisos.estado_windows(capacidad) == "denegado":
-            if messagebox.askyesno("Windows bloquea el acceso", permisos.explicar_bloqueo(capacidad) + "\n\n¿Abro esa configuración ahora?"):
+            if self._preguntar("Windows bloquea el acceso", permisos.explicar_bloqueo(capacidad) + "\n\n¿Abro esa configuración ahora?"):
                 permisos.abrir_ajustes_privacidad(capacidad)
             self._agregar("Sistema", permisos.explicar_bloqueo(capacidad), "sistema")
             return False
@@ -1789,7 +1798,7 @@ class VentanaBark:
 
     def _descargar_modelo(self):
         modelo = config.MODELO_RECOMENDADO
-        if not messagebox.askyesno(
+        if not self._preguntar(
             "Descargar modelo local",
             f"Tu equipo tiene {config.EQUIPO.ram_total_gb:.0f} GB de RAM. El modelo adecuado es:\n\n"
             f"{modelo.nombre} · {modelo.tamano_gb:.1f} GB\n{modelo.descripcion}\n\n"
@@ -1806,7 +1815,7 @@ class VentanaBark:
             self._agregar("Sistema", "Ya tienes las voces recomendadas para tu equipo. Elige una en «Voz sin internet».", "sistema")
             return
         lista = "\n".join(f"• {v.clave} (~{v.tamano_mb} MB): {v.descripcion}" for v in pendientes)
-        if not messagebox.askyesno("Descargar voces", f"Voces recomendadas para tu equipo:\n\n{lista}\n\n"
+        if not self._preguntar("Descargar voces", f"Voces recomendadas para tu equipo:\n\n{lista}\n\n"
                                    "Se descargarán de huggingface.co/rhasspy/piper-voices. ¿Continuar?"):
             return
 
@@ -2170,7 +2179,7 @@ class VentanaBark:
         threading.Thread(target=probar, daemon=True).start()
 
     def _reiniciar_bark(self):
-        if not messagebox.askyesno(
+        if not self._preguntar(
             "Reiniciar Bark",
             "Se detendrá el modo voz y se reiniciará Bark. El historial guardado no se borra. ¿Continuar?",
         ):
@@ -2185,4 +2194,12 @@ class VentanaBark:
 
 
 def iniciar_interfaz():
+    """La ventana de Bark es una página en Edge (nítida en cualquier pantalla); esta de Tk queda por si no hay navegador."""
+    try:
+        from interfaz import principal
+        if principal.iniciar():
+            return
+    except Exception as error:  # noqa: BLE001
+        import traceback
+        print(f"[BARK] No pude abrir la ventana nueva, uso la de respaldo: {error}\n{traceback.format_exc()}")
     VentanaBark().ejecutar()

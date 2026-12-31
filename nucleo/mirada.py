@@ -387,12 +387,13 @@ if ES_WINDOWS:
     def ventana_actual() -> int:
         return int(_u.GetForegroundWindow() or 0)
 
-    def buscar_ventana(titulo: str) -> int:
+    def buscar_ventana(titulo: str, exacto: bool = False) -> int:
         r: list[int] = []
 
         @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
         def ve(h, _):
-            if titulo_de(h).startswith(titulo) and programa_de(h).lower() in ("msedge.exe", "chrome.exe", "brave.exe"):
+            t = titulo_de(h)
+            if (t == titulo if exacto else t.startswith(titulo)) and programa_de(h).lower() in ("msedge.exe", "chrome.exe", "brave.exe"):
                 r.append(int(h))
             return not r
 
@@ -464,7 +465,7 @@ else:  # para poder probar lo demás en otros sistemas
     def ventana_actual() -> int: return 0
     def ventana_de_trabajo() -> int: return 0
     def al_frente(hwnd: int) -> bool: return False
-    def buscar_ventana(titulo: str) -> int: return 0
+    def buscar_ventana(titulo: str, exacto: bool = False) -> int: return 0
     def poner_encima(hwnd: int, junto: int, ancho: int, alto: int) -> None: pass
     def esconder(hwnd: int) -> None: pass
     def existe(hwnd: int) -> bool: return False

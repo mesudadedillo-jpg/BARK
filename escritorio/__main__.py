@@ -82,6 +82,23 @@ def abrir(s, d: dict) -> None:
         v.avisar(str(d.get("que") or "inicio"), **(d.get("datos") or {}))
 
 
+def registrar(s):
+    """Desde ahora los pedidos de otras ventanas llegan a este servidor, si no hay otro atendiendo. Regresa cómo dejar de hacerlo."""
+    estado = _estado()
+    if pedir_al_abierto("vivo", {}) is None:
+        temporal = estado.with_suffix(".nuevo")
+        temporal.write_text(json.dumps({"puerto": s.puerto, "clave": s.clave, "pid": os.getpid()}), encoding="utf-8")
+        os.replace(temporal, estado)
+
+    def soltar() -> None:
+        try:
+            if json.loads(estado.read_text(encoding="utf-8")).get("pid") == os.getpid():
+                estado.unlink()
+        except (OSError, ValueError):
+            pass
+    return soltar
+
+
 def principal(args: list[str]) -> int:
     orden: dict = {}
     if args[:1] == ["--pagina"] and len(args) > 1:
@@ -98,10 +115,7 @@ def principal(args: list[str]) -> int:
         return 0
     s = crear()
     s.arrancar()
-    estado = _estado()
-    temporal = estado.with_suffix(".nuevo")
-    temporal.write_text(json.dumps({"puerto": s.puerto, "clave": s.clave, "pid": os.getpid()}), encoding="utf-8")
-    os.replace(temporal, estado)
+    soltar = registrar(s)
     from nucleo import mirada
     mirada.atajo(lambda: s.encima.aparecer(mirada.ventana_de_trabajo()))
     abrir(s, orden)
@@ -111,11 +125,7 @@ def principal(args: list[str]) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        try:
-            if json.loads(estado.read_text(encoding="utf-8")).get("pid") == os.getpid():
-                estado.unlink()
-        except (OSError, ValueError):
-            pass
+        soltar()
         s.cerrar()
     return 0
 
