@@ -13,13 +13,14 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
 import android.provider.MediaStore
+import mx.digipyme.bark.sistema
 import android.provider.MediaStore.Files.FileColumns as F
 
 enum class Tipo(val nombre: String) { FOTO("Fotos"), VIDEO("Videos"), AUDIO("Audios"), DOCUMENTO("Documentos"), OTRO("Otros") }
 
-data class Cosa(val id: Long, val nombre: String, val ruta: String, val tamano: Long, val fecha: Long, val tipo: Tipo, val mime: String) {
+data class Cosa(val id: Long, val nombre: String, val ruta: String, val tamano: Long, val fecha: Long, val tipo: Tipo, val mime: String, /** No está en el índice de Android: se lee y se borra por su ruta, y no pasa por la papelera. */ val suelto: Boolean = false) {
     val carpeta get() = ruta.substringBeforeLast('/').substringAfterLast('/')
-    val uri: Uri get() = ContentUris.withAppendedId(when (tipo) {
+    val uri: Uri get() = if (suelto) Uri.fromFile(java.io.File(ruta)) else ContentUris.withAppendedId(when (tipo) {
         Tipo.FOTO -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI; Tipo.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI; Tipo.AUDIO -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         else -> MediaStore.Files.getContentUri("external") }, id)
 }
@@ -43,6 +44,14 @@ class Almacen(private val ctx: Context) {
     fun espacio(): Espacio = StatFs(Environment.getDataDirectory().path).let { Espacio(it.totalBytes, it.availableBytes) }
 
     fun todo(): List<Cosa> = leer(false)
+
+    /** El almacenamiento del teléfono y la tarjeta, si hay. Android no deja entrar a los datos internos de otras apps. */
+    private fun raices(): List<java.io.File> = (if (Build.VERSION.SDK_INT >= 30) ctx.sistema<android.os.storage.StorageManager>().storageVolumes.filter { it.state == Environment.MEDIA_MOUNTED }.mapNotNull { it.directory } else emptyList()).ifEmpty { @Suppress("DEPRECATION") listOf(Environment.getExternalStorageDirectory()) }
+    fun recorrer(avance: (Int, Long) -> Unit, seguir: () -> Boolean): Rastreo.Reporte = Rastreo.recorrer(raices(), { p -> runCatching { ctx.packageManager.getPackageInfo(p, 0) }.isSuccess }, avance = avance, seguir = seguir)
+
+    /** Lo que se encontró por su carpeta, con su número del índice cuando lo tiene: así puede ir a la papelera. */
+    fun comoCosas(l: List<Rastreo.Suelto>, indice: Map<String, Cosa>, desde: Long): List<Cosa> { var n = desde; return l.map { s -> indice[s.ruta] ?: Cosa(--n, s.ruta.substringAfterLast('/'), s.ruta, s.tamano, s.fecha, if (s.carpeta) Tipo.OTRO else tipoDe(s.ruta), if (s.carpeta) CARPETA else "", true) } }
+    private fun tipoDe(ruta: String) = when (ruta.substringAfterLast('.', "").lowercase()) { "jpg", "jpeg", "png", "webp", "gif", "heic" -> Tipo.FOTO; "mp4", "3gp", "mkv", "webm", "mov" -> Tipo.VIDEO; "mp3", "m4a", "ogg", "opus", "wav", "aac", "flac" -> Tipo.AUDIO; else -> if (esDocumento("", ruta)) Tipo.DOCUMENTO else Tipo.OTRO }
     fun papelera(): List<Cosa> = if (hayPapelera) leer(true) else emptyList()
 
     private fun leer(tirados: Boolean): List<Cosa> {
@@ -65,6 +74,7 @@ class Almacen(private val ctx: Context) {
     /** A la papelera de Android, de donde se puede sacar durante 30 días. Antes de Android 11 no existe: ahí es definitivo. */
     fun tirar(l: List<Cosa>): Resultado = when {
         !hayPapelera -> borrar(l)
+        l.any { it.suelto } -> { val (sueltos, otros) = l.partition { it.suelto }; Resultado(borrar(sueltos).hechas + if (otros.isEmpty()) 0 else tirar(otros).hechas) }
         veTodo -> marcar(l, 1)
         else -> Resultado(0, MediaStore.createTrashRequest(r, l.map { it.uri }, true).intentSender)
     }
@@ -72,7 +82,7 @@ class Almacen(private val ctx: Context) {
 
     /** Definitivo. */
     fun borrar(l: List<Cosa>): Resultado = if (Build.VERSION.SDK_INT >= 30 && !veTodo) Resultado(0, MediaStore.createDeleteRequest(r, l.map { it.uri }).intentSender)
-        else Resultado(l.count { runCatching { r.delete(it.uri, null, null) > 0 }.getOrDefault(false) })
+        else Resultado(l.count { runCatching { if (it.suelto) java.io.File(it.ruta).delete() else r.delete(it.uri, null, null) > 0 }.getOrDefault(false) })
 
     private fun marcar(l: List<Cosa>, v: Int): Resultado {
         if (Build.VERSION.SDK_INT < 30) return Resultado(0)
@@ -80,6 +90,7 @@ class Almacen(private val ctx: Context) {
     }
 
     companion object {
+        const val CARPETA = "carpeta"
         private val EXT = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp", "epub")
         fun esDocumento(mime: String, ruta: String) = mime == "application/pdf" || mime.startsWith("text/") || "officedocument" in mime || "msword" in mime || "ms-excel" in mime || "ms-powerpoint" in mime || "opendocument" in mime || ruta.substringAfterLast('.', "").lowercase() in EXT
 

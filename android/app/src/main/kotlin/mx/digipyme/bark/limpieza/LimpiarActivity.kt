@@ -44,6 +44,7 @@ import kotlin.concurrent.thread
 class LimpiarActivity : Activity() {
     private lateinit var almacen: Almacen
     private var todo: List<Cosa>? = null
+    private var reporte: Rastreo.Reporte? = null
     private var viendo = "inicio"
     private var orden: Lista? = null
     private var grupos: List<List<Cosa>> = emptyList()
@@ -60,11 +61,11 @@ class LimpiarActivity : Activity() {
     private val guardadas = object : LruCache<Long, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(k: Long, v: Bitmap) = v.byteCount }
 
     override fun onCreate(b: Bundle?) { super.onCreate(b); almacen = Almacen(this); ir(b?.getString("ver") ?: intent.getStringExtra("ver") ?: "inicio") }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); todo = null; ir(i.getStringExtra("ver") ?: "inicio") }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); todo = null; reporte = null; ir(i.getStringExtra("ver") ?: "inicio") }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("ver", viendo) }
     override fun onStart() { super.onStart(); Pantallas.entra() }
     override fun onStop() { super.onStop(); Pantallas.sale() }
-    override fun onRestart() { super.onRestart(); if (pidiendo) { pidiendo = false; todo = null; ir(viendo) } else if (viendo == "apps" || viendo == "sin_usar" || viendo == "inicio") ir(viendo) } // volvió de dar un permiso o de desinstalar
+    override fun onRestart() { super.onRestart(); if (pidiendo) { pidiendo = false; todo = null; reporte = null; ir(viendo) } else if (viendo == "apps" || viendo == "sin_usar" || viendo == "inicio") ir(viendo) } // volvió de dar un permiso o de desinstalar
     override fun onDestroy() { vuelta++; fotos.shutdownNow(); super.onDestroy() }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (viendo == "inicio" || intent.getStringExtra("ver") == viendo) @Suppress("DEPRECATION") super.onBackPressed() else ir("inicio") }
 
@@ -83,6 +84,14 @@ class LimpiarActivity : Activity() {
     private fun conTodo(f: (List<Cosa>) -> Unit) {
         todo?.let { return f(it) }; val v = vuelta
         thread { val l = runCatching { almacen.todo() }.getOrDefault(emptyList()); runOnUiThread { if (v == vuelta && !isDestroyed) { todo = l; f(l) } } }
+    }
+
+    /** Con el permiso amplio recorre carpeta por carpeta, también lo oculto; sin él, solo lo que Android tiene en su índice. */
+    private fun conCarpetas(dice: (String) -> Unit, f: (List<Cosa>, Rastreo.Reporte?) -> Unit) = conTodo { t ->
+        val ya = reporte; if (!almacen.veTodo || ya != null) return@conTodo f(t, ya)
+        val v = vuelta; var antes = 0L
+        thread { val r = runCatching { almacen.recorrer({ n, b -> val x = android.os.SystemClock.uptimeMillis(); if (x - antes > 120) { antes = x; runOnUiThread { if (v == vuelta) dice("Llevo ${"%,d".format(n)} archivos revisados · ${peso(b)} de basura") } } }, { v == vuelta }) }.getOrNull()
+            runOnUiThread { if (v == vuelta && !isDestroyed) { reporte = r; f(t, r) } } }
     }
 
     // ------------------------------------------------------------ inicio
@@ -109,15 +118,16 @@ class LimpiarActivity : Activity() {
         val listas = Hud.columna(context); p.addView(listas)
         fun poner(t: List<Cosa>?) {
             listas.removeAllViews()
-            val l = Lista.entries.filter { it != Lista.PAPELERA || almacen.hayPapelera }.map { x -> x to if (t == null || x == Lista.REPETIDOS || x == Lista.PAPELERA) null else Criba.lista(x, t).let { y -> y.size to y.sumOf { it.tamano } } }
-            val orden = listOf(Lista.FACILES, Lista.REPETIDOS, Lista.PESADOS)
+            val l = Lista.entries.filter { it != Lista.FACILES && (it != Lista.PAPELERA || almacen.hayPapelera) }.map { x -> x to if (t == null || x == Lista.REPETIDOS || x == Lista.PAPELERA) null else Criba.lista(x, t).let { y -> y.size to y.sumOf { it.tamano } } }
+            listas.agregar(Hud.boton(context, "Buscar basura en todo el teléfono", Hud.VERDE) { ir(Lista.FACILES.id) }, 4)
+            val orden = listOf(Lista.REPETIDOS, Lista.PESADOS)
             for ((x, n) in l.sortedWith(compareBy({ orden.indexOf(it.first).let { i -> if (i < 0) 9 else i } }, { if (it.first == Lista.PAPELERA) 1 else 0 }, { -(it.second?.second ?: 0) }))) if (n == null || n.first > 0)
                 listas.agregar(renglon(x.titulo, when { n != null -> "${peso(n.second)} · ${n.first} ${if (n.first == 1) "archivo" else "archivos"}"; x == Lista.REPETIDOS -> "Copias idénticas; siempre se queda una"; x == Lista.PAPELERA -> "Lo borrado se guarda aquí 30 días"; else -> "" }) { ir(x.id) }, 8)
         }
         poner(null); if (almacen.veMedios) conTodo { poner(it) }
         if (!almacen.veTodo && Build.VERSION.SDK_INT >= 30) p.addView(Hud.columna(context).apply {
             agregar(Hud.texto(context, "Para ver también documentos, descargas e instaladores hace falta «Acceso a todos los archivos». Es opcional y es un permiso amplio: lo uso solo para esto y lo quitas ahí mismo. Sin él, solo fotos, videos y audios.", 13f, Hud.SUAVE), 14)
-            agregar(Hud.boton(context, "Abrir el permiso") { pidiendo = true; abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }, 8, WRAP_CONTENT)
+            agregar(Hud.boton(context, "Abrir el permiso") { pedirTodo() }, 8, WRAP_CONTENT)
         })
         val rapido = Hud.panel(context, "Para que se sienta más rápido").apply { visibility = View.GONE }; c.addView(rapido)
         c.addView(Hud.panel(context, "Apps").apply {
@@ -210,7 +220,11 @@ class LimpiarActivity : Activity() {
     private fun elegir(l: Lista) = marco(l.titulo, intent.getStringExtra("ver") != l.id || l == Lista.PAPELERA) {
         val aviso = Hud.texto(context, "Buscando…", 14f, Hud.SUAVE).apply { setPadding(dp(16), dp(10), dp(16), dp(8)) }; addView(aviso)
         if (!almacen.veMedios) { aviso.text = "Primero necesito tu permiso para ver los archivos."; agregar(Hud.boton(context, "Dar permiso", Hud.VERDE) { requestPermissions(almacen.permisosDeMedios(), 1) }, 8, WRAP_CONTENT); return@marco }
-        val necesitaTodo = !almacen.veTodo && l in setOf(Lista.DOCUMENTOS, Lista.SOBRAS, Lista.DESCARGAS)
+        val necesitaTodo = !almacen.veTodo && l in setOf(Lista.DOCUMENTOS, Lista.SOBRAS, Lista.DESCARGAS, Lista.FACILES)
+        if (necesitaTodo && Build.VERSION.SDK_INT >= 30) addView(Hud.panel(context, "Ver todo el teléfono").apply {
+            agregar(Hud.texto(context, "Para entrar a todas las carpetas, también las ocultas, Android pide «Acceso a todos los archivos». Es opcional, lo uso solo para esto y lo quitas ahí mismo.", 14f, Hud.SUAVE))
+            agregar(Hud.boton(context, "Abrir el permiso", Hud.VERDE) { pedirTodo() }, 10, WRAP_CONTENT)
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(4), dp(16), dp(8)) })
         val v = ListView(context).apply { divider = null; adapter = Adaptador(); isFastScrollEnabled = true }; lista = v
         addView(v, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         pie = Hud.texto(context, "", 15f)
@@ -219,6 +233,7 @@ class LimpiarActivity : Activity() {
             addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(Hud.fila(context).apply {
                 fun mas(t: String, color: Int = Hud.LINEA, f: () -> Unit) = Hud.boton(context, t, color, f).also { addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(8); topMargin = dp(8) }) }
                 if (l == Lista.PAPELERA) { botonBorrar = mas("Restaurar", Hud.VERDE) { restaurar() }; mas("Borrar para siempre", Hud.ROSA) { confirmar(true) } } else botonBorrar = mas("Borrar", Hud.ROSA) { confirmar(false) }
+                if (l == Lista.FACILES) mas("Limpiar lo marcado", Hud.VERDE) { confirmar(false) }.also { botonBorrar?.visibility = View.GONE; botonBorrar = it }
                 mas(if (l == Lista.REPETIDOS) "Marcar copias" else "Todo") { marcarTodo() }; mas("Nada") { elegidas.clear(); refrescar() }
             }) })
         })
@@ -230,11 +245,18 @@ class LimpiarActivity : Activity() {
         val mia = vuelta
         when (l) {
             Lista.PAPELERA -> thread { val x = runCatching { almacen.papelera() }.getOrDefault(emptyList()).sortedByDescending { it.fecha }; runOnUiThread { if (mia == vuelta) llenar(x, l.nota) } }
-            Lista.REPETIDOS -> conTodo { t -> thread {
+            Lista.FACILES -> conCarpetas({ aviso.text = it }) { t, r ->
+                val f = ArrayList<Any>(); val porRuta = t.associateBy { it.ruta }; var n = 0L
+                if (r == null) { val x = Criba.lista(l, t); f.addAll(x) } else for ((c, x) in r.basura) { val y = almacen.comoCosas(x, porRuta, n); n -= x.size; f.add("${c.titulo} · ${peso(x.sumOf { it.tamano })}"); f.addAll(y); if (c.marcado) y.forEach { elegidas[it.id] = it } }
+                llenar(f, if (r == null) "Capturas de hace más de dos meses, instaladores y descargas a medias." else "Revisé ${"%,d".format(r.archivos.size)} archivos y encontré ${peso(r.bytes)}. ${l.nota}")
+            }
+            Lista.REPETIDOS -> conCarpetas({ aviso.text = it }) { idx, r -> thread {
+                val porRuta = idx.associateBy { it.ruta }; val t = if (r == null) idx else idx + almacen.comoCosas(r.archivos.filter { it.ruta !in porRuta }, porRuta, -1_000_000)
                 var antes = -1
                 val g = Criba.repetidos(t, { contentResolver.openInputStream(it.uri) }, { n -> if (n != antes) { antes = n; runOnUiThread { if (mia == vuelta) aviso.text = "Comparando contenido… $n %" } } }, { mia == vuelta })
                 runOnUiThread { if (mia == vuelta && !isDestroyed) { grupos = g; marcarCopias(); val f = ArrayList<Any>(); g.forEachIndexed { i, x -> f.add("${i + 1}.  ${x.size} iguales de ${peso(x[0].tamano)}"); f.addAll(x) }; llenar(f, l.nota) } }
             } }
+            Lista.PESADOS -> conCarpetas({ aviso.text = it }) { idx, r -> val porRuta = idx.associateBy { it.ruta }; llenar(Criba.lista(l, if (r == null) idx else idx + almacen.comoCosas(r.archivos.filter { it.tamano >= 20_000_000 && it.ruta !in porRuta }, porRuta, -5_000_000)), l.nota) }
             else -> conTodo { t -> llenar(Criba.lista(l, t), l.nota) }
         }
     }
@@ -250,22 +272,24 @@ class LimpiarActivity : Activity() {
     private fun confirmar(siempre: Boolean) {
         val l = elegidas.values.toList(); if (l.isEmpty()) return aviso("Primero elige qué borrar.")
         val sinCopia = grupos.count { g -> g.all { it.id in elegidas } }
-        val definitivo = siempre || !almacen.hayPapelera
+        val definitivo = siempre || !almacen.hayPapelera || l.all { it.suelto }; val sueltos = l.count { it.suelto }
         val texto = buildString {
             for (c in l.take(6)) append("·  ${c.nombre} (${peso(c.tamano)})\n"); if (l.size > 6) append("·  y ${l.size - 6} más\n")
             append("\nEn total ${peso(l.sumOf { it.tamano })}. ")
             append(if (definitivo) "Esto es definitivo: no se pueden recuperar." else "Van a la papelera y los puedes regresar durante 30 días. El espacio se libera al vaciarla.")
+            if (!definitivo && sueltos > 0) append(" ${if (sueltos == 1) "Uno se borra" else "$sueltos se borran"} de una vez, porque Android no los tiene en su papelera.")
             if (l.any { "whatsapp" in it.ruta.lowercase() }) append(" Los de WhatsApp también dejarán de verse en el chat.")
             if (sinCopia > 0) append("\n\nOjo: en $sinCopia ${if (sinCopia == 1) "grupo marcaste" else "grupos marcaste"} todas las copias, así que no quedará ninguna.")
         }
         Hud.dialogo(this).setTitle(if (definitivo) "¿Borro ${cuantos(l)} para siempre?" else "¿Mando ${cuantos(l)} a la papelera?").setMessage(texto)
             .setPositiveButton(if (definitivo) "Borrar" else "A la papelera") { _, _ -> correr(l, { if (siempre) almacen.borrar(l) else almacen.tirar(l) }, if (definitivo) "Listo, borrado." else "Listo, a la papelera.") }.setNegativeButton("Cancelar", null).show()
     }
+    private fun pedirTodo() { pidiendo = true; if (Build.VERSION.SDK_INT >= 30) abrir(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")), Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
     private fun cuantos(l: List<Cosa>) = if (l.size == 1) "un archivo" else "${l.size} archivos"
     private fun restaurar() { val l = elegidas.values.toList(); if (l.isEmpty()) aviso("Primero elige qué regresar.") else correr(l, { almacen.restaurar(l) }, "Listo, regresó a su lugar.") }
 
     private fun correr(l: List<Cosa>, hacer: () -> Almacen.Resultado, listo: String) {
-        fun fin(n: Int) { aviso(if (n == l.size) listo else if (n == 0) "Android no me dejó con ${if (l.size == 1) "ese archivo" else "esos archivos"}." else "$listo Android no me dejó con ${l.size - n}."); todo = null; ir(viendo) }
+        fun fin(n: Int) { aviso(if (n == l.size) listo else if (n == 0) "Android no me dejó con ${if (l.size == 1) "ese archivo" else "esos archivos"}." else "$listo Android no me dejó con ${l.size - n}."); todo = null; reporte = null; ir(viendo) }
         thread {
             val r = runCatching(hacer)
             runOnUiThread { if (!isDestroyed) r.onSuccess { x ->
@@ -313,14 +337,14 @@ class LimpiarActivity : Activity() {
         fun pon(c: Cosa) {
             nombre.text = c.nombre; val si = c.id in elegidas; caja.isChecked = si; setBackgroundColor(if (si) Hud.PANEL2 else Hud.FONDO)
             val queda = grupos.isNotEmpty() && grupos.any { it[0].id == c.id } && !si
-            nota.text = "${peso(c.tamano)} · ${c.carpeta} · ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(c.fecha))}"; nota.setTextColor(if (queda) Hud.VERDE else Hud.SUAVE); if (queda) nota.text = "Se queda · ${nota.text}"
+            nota.text = "${if (c.mime == Almacen.CARPETA) "Carpeta vacía" else peso(c.tamano)} · ${c.carpeta} · ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(c.fecha))}"; nota.setTextColor(if (queda) Hud.VERDE else Hud.SUAVE); if (queda) nota.text = "Se queda · ${nota.text}"
             contentDescription = "${c.nombre}, ${nota.text}, ${if (si) "elegido" else "sin elegir"}"
             setOnClickListener { if (elegidas.remove(c.id) == null) elegidas[c.id] = c; refrescar() }
             foto.contentDescription = "Ver ${c.nombre}"; foto.setOnClickListener { ver(c) }
             if (cual == c.id) return
             cual = c.id; senal?.cancel(); foto.setImageDrawable(null); letra.text = c.ruta.substringAfterLast('.', "").take(4).uppercase()
             guardadas.get(c.id)?.let { foto.setImageBitmap(it); letra.text = ""; return }
-            if (c.tipo != Tipo.FOTO && c.tipo != Tipo.VIDEO || Build.VERSION.SDK_INT < 29) return
+            if (c.suelto || c.tipo != Tipo.FOTO && c.tipo != Tipo.VIDEO || Build.VERSION.SDK_INT < 29) return
             val s = CancellationSignal(); senal = s
             runCatching { fotos.execute { val b = runCatching { contentResolver.loadThumbnail(c.uri, Size(dp(72), dp(72)), s) }.getOrNull() ?: return@execute
                 runOnUiThread { guardadas.put(c.id, b); if (cual == c.id) { foto.setImageBitmap(b); letra.text = "" } } } }
@@ -329,6 +353,7 @@ class LimpiarActivity : Activity() {
 
     /** Las fotos se ven aquí; lo demás, con la app que tengas para eso. */
     private fun ver(c: Cosa) {
+        if (c.suelto && c.tipo != Tipo.FOTO) { Hud.dialogo(this).setTitle(c.nombre).setMessage("${if (c.mime == Almacen.CARPETA) "Carpeta vacía" else peso(c.tamano)}\n\n${c.ruta.substringAfter("/storage/emulated/0/")}").setPositiveButton("Cerrar", null).show(); return }
         if (c.tipo != Tipo.FOTO) return abrir(Intent(Intent.ACTION_VIEW).setDataAndType(c.uri, c.mime.ifBlank { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         val v = ImageView(this).apply { adjustViewBounds = true; setBackgroundColor(Hud.FONDO); contentDescription = c.nombre }
         thread {

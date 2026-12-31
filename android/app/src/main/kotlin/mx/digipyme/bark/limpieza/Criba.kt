@@ -13,7 +13,7 @@ object Criba {
         WHATSAPP("whatsapp", "Lo que llegó por WhatsApp", "Si lo borras aquí, también deja de verse en el chat."),
         DESCARGAS("descargas", "Descargas", ""),
         SOBRAS("sobras", "Instaladores y descargas a medias", "Los instaladores ya usados se pueden borrar: la app instalada no se toca."),
-        FACILES("faciles", "Lo más fácil de borrar", "Capturas de hace más de dos meses, instaladores y descargas a medias. Revisa antes de borrar."),
+        FACILES("faciles", "Basura del teléfono", "Marqué lo que casi nadie extraña. Lo demás, elígelo tú."),
         PAPELERA("papelera", "Papelera", "Android borra solo lo que lleva 30 días aquí. Hasta entonces sigue ocupando espacio."),
     }
 
