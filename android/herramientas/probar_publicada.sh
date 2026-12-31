@@ -1,6 +1,6 @@
 #!/bin/bash
 # La app, tal como sale, contra la versión que está publicada en GitHub. Solo en emulador.
-# Uso: probar_publicada.sh igual.apk vieja.apk 0.11.0   (igual: el mismo código que la publicada; vieja: uno menos)
+# Uso: probar_publicada.sh igual.apk vieja.apk 0.12.0   (igual: el mismo código que la publicada; vieja: uno menos)
 # Las dos van firmadas con la llave de pruebas, así que al final Android debe rechazar la publicada por ser de otra firma:
 # eso solo pasa si bajó de GitHub, se armó completa y dio la misma huella.
 set -u; cd "$(dirname "$0")/.."; P=mx.digipyme.bark; V=$3; rm -rf fotos; mkdir -p fotos; mal=0
