@@ -209,6 +209,9 @@ class _Atiende(BaseHTTPRequestHandler):
         raiz, _, resto = ruta.partition("/")
         if ".." in resto or "\\" in resto or ":" in resto or not resto:
             return self._nada()
+        if raiz == "ed" and resto.startswith("fuentes-pc/"):
+            f = rutas.letra_de_windows(unquote(resto[11:]))
+            return self._mandar(f.read_bytes(), "font/ttf") if f else self._nada()
         carpetas = {"ed": [rutas.ENCIMA, rutas.EDITOR], "centro": [rutas.CENTRO, rutas.ENCIMA, rutas.EDITOR]}.get(raiz, [])
         for carpeta in carpetas:
             f = carpeta / resto

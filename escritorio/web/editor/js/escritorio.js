@@ -18,6 +18,8 @@ import { rico, rangoVivo, objetivo, olvida } from './objetivo.js';
 import { mira, ver as aVer } from './mirar.js';
 import { recibe } from './imagenpdf.js';
 import './presentar.js';
+import './texto_pdf.js';
+import './texto_docs.js';
 window.BarkTexto = VCodigo; window.barkCrear = t => nuevoDocumento(app, { tema: t, ia: app.ia });
 const V = () => app.vista, tipo = () => V()?.tipo, falla = e => { if (e?.tipo !== 'cancelado') tostada(mensaje(e), 5000); };
 const as = new Asistente();

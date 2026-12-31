@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "presentar ventana_principal vista_completa_y_lapiz" }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "pdf_con_texto pdf_escaneado word_con_hojas_de_imagen diapositiva_con_foto" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,3 +26,5 @@ jobs:
           for f in sorted(glob.glob("salida/*.png")):
               i = Image.open(f).convert("RGB"); i.thumbnail((1500, 1500)); b = io.BytesIO(); i.save(b, "JPEG", quality=62)
               print("IMG", os.path.basename(f)[:-4], base64.b64encode(b.getvalue()).decode())
+          for f in sorted(glob.glob("salida/*.*")):
+              if f.endswith((".pdf", ".docx", ".pptx")) and os.path.getsize(f) < 3e6: print("ARCH", os.path.basename(f), base64.b64encode(open(f, "rb").read()).decode())

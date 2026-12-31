@@ -52,3 +52,20 @@ def documentos() -> Path:
     destino = Path(base) / "Bark"
     destino.mkdir(parents=True, exist_ok=True)
     return destino
+
+
+#: Letras de Windows que se pueden poner en un PDF: normal, negrita, cursiva y las dos.
+LETRAS_WINDOWS = {
+    "Verdana": ("verdana", "verdanab", "verdanai", "verdanaz"), "Tahoma": ("tahoma", "tahomabd", "tahoma", "tahomabd"), "Georgia": ("georgia", "georgiab", "georgiai", "georgiaz"),
+    "Segoe UI": ("segoeui", "segoeuib", "segoeuii", "segoeuiz"), "Trebuchet MS": ("trebuc", "trebucbd", "trebucit", "trebucbi"), "Comic Sans MS": ("comic", "comicbd", "comici", "comicz"),
+    "Century Gothic": ("GOTHIC", "GOTHICB", "GOTHICI", "GOTHICBI"), "Garamond": ("GARA", "GARABD", "GARAIT", "GARABD"), "Impact": ("impact",) * 4, "Consolas": ("consola", "consolab", "consolai", "consolaz"),
+}
+
+
+def letra_de_windows(clave: str) -> Path | None:
+    """«Verdana-bi.ttf» → el archivo de esa letra, si esta PC la tiene. Solo las de la lista: nunca una ruta."""
+    nombre, _, estilo = clave.removesuffix(".ttf").rpartition("-")
+    if nombre not in LETRAS_WINDOWS or estilo not in ("", "b", "i", "bi"):
+        return None
+    f = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / (LETRAS_WINDOWS[nombre][("", "b", "i", "bi").index(estilo)] + ".ttf")
+    return f if f.is_file() else None

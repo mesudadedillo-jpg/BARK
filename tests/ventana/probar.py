@@ -1185,5 +1185,208 @@ def centro_actualizaciones(e):
         actualizador.revisar, actualizador.bajar = antes
 
 
+PARRAFO = ["El presente contrato se celebra entre la empresa y el cliente, quienes acuerdan lo", "siguiente: la empresa entregará el proyecto en la fecha pactada y el cliente pagará el", "monto total al recibirlo. Cualquier cambio se hará por escrito y con la firma de los dos."]
+
+
+def _hoja_foto(con_dibujo=True):
+    """Una hoja «escaneada»: letras conocidas pintadas como imagen, con papel que no es blanco puro y un poco borrosas."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    k, letras = 3, RAIZ / "android/app/src/main/assets/documentos/fuentes"
+    im = Image.new("RGB", (612 * k, 792 * k), "#F7F4EC" if con_dibujo else "white")
+    d = ImageDraw.Draw(im)
+    def t(x, y, texto, letra, sz, color="#1a1a1a", a="la"):
+        d.text((x * k, y * k), texto, font=ImageFont.truetype(str(letras / f"{letra}.ttf"), int(sz * k)), fill=color, anchor=a)
+    t(306, 60, "Contrato de servicios", "LiberationSans-Bold", 22, "#1F3A8A", "ma")
+    for i, r in enumerate(PARRAFO):
+        t(72, 110 + i * 17, r, "LiberationSerif-Regular", 12)
+    for i, r in enumerate(["Segundo párrafo con letra distinta para revisar que cada uno conserve la suya. También", "lleva acentos: canción, año, camión y corazón."]):
+        t(72, 180 + i * 16, r, "Carlito-Regular", 12)
+    t(72, 230, "1. Primer punto de la lista", "LiberationSans-Regular", 11)
+    t(72, 247, "2. Segundo punto de la lista", "LiberationSans-Regular", 11)
+    t(540, 280, "Tulancingo, Hidalgo", "LiberationSans-Regular", 11, a="ra")
+    if con_dibujo:
+        d.rectangle([72 * k, 320 * k, 300 * k, 420 * k], fill="#0F766E")
+        t(186, 350, "AVISO IMPORTANTE", "LiberationSans-Bold", 16, "#FFFFFF", "ma")
+        t(186, 380, "Entrega el viernes", "LiberationSans-Regular", 12, "#FFFFFF", "ma")
+    return im.filter(ImageFilter.GaussianBlur(.7))
+
+
+def _guarda(e, archivo=None):
+    """Guarda una copia y devuelve dónde quedó."""
+    e.p.keyboard.press("Control+s")
+    e.p.wait_for_timeout(300)
+    if e.p.get_by_text("Guardar una copia").count():
+        e.p.get_by_text("Guardar una copia").first.click()
+    e.espera("window.barkPc.app.doc.guardado && !window.barkPc.app.sucio", timeout=30000)
+    ruta = Path(e.js("window.barkPc.app.doc.copia || window.barkPc.app.doc.uri"))
+    if archivo:
+        (SALIDA / archivo).write_bytes(ruta.read_bytes())
+    return ruta
+
+
+#: Dónde está en la pantalla el texto de un PDF que contiene ciertas palabras.
+DONDE = """async ([i, t, que]) => { const v = window.barkPc.app.vista, o = await v.p.objetos(i), l = que === 'leido' ? v.leidas?.get(i) || [] : o.textos, x = l.find(q => (q.t || q.r.map(r => r.t).join(' ')).includes(t)); if (!x) return null;
+  const r = v.vista4(i, x.caja), h = v.hoja(i).getBoundingClientRect(), k = h.width / v.vps[i].width; return { x: h.left + r[0] * k, y: h.top + r[1] * k, w: r[2] * k, h: r[3] * k, sz: x.sz, alinea: x.alinea, t: x.t || x.r.map(r => r.t).join(' '), b: x.b ?? x.r[0].negrita, nombre: x.nombre || x.r[0].nombre, color: x.color || x.r[0].color, subrayado: (x.figs || []).length }; }"""
+
+
+def _clic_en(e, c, dx=.5, dy=.5):
+    e.p.mouse.click(c["x"] + c["w"] * dx, c["y"] + c["h"] * dy)
+
+
+@prueba
+def pdf_con_texto(e):
+    """El texto de verdad se abre como texto: un clic, el cursor donde se tocó, y toda la barra de formato."""
+    e.abre("ocho.pdf")
+    e.p.wait_for_timeout(1500)
+    c = e.js(DONDE, [0, "Línea 3", "texto"])
+    assert c, e.js("window.barkPc.app.vista.p.objetos(0).then(o => o.textos.map(t => t.r.map(r => r.t)))")
+    _clic_en(e, c)
+    e.espera("window.barkPc.app.vista.ed")
+    e.p.wait_for_timeout(400)
+    e.foto("80-pdf-escribe")
+    e.p.keyboard.type("XYZ ")
+    texto = e.js("window.barkPc.app.vista.ed.e.textContent")
+    assert "XYZ " in texto and not texto.endswith("XYZ "), texto  # se escribió donde se hizo clic, no al final
+    e.p.keyboard.press("Control+a")
+    e.p.keyboard.press("Control+b")
+    e.p.keyboard.press("Control+u")
+    e.p.locator("#barra .letra-pc").click()
+    e.p.locator("#panel .chip", has_text="Verdana").click()
+    e.p.locator("#barra .tam").click()
+    e.p.locator("#panel .chip", has_text="14").first.click()
+    e.p.locator("#barra .hb[aria-label=Centro]").click()
+    e.foto("81-pdf-formato")
+    e.p.locator("#barra .hb[aria-label=Listo]").click()
+    e.espera("!window.barkPc.app.vista.ed && document.querySelector('#espera').hidden", timeout=20000)
+    e.p.wait_for_timeout(700)
+    e.foto("82-pdf-listo")
+    ruta = _guarda(e)
+    shutil.copy(ruta, MUESTRAS / "vuelto.pdf")
+    e.abre("vuelto.pdf")
+    e.p.wait_for_timeout(1200)
+    c = e.js(DONDE, [0, "XYZ", "texto"])
+    assert c and abs(c["sz"] - 14) < .2 and c["b"] and "Verdana" in c["nombre"] and c["subrayado"], c
+    igual(c["alinea"], "c")
+
+
+@prueba
+def pdf_escaneado(e):
+    """Una hoja que es una foto: sus letras se reconocen solas y se escriben en su lugar."""
+    _hoja_foto().save(MUESTRAS / "escaneado.pdf", quality=85, resolution=216)
+    t = time.monotonic()
+    e.abre("escaneado.pdf")
+    e.espera("window.barkPc.app.vista.leidas?.get(0)?.length >= 6", timeout=60000)
+    print(f"   leyó la hoja en {time.monotonic() - t:.1f} s", flush=True)
+    e.foto("83-escaneado-leido")
+    leido = e.js("window.barkPc.app.vista.leidas.get(0).map(x => [x.t, x.sz, x.nombre, x.b, x.color, x.alinea])")
+    print("  ", leido, flush=True)
+    igual(leido[1][0], " ".join(PARRAFO))
+    igual([leido[0][0], leido[0][3], leido[0][5]], ["Contrato de servicios", True, "c"])
+    igual([leido[1][2], leido[2][2]], ["Times New Roman", "Calibri"])
+    assert abs(leido[0][1] - 22) < 1.2 and abs(leido[1][1] - 12) < .7, leido
+    c = e.js(DONDE, [0, "El presente", "leido"])
+    _clic_en(e, c, .02, .12)
+    e.espera("window.barkPc.app.vista.ed")
+    e.p.wait_for_timeout(300)
+    e.foto("84-escaneado-escribe")
+    e.p.keyboard.press("Home")
+    e.p.keyboard.type("NUEVO: ")
+    e.p.keyboard.press("Escape")
+    e.espera("!window.barkPc.app.vista.ed && document.querySelector('#espera').hidden", timeout=30000)
+    c = e.js(DONDE, [0, "NUEVO: El presente", "texto"])
+    assert c and "firma de los dos" in c["t"], c
+    e.p.keyboard.press("Escape")
+    c = e.js(DONDE, [0, "Contrato", "leido"])
+    e.js("x => { const v = window.barkPc.app.vista; v.suelta(); v.elige(0, v.leidas.get(0).find(q => q.t.includes(x))); }", "Contrato")
+    e.p.locator("#barra .hb[aria-label=Derecha]").click()
+    e.espera("window.barkPc.app.vista.sel?.x.tipo === 'texto' && document.querySelector('#espera').hidden", timeout=30000)
+    e.p.wait_for_timeout(900)
+    e.js("window.barkPc.app.vista.suelta()")
+    e.foto("85-escaneado-listo")
+    ruta = _guarda(e, "escaneado.pdf")
+    shutil.copy(ruta, MUESTRAS / "vuelto2.pdf")
+    e.abre("vuelto2.pdf")
+    e.p.wait_for_timeout(1200)
+    assert e.js(DONDE, [0, "NUEVO: El presente", "texto"]) and e.js(DONDE, [0, "Contrato", "texto"])
+    e.espera("window.barkPc.app.vista.leidas?.get(0)?.length >= 4", timeout=60000)
+    quedan = e.js("window.barkPc.app.vista.leidas.get(0).map(x => x.t)")
+    assert any("Segundo párrafo" in x for x in quedan) and not any("contrato" in x.lower() for x in quedan), quedan
+
+
+@prueba
+def word_con_hojas_de_imagen(e):
+    """Un Word cuyas hojas son fotos: con un clic el texto queda escrito, con su formato, y se guarda como texto."""
+    import docx
+    from docx.shared import Pt
+    _hoja_foto(False).save(CASA / "sola.png")
+    _hoja_foto().crop((0, 0, 1836, 1380)).save(CASA / "mixta.png")
+    d = docx.Document()
+    d.add_paragraph("Texto de verdad antes de la imagen.")
+    d.add_picture(str(CASA / "sola.png"), width=Pt(432))
+    d.add_paragraph("Entre las dos.")
+    d.add_picture(str(CASA / "mixta.png"), width=Pt(400))
+    d.save(MUESTRAS / "fotos.docx")
+    e.abre("fotos.docx")
+    e.espera("document.querySelectorAll('.escrito .con-letras').length === 2", timeout=60000)
+    e.foto("86-word-leido")
+    clic = """n => { const x = document.querySelectorAll('.escrito .con-letras')[n], v = window.barkPc.app.vista; x.scrollIntoView({ block: 'start' }); const r = [...v.d._letras.values()][n + (window._ya || 0)], p = r.P.find(q => q.t.includes('El presente')), c = x.querySelector('img').getBoundingClientRect(); return [c.left + (p.x + 40) / r.W * c.width, c.top + (p.y + p.sz * .5) / r.H * c.height]; }"""
+    e.p.mouse.click(*e.js(clic, 0))
+    e.espera("document.querySelectorAll('.escrito .con-letras').length === 1", timeout=20000)
+    e.p.keyboard.press("Home")
+    e.p.keyboard.type("UNO ")
+    e.p.keyboard.press("Shift+End")
+    e.p.keyboard.press("Control+b")
+    e.p.wait_for_timeout(600)
+    e.foto("87-word-texto")
+    e.js("window._ya = 1")
+    e.p.mouse.click(*e.js(clic, 0))
+    e.espera("!document.querySelector('.escrito .con-letras') && document.querySelectorAll('.escrito .caja-texto').length >= 6", timeout=30000)
+    e.p.keyboard.press("Home")
+    e.p.keyboard.type("DOS ")
+    e.p.wait_for_timeout(600)
+    e.foto("88-word-cajas")
+    ruta = _guarda(e, "fotos.docx")
+    q = docx.Document(str(ruta))
+    parrafos = [x.text for x in q.paragraphs]
+    assert "UNO " + " ".join(PARRAFO) in parrafos, parrafos
+    titulo = next(x for x in q.paragraphs if x.text == "Contrato de servicios")
+    assert titulo.runs[0].bold and titulo.alignment == 1, (titulo.runs[0].bold, titulo.alignment)
+    xml = q.element.xml
+    assert "DOS " in xml and xml.count("<w:txbxContent>") >= 6, xml.count("<w:txbxContent>")
+    igual(len(q.inline_shapes), 0)
+    shutil.copy(ruta, MUESTRAS / "vuelto.docx")
+    e.abre("vuelto.docx", editar=False)
+    e.p.wait_for_timeout(900)
+    e.foto("89-word-reabierto")
+
+
+@prueba
+def diapositiva_con_foto(e):
+    """Una diapositiva que es una imagen completa: su texto se vuelve cuadros de texto en el mismo lugar."""
+    from base64 import b64encode
+    from io import BytesIO
+    b = BytesIO()
+    _hoja_foto().crop((0, 100, 1836, 1380)).save(b, "PNG")
+    e.abre("base.pptx")
+    e.js("""async b => { const v = window.barkPc.app.vista, d = Uint8Array.from(atob(b), c => c.charCodeAt(0)); v.paso(() => v.p.agregarImagen(v.d, d, 'png', 1836, 1280)); v.ver(v.i); }""", b64encode(b.getvalue()).decode())
+    e.espera("document.querySelector('.fig.con-letras')", timeout=60000)
+    n = e.js("document.querySelectorAll('.dia>.fig[data-fig]').length")
+    e.p.mouse.click(*e.js("(() => { const f = document.querySelector('.fig.con-letras'), v = window.barkPc.app.vista, r = v.p._letras.get(f._letras), p = r.P.find(q => q.t.includes('El presente')), c = f.getBoundingClientRect(); return [c.left + (p.x + 40) / r.W * c.width, c.top + (p.y + p.sz * .5) / r.H * c.height]; })()"))
+    e.espera("n => document.querySelectorAll('.dia>.fig[data-fig]').length >= n + 6", arg=n, timeout=30000)
+    e.p.wait_for_timeout(400)
+    e.p.keyboard.press("Home")
+    e.p.keyboard.type("TRES ")
+    e.p.wait_for_timeout(600)
+    e.foto("90-pptx-texto")
+    ruta = _guarda(e, "fotos.pptx")
+    import zipfile
+    with zipfile.ZipFile(ruta) as z:
+        assert any("TRES " in z.read(x).decode("utf-8", "replace") for x in z.namelist() if x.startswith("ppt/slides/slide"))
+
+
 if __name__ == "__main__":
-    raise SystemExit(principal())
+    codigo = principal()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(codigo)  # la ventana principal usa Tk en otro hilo: al cerrar Python por las buenas, Tcl se queja
+

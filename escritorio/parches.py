@@ -48,7 +48,7 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
                     "const q = this.c.className === 'mesa' && this.d.querySelector('.dia'), k = Math.min(q ? 4 : document.body.classList.contains('viendo') ? 1.35 : 1.2, (this.c.clientWidth - margen) / ancho, q ? (this.c.clientHeight - 14) / (parseFloat(q.style.height) * 4 / 3) : 9);")],
     # Al mirar un archivo no se cambia nada: el aviso es para cuando ya se está editando.
     "js/imprimir.js": [("if (!localStorage.getItem('pista-hoja'))", "if (!document.body.classList.contains('viendo') && !localStorage.getItem('pista-hoja'))")],
-    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { sube: 'M12 19V5M6 11l6-6 6 6', baja: 'M12 5v14M6 13l6 6 6-6', filtro: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z', ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
+    "js/ui.js": [("export function icono(n) {", "Object.assign(T, { puntero: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v2M12 19v2M3 12h2M19 12h2', goma: 'M8 20h12M5 15l9-10 6 6-8 9H9zM10 10l6 6', cuadricula: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sube: 'M12 19V5M6 11l6-6 6 6', baja: 'M12 5v14M6 13l6 6 6-6', filtro: 'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z', ojo: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', lapiz: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', acercar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6M11 8v6', alejar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4M8 11h6' });\nexport function icono(n) {")],
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
@@ -56,6 +56,17 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     ],
     # La IA de la propia PC no manda nada fuera.
     "js/estudio.js": [("if (await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`", "if (!ia.local && await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`")],
+    # Las letras que vienen como imagen: párrafo y palabras de cada renglón, texto invisible de escáner y parches propios.
+    "js/ocr.js": [("lineas: l.map(({ parr, ...x }) => x)", "lineas: l.map(({ parr, ...x }) => x), hondo: 1"),
+                  ("base: x.baseline ?", "pal: (x.words || []).map(w => ({ t: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0, c: w.confidence })), base: x.baseline ?")],
+    "js/pdf.js": [
+        ("b.z = Math.max(...b.ks.map(k => R.T[k]?.z ?? 0));", "b.z = Math.max(...b.ks.map(k => R.T[k]?.z ?? 0)); b.oculta = b.ks.length > 0 && b.ks.every(k => R.T[k]?.tr === 3);"),
+        ("m: q.ctm, z: q.z, clip: q.clip })", "m: q.ctm, z: q.z, clip: q.clip, ...window.barkFoto4?.(xo, q, F) })"),
+        ("const im = x.ext === 'png' ? await d.embedPng(x.bytes) : await d.embedJpg(x.bytes); p.drawImage(im,", "const im = x.ext === 'png' ? await d.embedPng(x.bytes) : await d.embedJpg(x.bytes); if (x.tapa) { await im.embed(); d.context.lookup(im.ref)?.dict?.set(L().PDFName.of('BkTapa'), L().PDFBool.True); } p.drawImage(im,"),
+        ("TJ\\nET\\nQ\\n`); px += w; a = b;", "TJ\\nET\\nQ\\n`); if (x.estilos[s].u) S.push(`q\\n${u.est}\\n${[co, se, -se, co, x.x + px * co - py * se, x.y + px * se + py * co].map(num).join(' ')} cm\\n0 ${num(-u.tam * .14)} ${num(w)} ${num(u.tam * .055)} re f\\nQ\\n`); px += w; a = b;"),
+    ],
+    "js/toca_pdf.js": [("otra: s.otra, sz: s.sz, color: s.color }))", "otra: s.otra, sz: s.sz, color: s.color, u: s.u }))"),
+                       ("figs: /[^\\s]/.test(t) &&", "figs: op.figs ? op.figs : /[^\\s]/.test(t) &&")],
 }
 
 #: Palabras de teléfono que la persona leería en pantalla.
