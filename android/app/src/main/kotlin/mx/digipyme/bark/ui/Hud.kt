@@ -260,10 +260,11 @@ object Hud {
         override fun show(): AlertDialog = super.show().apply {
             findViewById<TextView>(ctx.resources.getIdentifier("alertTitle", "id", "android"))?.apply { typeface = TECNICA; textSize = Estilo.T_TITULO; setTextColor(TEXTO) }
             for (n in listOf(AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_POSITIVE)) getButton(n)?.let { b ->
-                b.setTextColor(LINEA); b.minHeight = ctx.dp(44); b.minimumHeight = ctx.dp(44); b.setLineSpacing(0f, 1f) // Android le suma aire abajo a la letra y la sube del centro
+                b.setTextColor(LINEA); b.minHeight = ctx.dp(44); b.minimumHeight = ctx.dp(44)
                 (b.layoutParams as? ViewGroup.MarginLayoutParams)?.let { m -> m.topMargin = ctx.dp(8); m.bottomMargin = ctx.dp(6); if (n == AlertDialog.BUTTON_POSITIVE) { m.marginStart = ctx.dp(10); m.marginEnd = ctx.dp(6) }; b.layoutParams = m }
             }
-            (getButton(AlertDialog.BUTTON_POSITIVE)?.parent as? View)?.let { v -> v.layoutParams = v.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT } }
+            // Alineados por la letra, Android los sube lo que miden sus márgenes y les corta la orilla de arriba.
+            (getButton(AlertDialog.BUTTON_POSITIVE)?.parent as? LinearLayout)?.isBaselineAligned = false
             // El que hace la acción va sólido, y en rojo si lo que hace es borrar. El que solo cierra se queda como texto.
             val si = getButton(AlertDialog.BUTTON_POSITIVE) ?: return@apply; val dice = si.text.toString(); val pregunta = (findViewById<TextView>(android.R.id.message)?.text ?: "").toString()
             if (dice !in SOLO_CIERRAN) {
