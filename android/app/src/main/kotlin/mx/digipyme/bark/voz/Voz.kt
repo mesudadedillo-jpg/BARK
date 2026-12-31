@@ -284,6 +284,7 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     /** Aprende qué tan rápido es este teléfono y ajusta la calidad para que no haya silencios entre frases. */
     private fun medir(rtf: Float, pasos: Int, segundos: Int) {
         if (segundos < 1) return
+        medidas++
         val previo = ajustes.velocidadVoz
         val nuevo = if (previo == 0f) rtf else previo * 0.6f + rtf * 0.4f
         ajustes.velocidadVoz = nuevo
@@ -302,6 +303,9 @@ class Voz(private val ctx: Context, private val ajustes: Ajustes) {
     }
 
     companion object {
+        /** Cuántas veces se ha medido, para las pruebas: la calidad puede subir y bajar, y quedar igual. */
+        @Volatile var medidas = 0; private set
+
         private val FIN = Any()
         private const val HZ = 44100
         /** Segundos que se aguanta esperar a mi voz antes de usar la de Android, en modo automático. */

@@ -42,11 +42,11 @@ class PruebaCompleta : ConBark() {
     }
 
     @Test fun b_vozPropia() {
-        val aj = Ajustes(ctx); val pasos = aj.pasosMedidos; val v = Voz(ctx, aj); v.prepararPropia(); aj.motorVoz = "bark"; val t = SystemClock.elapsedRealtime(); val fin = CountDownLatch(1); var bien = false
+        val aj = Ajustes(ctx); val pasos = aj.pasosMedidos; val v = Voz(ctx, aj); val m0 = Voz.medidas; v.prepararPropia(); aj.motorVoz = "bark"; val t = SystemClock.elapsedRealtime(); val fin = CountDownLatch(1); var bien = false
         v.decir("Esta frase no está grabada, la genero yo.") { bien = it; fin.countDown() }
         assertTrue(fin.await(90, TimeUnit.SECONDS)); assertTrue(bien)
         // Al cambiar de calidad la medida empieza de nuevo, por eso también vale que hayan cambiado los pasos.
-        assertTrue("no midió la voz", aj.velocidadVoz > 0 || aj.pasosMedidos != pasos)
+        assertTrue("no midió la voz", Voz.medidas > m0)
         Log.i("BarkPrueba", "voz: ${SystemClock.elapsedRealtime() - t} ms en total, ${aj.velocidadVoz} s por segundo, de $pasos a ${aj.pasosMedidos} pasos"); v.cerrar(); aj.motorVoz = "auto"
     }
 
