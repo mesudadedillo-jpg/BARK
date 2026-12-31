@@ -141,6 +141,7 @@ class AjustesActivity : Activity() {
     private val cambioVersion: () -> Unit = { if (seccion == Seccion.VERSION) { if (faseVista != Actualizador.fase to Actualizador.baja) armar() else pintarAvance() } }
     private fun pintarAvance() { progreso?.let { it.isIndeterminate = Actualizador.avance == 0; it.progress = Actualizador.avance }; letrero?.text = when (Actualizador.fase) { Actualizador.Fase.BAJANDO -> if (Actualizador.avance == 0) "Viendo qué cambió…" else "Bajando lo nuevo: ${Actualizador.avance} %"; Actualizador.Fase.ARMANDO -> "Preparando la instalación: ${Actualizador.avance} %"; else -> "Buscando…" } }
     private var buscada = false
+    private fun hace(ms: Long) = (ms / 60_000).let { m -> when { m < 2 -> "hace un momento"; m < 60 -> "hace $m minutos"; m < 120 -> "hace una hora"; m < 1440 -> "hace ${m / 60} horas"; m < 2880 -> "ayer"; else -> "hace ${m / 1440} días" } }
     private fun megas(b: Long) = if (b < 1_000_000) "menos de 1 MB" else "${(b + 500_000) / 1_000_000} MB"
 
     private fun version(c: LinearLayout) {
@@ -148,7 +149,7 @@ class AjustesActivity : Activity() {
         c.addView(Hud.panel(this, "").apply {
             agregar(Hud.texto(context, if (n != null) "Hay una versión nueva: ${n.nombre}" else "Bark ${v.version(context)}", 20f, if (n != null) Hud.VERDE else Hud.TEXTO))
             val rev = a.datos.getLong("version_revisada", 0)
-            agregar(Hud.texto(context, if (n != null) "Tienes la ${v.version(context)}. " + (if (v.baja >= 0) "Bajo ${megas(v.baja)} de ${megas(n.peso)}: solo lo que cambió." else "Viendo cuánto cambió…") else if (rev == 0L) "Todavía no busco si hay otra." else "Es la más nueva. Revisé ${android.text.format.DateUtils.getRelativeTimeSpanString(rev, System.currentTimeMillis(), 60_000L).toString().replaceFirstChar { it.lowercase() }}.", 14f, Hud.SUAVE), 4)
+            agregar(Hud.texto(context, if (n != null) "Tienes la ${v.version(context)}. " + (if (v.baja >= 0) "Bajo ${megas(v.baja)} de ${megas(n.peso)}: solo lo que cambió." else "Viendo cuánto cambió…") else if (rev == 0L) "Todavía no busco si hay otra." else "Es la más nueva. Revisé ${hace(System.currentTimeMillis() - rev)}.", 14f, Hud.SUAVE), 4)
             if (n != null) for (x in n.novedades) agregar(Hud.texto(context, "•  $x", 14f), 6)
             if (v.falla.isNotEmpty() && !v.ocupado) agregar(Hud.texto(context, v.falla, 14f, Hud.AMBAR), 10)
             if (v.ocupado) {
