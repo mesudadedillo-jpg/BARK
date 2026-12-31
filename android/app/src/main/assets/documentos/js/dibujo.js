@@ -77,8 +77,12 @@ export function forma(spPr, estilo, w, h, cx, soloLinea) {
 export function efectos(spPr, estilo, cx) {
   const r = hijo(estilo, 'effectRef'), l = hijo(spPr, 'effectLst') || (r && num(r, 'idx') > 0 ? hijo(cx.tema.efectos?.[num(r, 'idx') - 1], 'effectLst') : null), f = [], o = {}, col = (e, d = '#0008') => { const c = cx.tema.color(e, cx.mapa, r && cx.tema.color(r, cx.mapa)); return c ? css(c) : d; };
   const s = hijo(l, 'outerShdw'); if (s) { const a = num(s, 'dir') / 60000 * Math.PI / 180, d = num(s, 'dist') / EMU; f.push(`drop-shadow(${r2(Math.cos(a) * d)}pt ${r2(Math.sin(a) * d)}pt ${r2(num(s, 'blurRad') / EMU / 2)}pt ${col(s)})`); }
-  const g = hijo(l, 'glow'); if (g) { const d = r2(num(g, 'rad') / EMU / 2); f.push(`drop-shadow(0 0 ${d}pt ${col(g)})`, `drop-shadow(0 0 ${d}pt ${col(g)})`); } const b = hijo(l, 'blur'); if (b) f.push(`blur(${r2(num(b, 'rad') / EMU / 2)}pt)`); if (f.length) o.filter = f.join(' ');
+  const g = hijo(l, 'glow'); if (g) o.brillo = [num(g, 'rad') / EMU, cx.tema.color(g, cx.mapa, r && cx.tema.color(r, cx.mapa)) || { h: 'FFFFFF', a: .4 }]; const b = hijo(l, 'blur'); if (b) f.push(`blur(${r2(num(b, 'rad') / EMU / 2)}pt)`); if (f.length) o.filter = f.join(' ');
   const e = hijo(l, 'softEdge'); if (e) o.suave = num(e, 'rad') / EMU; const x = hijo(l, 'reflection'); if (x) { const a = num(x, 'stA', 50000) / 100000, z = num(x, 'endPos', 50000) / 1000; o.refleja = `below ${r2(num(x, 'dist') / EMU)}pt linear-gradient(to top,rgba(0,0,0,${a}),transparent ${z}%)`; } return o;
+}
+/** El resplandor de una forma: orillas cada vez más anchas y tenues. Con el filtro de sombra, algunos teléfonos repiten pedazos de la diapositiva. */
+export function brilla(s, [radio, c]) {
+  const n = 7, a = 1 - (1 - c.a) ** (1.6 / n), g = svg('g'); for (const p of s.querySelectorAll(':scope > path')) for (let k = n; k; k--) g.append(svg('path', { d: p.getAttribute('d'), fill: 'none', stroke: '#' + c.h, 'stroke-width': r2(2 * radio * k / n), 'stroke-opacity': r2(a * 100) / 100, 'stroke-linejoin': 'round' })); s.querySelector('path')?.before(g);
 }
 /** Le pone a una foto su forma, su orilla y sus efectos. im: la foto ya recortada; n: su lugar. */
 export function vestir(n, im, e, spPr, blip, w, h, cx, volteo) {
@@ -87,7 +91,7 @@ export function vestir(n, im, e, spPr, blip, w, h, cx, volteo) {
   const d = hijo(blip, 'duotone'); if (d) { const [a, b] = hijos(d).map(c => cx.tema.color({ localName: 'solidFill', firstElementChild: c, children: [c] }, cx.mapa)?.h || '000000'), v = k => [a, b || 'FFFFFF'].map(q => r2(parseInt(q.slice(k, k + 2), 16) / 255)).join(' '), id = 'd' + (++ids); const s = svg('svg', { width: 0, height: 0, style: 'position:absolute' }); s.innerHTML = `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${v(0)}"/><feFuncG type="table" tableValues="${v(2)}"/><feFuncB type="table" tableValues="${v(4)}"/></feComponentTransfer></filter>`; n.append(s); f.push(`url(#${id})`); }
   if (foto && f.length) foto.style.filter = f.join(' '); const al = hijo(blip, 'alphaModFix'); if (al && foto) foto.style.opacity = num(al, 'amt', 100000) / 100000;
   const x = efectos(spPr, hijo(e, 'style'), cx); if (x.suave) { const q = r2(Math.min(x.suave, w / 2, h / 2)), m = t => `linear-gradient(to ${t},transparent,#000 ${q}pt calc(100% - ${q}pt),transparent)`; im.style.maskImage = m('right') + ',' + m('bottom'); im.style.maskComposite = 'intersect'; }
-  const caja = document.createElement('div'); caja.style.cssText = `position:absolute;inset:0;${x.filter ? `filter:${x.filter};` : ''}${volteo ? `transform:${volteo};` : ''}`; if (x.refleja) caja.style.webkitBoxReflect = x.refleja; caja.append(im); const ln = hijo(spPr, 'ln'); if (ln && hijoRelleno(ln)) { const s = forma(spPr, null, w, h, cx, spPr); if (s) caja.append(s); } n.append(caja);
+  const caja = document.createElement('div'); caja.style.cssText = `position:absolute;inset:0;${x.filter ? `filter:${x.filter};` : ''}${x.brillo ? `box-shadow:0 0 ${r2(x.brillo[0])}pt ${r2(x.brillo[0] / 4)}pt ${css(x.brillo[1])};` : ''}${volteo ? `transform:${volteo};` : ''}`; if (x.refleja) caja.style.webkitBoxReflect = x.refleja; caja.append(im); const ln = hijo(spPr, 'ln'); if (ln && hijoRelleno(ln)) { const s = forma(spPr, null, w, h, cx, spPr); if (s) caja.append(s); } n.append(caja);
 }
 
 /** Imagen con recorte, giro de bordes y forma. */
