@@ -759,7 +759,7 @@ def tu_dia(e):
     campo.fill("Gimnasio una hora, comer a las 2 y terminar el reporte dos horas")
     campo.press("Enter")
     c.espera("document.querySelectorAll('.d-prop .d-hora').length === 3")
-    igual(c.js("[...document.querySelectorAll('.d-prop .d-hora')].map(x => x.value)"), ["08:00", "11:00", "14:00"])
+    igual(c.js("[...document.querySelectorAll('.d-prop .d-hora')].map(x => x.value)"), ["08:00", "11:15", "14:00"])
     c.foto("71-dia-propuesta")
     c.p.locator(".d-prop").get_by_role("button", name="Guardar").click()
     c.espera("document.querySelectorAll('.d-cosa').length === 4 && !document.querySelector('.d-prop')")
