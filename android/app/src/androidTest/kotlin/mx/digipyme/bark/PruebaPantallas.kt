@@ -78,7 +78,7 @@ class PruebaPantallas : ConBark() {
         Ajustes(ctx).apply { bienvenida = true; hablar = true; motorVoz = "auto" }
         for (o in Indice.AJUSTES) { abrir(o.a.intent(ctx), AjustesActivity::class.java, 250); val cual = o.a.con.toMap()["cual"]; val s = Seccion.de(o.a.con.toMap()["ir"])!!
             if (todas().none { dice(it) == s.titulo }) fallas += "«${o.titulo}» no abrió ${s.titulo}"; if (cual != null && todas().none { dice(it).startsWith(cual) }) fallas += "«$cual» no está en ${s.titulo}" }
-        for (o in Indice.HERRAMIENTAS) { if (o.titulo in setOf("Escanear", "Abrir un documento", "Fotos a PDF", "Unir PDF")) continue // esas abren el selector de Android o la cámara
+        for (o in Indice.HERRAMIENTAS) { if (o.titulo in setOf("Escanear con la cámara", "Abrir un documento", "Unir PDF")) continue // esas abren el selector de Android o la cámara
             ctx.startActivity(o.a.intent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); try { esperar(12_000, "abrir ${o.titulo}") { arriba()?.javaClass == o.a.pantalla } } catch (e: AssertionError) { fallas += "«${o.titulo}» abrió ${arriba()?.javaClass?.simpleName}" }; SystemClock.sleep(500) }
         ins.runOnMainSync { }; acabar()
     }

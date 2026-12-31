@@ -1,4 +1,4 @@
 # Lo que trae esta versión. Sale en Ajustes › Actualizaciones y en el aviso de la versión nueva.
-Bark se actualiza desde la app: busca la versión nueva, baja solo lo que cambió y se instala encima.
-Di «actualízate» o «qué versión tienes».
-Una vez al día revisa si hay versión nueva y te avisa. Lo puedes apagar.
+Los archivos se abren a pantalla completa, solo para verlos. El lápiz abre la edición.
+Imagen a PDF: elige varias fotos de hojas y salen recortadas, aplanadas y con el papel blanco.
+Crear documento ya está en la pantalla principal.
