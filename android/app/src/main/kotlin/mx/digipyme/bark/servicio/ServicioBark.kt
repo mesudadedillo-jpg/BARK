@@ -263,7 +263,7 @@ class ServicioBark : Service(), Escucha.Eventos, Cerebro.Servicio {
 
     /** Texto escrito, o respuesta tocada en pantalla. */
     fun atender(texto: String, @Suppress("UNUSED_PARAMETER") origen: Any?) {
-        val mio = ++turno; voz.callar(); cerebro.cancelar()
+        val mio = ++turno; escucha.olvidar(); voz.callar(); cerebro.cancelar()
         Tiempos.termino(SystemClock.elapsedRealtime()); Tiempos.decidio(); Tiempos.entendio()
         cola.execute { procesar(texto, mio) }
     }

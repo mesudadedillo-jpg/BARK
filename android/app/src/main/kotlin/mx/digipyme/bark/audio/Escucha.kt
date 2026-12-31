@@ -85,6 +85,9 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
     fun invitar() { invita = true }
     @Volatile private var invita = false
 
+    /** Escribiste o tocaste algo mientras escuchaba: esa espera ya no cuenta. Si no, su silencio llegaba después y borraba la pregunta nueva. */
+    fun olvidar() { olvida = true }
+    @Volatile private var olvida = false
     /** El cerebro terminó: vuelve a esperar la palabra. */
     fun terminado() { if (modo == Modo.PROCESANDO) modo = Modo.ESPERA }
 
@@ -125,6 +128,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                 for (i in 0 until n) { val v = crudo[i] / 32768f; bloque[i] = v; e += v * v; anillo[(pos++ % anillo.size).toInt()] = v }
                 val rms = sqrt(e / n)
 
+                if (olvida) { olvida = false; if (modo == Modo.ORDEN) modo = Modo.ESPERA }
                 pedido?.let { espera ->
                     pedido = null; modo = Modo.ORDEN; orden.empezar(FloatArray(0), null, espera); vad?.reset(); enVad = 0; pausa = 0; cerrar = 0; invita = false
                     Centro.fijar(Estado.ESCUCHANDO); if (ajustes.tonos) tono?.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
@@ -142,7 +146,7 @@ class Escucha(private val ctx: Context, private val ajustes: Ajustes, private va
                         val paso = orden.paso(voz, n / HZ.toFloat())
                         when (if (cerrar != 0 && cerrar == pausa) Grabacion.Paso.FIN else paso) {
                             Grabacion.Paso.PAUSA -> { pausa = ++pausas; pausaActual = pausa; eventos.pausa(orden.copia(), orden.puntaje, orden.huboVoz, pausa) }
-                            Grabacion.Paso.FIN -> {
+                            Grabacion.Paso.FIN -> if (olvida) modo = Modo.ESPERA else {
                                 modo = Modo.PROCESANDO; Centro.fijar(Estado.PENSANDO); cerrar = 0
                                 Tiempos.termino(SystemClock.elapsedRealtime() - (orden.silencio * 1000).toLong())
                                 eventos.orden(orden.audio(), orden.puntaje, orden.huboVoz, pausa)
