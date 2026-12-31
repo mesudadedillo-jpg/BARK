@@ -1,6 +1,7 @@
 """Limpieza: qué se entiende al pedirla, qué se enseña y que nada se marque ni se borre de más."""
 
 import os
+import subprocess
 import tempfile
 import time
 import unittest
@@ -39,6 +40,8 @@ class TestMirar(unittest.TestCase):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(dato)
         os.utime(f, (time.time() - dias * 86400,) * 2)
+        if dias and os.name == "nt":
+            subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Item '{f}').CreationTime=(Get-Date).AddDays(-{dias})"], check=True)
         return str(f)
 
     def test_repetidos_conserva_el_original(self):

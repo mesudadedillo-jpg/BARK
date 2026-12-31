@@ -51,7 +51,7 @@ PARCHES: dict[str, list[tuple[str, str]]] = {
     "js/ortografia.js": [
         # El idioma se puede fijar a mano; en automático se decide por párrafo.
         ("idioma(t) { let a = 0, b = 0;", "idioma(t) { if (this.fijo) return this.fijo; let a = 0, b = 0;"),
-        ("if (idioma === 'es') for (const [e, c, por] of REGLAS)", "for (const [e, c, por] of idioma === 'es' ? REGLAS : window.BARK_REGLAS_EN || [])"),
+        ("if (idioma === 'es') for (const [e, c, por] of REGLAS)", "for (const [e, c, por] of idioma === 'es' ? [...REGLAS, ...(window.BARK_REGLAS_ES || [])] : window.BARK_REGLAS_EN || [])"),
     ],
     # La IA de la propia PC no manda nada fuera.
     "js/estudio.js": [("if (await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`", "if (!ia.local && await preguntar(`¿Mandar tus apuntes a ${ia.nombre}?`")],

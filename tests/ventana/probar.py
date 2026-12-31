@@ -651,7 +651,7 @@ def bark_encima(e):
                 break
             time.sleep(.1)
         nuevo = sale.read_text(encoding="utf-8")
-        assert "Necesito un día más por favor" in nuevo and nuevo.startswith("Hola maestro"), nuevo
+        assert "escribo porque no pude" in nuevo and "Necesito un día más por favor" in nuevo, nuevo
         # otra vez, ahora con órdenes escritas
         e.s.encima.aparecer(hwnd)
         campo = c.p.get_by_placeholder("Escribe qué necesitas")
@@ -697,6 +697,8 @@ def limpieza(e):
     vieja = Path(tempfile.gettempdir()) / "bark_sobra_vieja.tmp"
     vieja.write_bytes(dato)
     os.utime(vieja, (time.time() - 5 * 86400,) * 2)
+    import subprocess
+    subprocess.run(["powershell", "-NoProfile", "-Command", f"(Get-Item '{vieja}').CreationTime=(Get-Date).AddDays(-5)"], check=True)
     try:
         c = Centro(e, "limpieza")
         c.espera("document.querySelectorAll('.c-pieza').length >= 6 && document.querySelectorAll('.l-medidas .c-caja').length >= 3 && document.querySelectorAll('.l-marca').length >= 2", timeout=60000)

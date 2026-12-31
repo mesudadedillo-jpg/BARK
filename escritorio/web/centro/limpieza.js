@@ -1,7 +1,8 @@
 /* Qué ocupa el disco y qué frena a la PC. Nada se borra sin marcarlo y confirmarlo aquí. */
-import { $, el, tostada, mensaje, preguntar, peso } from './js/ui.js';
+import { $, el, tostada, mensaje, preguntar, peso as chico } from './js/ui.js';
 import { pedirA, decir } from './js/puente.js';
 import { pide, boton, ico, icono, pieza, llave, linea } from './centro.js';
+const peso = n => n < 1e9 ? chico(n) : (n / 1073741824).toFixed(1).replace('.0', '') + ' GB';
 const pide2 = async (q, d, parte) => { try { return await pedirA('l:' + q, d, parte); } catch (e) { tostada(mensaje(e), 6000); return null; } };
 const ICONO = { pesados: 'comprimir', repetidos: 'duplicar', instaladores: 'abrir', descargas: 'guardar', capturas: 'recortar', whatsapp: 'telefono', fotos: 'imagen', videos: 'tocar', audios: 'musica', documentos: 'notas', foto: 'imagen', video: 'tocar', audio: 'musica', documento: 'notas', otro: 'abrir' };
 const cosas = n => n === 1 ? '1 archivo' : n.toLocaleString('es-MX') + ' archivos', barra = (libre, total) => el('div', { clase: 'l-barra' + (libre / total < .1 ? ' poco' : '') }, el('i', { estilo: `width:${Math.round((1 - libre / total) * 100)}%` }));

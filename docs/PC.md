@@ -26,6 +26,8 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 | **IA que pide permiso** | Resume, corrige, completa o cambia el tono. Usa Ollama en tu PC; con una clave de Gemini u OpenAI pregunta antes de mandar cada texto. Te enseña el cambio antes de ponerlo. |
 | **Respuestas y voces listas** | Lo común se contesta al instante, con frases ya grabadas. Puedes enseñarle respuestas tuyas. |
 | **Siempre atento** | Espera a oír «Bark» sin transcribir ni mandar nada. |
+| **Encima de tus programas** | **Ctrl + Alt + B** en cualquier programa: corrige o mejora lo que seleccionaste y lo pone por ti, lee en voz alta, resume, traduce, copia textos, enlaces, teléfonos y códigos, y lee códigos QR diciendo a dónde llevan. No lee contraseñas ni guarda lo que ve. |
+| **Limpieza** | Qué ocupa el disco y qué frena la PC: repetidos, pesados, capturas, instaladores, temporales, cachés y programas que arrancan solos. Tú marcas y confirmas; tus archivos van a la Papelera. |
 | **Spotify** | Una ventana chica para pausar, cambiar, buscar y poner canciones en tu Spotify. |
 
 ## Lo de Android que en Windows no aplica
@@ -37,6 +39,5 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 
 ## Lo que sigue
 
-- **1.1:** el asistente encima de cualquier programa y la limpieza del disco.
 - **1.2:** Tu día, alarmas y notas en ventanas como las del teléfono.
 - **1.3:** audio a texto, subtítulos de lo que suena y tus fotos ordenadas.

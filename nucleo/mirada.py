@@ -330,6 +330,7 @@ if ES_WINDOWS:
             _u.ShowWindow(hwnd, 9)
         if _u.SetForegroundWindow(hwnd) and _u.GetForegroundWindow() == hwnd:
             return True
+        _u.mouse_event(1, 0, 0, 0, 0)  # un movimiento de cero: Windows deja cambiar de ventana a quien mandó lo último
         otro, yo = _u.GetWindowThreadProcessId(_u.GetForegroundWindow(), None), _k.GetCurrentThreadId()
         _u.AttachThreadInput(yo, otro, True)
         _u.SetForegroundWindow(hwnd)

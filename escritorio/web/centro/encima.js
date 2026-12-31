@@ -1,6 +1,7 @@
 /* Bark encima de cualquier programa. Lo que ve se queda aquí y se borra al cerrar. */
 import { $, el, tostada, mensaje, preguntar } from './js/ui.js';
 import { pedirA, decir } from './js/puente.js';
+import './js/ingles.js';
 import { diferencias, arreglar } from './js/dif.js';
 import { pide, boton, ico, icono } from './centro.js';
 const IA = { mejorar: 'Mejorar', acortar: 'Más corto', formal: 'Más formal', ingles: 'Al inglés', espanol: 'Al español', resumir: 'Resumir', explicar: 'Explicar', corregir: 'Corregir redacción' };

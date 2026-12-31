@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: python -m pip install Pillow
+      - run: python -m pip install Pillow requests
       - name: Instalarlo como en una PC nueva y abrirlo
         shell: pwsh
         env: { BARK_SIN_PREGUNTAS: "1" }

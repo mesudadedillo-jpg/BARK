@@ -69,9 +69,9 @@ class Encima:
 
     def esconder(self) -> None:
         if mirada.existe(self.hwnd):
-            mirada.esconder(self.hwnd)
-            if self.m.hwnd:
+            if mirada.ventana_actual() == self.hwnd and self.m.hwnd:  # primero regresa a donde estaba, para no quedar en ninguna parte
                 mirada.al_frente(self.m.hwnd)
+            mirada.esconder(self.hwnd)
 
     # ------------------------------------------------------------ mirar
     def mirar(self, hwnd: int) -> None:

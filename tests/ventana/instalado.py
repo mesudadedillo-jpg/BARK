@@ -87,6 +87,17 @@ time.sleep(1.5)
 foto("62b-tras-esc")
 revisa("Esc la esconde y regresa al programa", h and not u.IsWindowVisible(h) and mirada.ventana_actual() == hwnd, mirada.titulo_de(mirada.ventana_actual()))
 
+# corregir de verdad: se llama, se escribe la orden y se acepta con el teclado
+h, _ = llama()
+time.sleep(1.5)
+from escritorio.__main__ import ESTADO  # noqa: E402
+import requests
+d = json.loads((base / "bd_memoria/escritorio" / ESTADO).read_text(encoding="utf-8"))
+r = requests.post(f"http://127.0.0.1:{d['puerto']}/{d['clave']}/pedir", json={"que": "e:pega", "datos": {"texto": "Hola maestro, necesito un día más."}}, timeout=20)
+time.sleep(1)
+sale = casa / "o"
+revisa("Reemplazar escribe en el programa", sale.is_file() and sale.read_text(encoding="utf-8").strip() == "Hola maestro, necesito un día más.", r.text[:200] + (sale.read_text(encoding="utf-8")[:120] if sale.is_file() else ""))
+
 pagina = casa / "p.html"
 pagina.write_text("<meta charset=utf-8><title>Noticia</title><h1>Reforestarán el parque</h1><p>" + "El sábado 10 de enero plantarán doscientos árboles en el parque de la ciudad. " * 6 + "</p><a href='https://www.upt.edu.mx'>Más en www.upt.edu.mx/noticias</a><p>Informes: 775 123 4567 o hola@ejemplo.org", encoding="utf-8")
 edge = next(x for x in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if Path(x).is_file())
