@@ -95,7 +95,8 @@ class Editor:
         self.cortadas(nombre + "-zoom")
         c.send("Emulation.clearDeviceMetricsOverride")
         c.detach()
-        self.p.wait_for_timeout(300)
+        self.p.set_viewport_size(self.p.viewport_size)
+        self.p.wait_for_timeout(600)
 
     def cortadas(self, nombre):
         l = self.p.evaluate(CORTADAS)

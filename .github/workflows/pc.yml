@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "imagen_a_pdf ventana_principal presentar zip_datos_y_audio ia_con_vista_previa ventana_spotify" }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "imagen_a_pdf ventana_principal ia_con_vista_previa subtitulos_de_un_video audio_a_texto centro_actualizaciones centro_respuestas centro_herramientas" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
