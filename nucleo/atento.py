@@ -161,11 +161,20 @@ def hablar_atento(texto: str) -> None:
         print(f"[VOZ] No se pudo sintetizar la respuesta: {error}")
 
 
+def hablar_flujo(frases, al_empezar=None) -> None:
+    """Lo mismo, con frases que van llegando mientras Bark todavía piensa."""
+    if config.ATENTO_VOZ == "nube":
+        from nucleo.escuchar import hablar_flujo as nube
+        return nube(frases, al_empezar)
+    from nucleo import voz_local
+    voz_local.hablar_flujo(frases, al_empezar)
+
+
 class Atento:
     """Motor de escucha continua. Recibe bloques de 80 ms con ``alimentar`` (el micrófono o una prueba)."""
 
     def __init__(self, procesar_mensaje, hablar=None, transcribir=None, detector=None, detector_habla=None,
-                 confirmar=None, al_estado=None, al_transcripcion=None, al_respuesta=None, al_evento=None):
+                 confirmar=None, al_estado=None, al_transcripcion=None, al_respuesta=None, al_evento=None, al_texto=None):
         hablar = hablar or hablar_atento
         if transcribir is None:
             from nucleo.escuchar import transcribir_audio as transcribir
@@ -174,7 +183,7 @@ class Atento:
         self.habla = detector_habla or DetectorHabla()
         self._confirmar = confirmar or self._confirmar_con_transcriptor
         self.al_estado, self.al_transcripcion = al_estado, al_transcripcion
-        self.al_respuesta, self.al_evento = al_respuesta, al_evento
+        self.al_respuesta, self.al_evento, self.al_texto = al_respuesta, al_evento, al_texto
         self.umbral = config.ATENTO_UMBRAL or self.detector.clasificador.umbral
         self.estado = "atento"
         self.salir = threading.Event()
@@ -315,14 +324,17 @@ class Atento:
         """Habla y permite interrumpir diciendo «Bark». True si lo interrumpieron."""
         inicio = time.monotonic()
         self._respuesta_actual = texto
-        self.detector.reiniciar()
-        self._memoria.clear()
-        self._cambiar("hablando")
+        self._va_a_hablar()
         try:
             self._hablar(texto)
         finally:
             self._respuesta_actual = ""
         return audio_vivo.interrumpido_desde(inicio)
+
+    def _va_a_hablar(self) -> None:
+        self.detector.reiniciar()
+        self._memoria.clear()
+        self._cambiar("hablando")
 
     def pedir_permiso(self, descripcion: str) -> bool:
         """Autorización por voz para acciones sensibles, con el micrófono que ya está abierto."""
@@ -385,11 +397,24 @@ class Atento:
         if simple in _CALLAR:
             return False
         self._cambiar("pensando")
-        respuesta = self.procesar_mensaje(orden)
-        print(f"Bark: {respuesta}")
-        if self.al_respuesta:
-            self.al_respuesta(respuesta)
-        return not self.decir(respuesta)
+        from nucleo import al_vuelo
+
+        def texto(t):
+            self._respuesta_actual = t
+            if self.al_texto:
+                self.al_texto(t)
+
+        def contestada(respuesta):
+            self._respuesta_actual = respuesta
+            print(f"Bark: {respuesta}")
+            if self.al_respuesta:
+                self.al_respuesta(respuesta)
+        try:
+            _, interrumpido = al_vuelo.contestar(self.procesar_mensaje, orden, self._hablar, hablar_flujo if self._hablar is hablar_atento else None,
+                                                 self._va_a_hablar, texto, contestada)
+        finally:
+            self._respuesta_actual = ""
+        return not interrumpido
 
 
 # ============================================================

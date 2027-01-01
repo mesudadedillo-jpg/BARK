@@ -11,6 +11,7 @@ Los modelos «cloud» de Ollama se ignoran a propósito: esto debe funcionar con
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ import time
 import requests
 
 from config import config, hardware
+from nucleo import fluir
 
 # Mismo criterio que el catálogo de hardware.py, con los nombres de la biblioteca de Ollama.
 ETIQUETAS = {
@@ -133,7 +135,32 @@ def disponible() -> bool:
     return bool(elegir_modelo(modelos() or []))
 
 
+def _pedir_fluido(cuerpo: dict) -> dict:
+    """Igual que _pedir, pero entrega cada pedazo en cuanto el modelo lo escribe."""
+    texto = ""
+    with _sesion() as sesion:
+        try:
+            with sesion.post(_url("/api/chat"), json=cuerpo | {"stream": True}, stream=True, timeout=(1.5, config.OLLAMA_ESPERA)) as r:
+                if r.status_code != 200:
+                    raise OllamaNoDisponible(r.text[:300] or f"Ollama respondió {r.status_code}")
+                for linea in r.iter_lines():
+                    dato = json.loads(linea) if linea else {}
+                    if dato.get("error"):
+                        raise OllamaNoDisponible(str(dato["error"]))
+                    nuevo = (dato.get("message") or {}).get("content") or ""
+                    texto += nuevo
+                    fluir.pedazo(nuevo)
+                    if fluir.basta():
+                        break
+        except (requests.RequestException, ValueError) as error:
+            if not fluir.rescate():
+                raise OllamaNoDisponible(f"Ollama no respondió: {type(error).__name__}") from error
+    return {"message": {"content": texto}}
+
+
 def _pedir(cuerpo: dict) -> dict:
+    if fluir.hay():
+        return _pedir_fluido(cuerpo)
     with _sesion() as sesion:
         try:
             # Con el modelo frío la primera respuesta incluye cargarlo del disco.

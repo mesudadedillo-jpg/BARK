@@ -13,7 +13,7 @@ const hora = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 // ---------------------------------------------------------------- avisos de la PC
 const LLEGA = {
   estado(d) { Object.assign(S, d); pinta.estado?.(); }, voz(d) { S.voz = d; pinta.estado?.(); pinta.voz?.(); }, nivel(d) { orbe?.nivel(d.n); }, ocupado(d) { S.ocupado = d.si; pinta.ocupado?.(); },
-  subtitulos(d) { S.sub = d; pinta.sub?.(); }, linea(d) { S.registro.push(d); if (S.registro.length > 400) S.registro.splice(0, 100); pinta.linea?.(d); }, limpio() { S.registro = []; pinta.todo?.(); },
+  subtitulos(d) { S.sub = d; pinta.sub?.(); }, fluye(d) { S.sub = { ...S.sub, bark: d.texto.slice(-900) }; pinta.sub?.(); pinta.fluye?.(d.texto); }, linea(d) { S.registro.push(d); if (S.registro.length > 400) S.registro.splice(0, 100); pinta.linea?.(d); }, limpio() { S.registro = []; pinta.todo?.(); },
   sistema(d) { S.sistema = d; pinta.sistema?.(); }, medio(d) { S.medio = d; S.visto = performance.now(); pinta.medio?.(); }, clima(d) { S.clima = d.datos; pinta.clima?.(); }, opciones(d) { S.opciones = d; pinta.opciones?.(); }, claves(d) { pinta.claves?.(d.lista); },
   dice(d) { tostada(d.texto, 6000); },
   async pregunta(d) { const r = await preguntar(d.titulo, d.texto, [{ t: 'No' }, { t: 'Sí, permitir', p: 1 }]); b('responde', { id: d.id, si: r === 1 }); },
@@ -78,8 +78,11 @@ export async function bark() {
   function crece() { t.style.height = 'auto'; t.style.height = Math.min(150, t.scrollHeight) + 'px'; env.disabled = !t.value.trim() || S.ocupado; }
   async function manda(x) { x = x.trim(); if (!x || S.ocupado) return; t.value = ''; crece(); await b('manda', { texto: x }); t.focus(); }
   const abajo = () => { hilo.scrollTop = hilo.scrollHeight; }, conChat = () => centro.classList.toggle('con-chat', S.registro.some(x => x.de === 'usuario'));
-  pinta.todo = () => { hilo.replaceChildren(...S.registro.map(burbuja)); conChat(); abajo(); };
-  pinta.linea = d => { const pega = hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 120; hilo.append(burbuja(d)); conChat(); if (pega || d.de === 'usuario') abajo(); };
+  pinta.todo = () => { viva = null; hilo.replaceChildren(...S.registro.map(burbuja)); conChat(); abajo(); };
+  // lo que Bark va contestando se ve escribirse; al terminar lo releva la burbuja de verdad
+  let viva = null; const pegado = () => hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 120;
+  pinta.fluye = texto => { const pega = pegado(); if (!viva) { viva = el('div', { clase: 'h-m bk fluye', 'aria-hidden': 'true' }, el('div', { clase: 'h-t' })); hilo.append(viva); } viva.firstChild.textContent = texto.replace(/\*\*/g, ''); if (pega) abajo(); };
+  pinta.linea = d => { const pega = pegado(); viva?.remove(); viva = null; hilo.append(burbuja(d)); conChat(); if (pega || d.de === 'usuario') abajo(); };
   pinta.estado = () => { chip.dataset.e = S.estado.replace(' ', '-'); document.body.dataset.estado = S.estado === 'pensando' ? 'pensando' : 'reposo'; et.textContent = S.estado === 'en espera' ? S.voz.activa ? 'Te escucho si dices «Bark»' : 'Listo' : S.etiqueta; sub.textContent = S.estado === 'en espera' && !S.voz.activa ? 'Escríbeme o toca el núcleo para hablar' : S.pista; orbe?.estado(S.estado); mic.classList.toggle('on', S.voz.activa); mic.disabled = S.voz.espera; mic.title = S.voz.activa ? 'Dejar de escuchar' : 'Hablar'; toca.setAttribute('aria-label', S.estado === 'hablando' ? 'Interrumpir a Bark' : 'Hablar con Bark'); };
   pinta.ocupado = () => { centro.classList.toggle('piensa', S.ocupado); crece(); if (S.ocupado) abajo(); };
   pinta.sub = () => { subT.textContent = S.sub?.usuario || ''; subB.textContent = S.sub?.bark || ''; };

@@ -72,7 +72,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import config
 from acciones import apps, comandos
-from nucleo import respuestas, saber
+from nucleo import fluir, respuestas, saber
 from nucleo.historial import historial_sesion
 from nucleo.bd_manager import biblioteca_conversaciones, buscar_recuerdos, guardar_recuerdo, guardar_turno
 from nucleo.proveedores import responder
@@ -1049,9 +1049,11 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
 
     observaciones = 0
     pasos_encadenados = 0
+    fluir.piensa()
     respuesta_final_texto = None
 
     for iteracion in range(limite):
+        fluir.empieza()
         try:
             if mensaje_sensible:
                 respuesta_llm, _origen = _llamar_modelo_local(mensajes), "local"
@@ -1060,7 +1062,7 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
         except SinModeloLocal as error:
             print(f"[CEREBRO] {error}")
             return error.para_hablar
-        decision = _parsear_respuesta_json(respuesta_llm)
+        decision = _parsear_respuesta_json(respuesta_llm) or _parsear_respuesta_json(fluir.rescate())
 
         if decision is None:
             mensajes.append({"role": "assistant", "content": respuesta_llm})
@@ -1084,6 +1086,7 @@ def procesar_mensaje(mensaje_usuario: str, max_iteraciones: int = None) -> str:
             nombre_herramienta = decision.get("herramienta")
             parametros = decision.get("parametros", {})
 
+            fluir.actua()
             resultado = REGISTRO.ejecutar(nombre_herramienta, parametros, _solicitador_permiso)
             # Vuelve al modelo cuando la herramienta no existía (con sugerencias), faltaban
             # datos, era buscar_herramientas, o es un paso de una tarea de código.
@@ -1163,11 +1166,20 @@ def _llamar_modelo_local(mensajes) -> str:
     # misma instancia. Serializar sólo la inferencia evita cierres aleatorios.
     with _bloqueo_modelo:
         try:
-            respuesta = modelo.create_chat_completion(**argumentos)
+            respuesta = modelo.create_chat_completion(**argumentos, **({"stream": True} if fluir.hay() else {}))
         except TypeError:  # Compatibilidad con versiones antiguas de llama-cpp.
             argumentos.pop("response_format")
             respuesta = modelo.create_chat_completion(**argumentos)
-    texto = respuesta["choices"][0]["message"]["content"] or ""
+        if isinstance(respuesta, dict):
+            texto = respuesta["choices"][0]["message"]["content"] or ""
+        else:  # llega por pedazos: se dicen conforme salen
+            texto = ""
+            for parte in respuesta:
+                nuevo = (parte["choices"][0].get("delta") or {}).get("content") or ""
+                texto += nuevo
+                fluir.pedazo(nuevo)
+                if fluir.basta():
+                    break
     return _sin_pensamiento(texto)
 
 

@@ -50,7 +50,7 @@ class TestVozLocal(unittest.TestCase):
     def test_streaming_reproduce_en_orden_y_sintetiza_por_frases(self):
         reproducido, sintetizado = [], []
 
-        def falso_sintetizar(frase):
+        def falso_sintetizar(frase, *_):
             sintetizado.append(frase)
             return np.ones(100, dtype=np.int16), 22050
 

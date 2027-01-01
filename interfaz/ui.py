@@ -23,7 +23,7 @@ from nucleo.bd_manager import biblioteca_conversaciones, buscar_recuerdos, estad
 from nucleo.cerebro import configurar_solicitador_permiso, procesar_mensaje
 from nucleo.escuchar import (
     VozNoDisponible, candidatos_microfono, configurar_voz_gemini, configurar_voz_nube, dispositivos_entrada, ejecutar_modo_voz,
-    hablar, modelos_whisper_disponibles, seleccionar_dispositivo_entrada,
+    hablar, hablar_flujo, modelos_whisper_disponibles, seleccionar_dispositivo_entrada,
     seleccionar_modelo_whisper, seleccionar_motor_voz, seleccionar_voz_local,
     nombre_voz_local, solicitar_permiso_por_voz, voces_locales_disponibles,
 )
@@ -1690,23 +1690,33 @@ class VentanaBark:
         threading.Thread(target=self._procesar_en_hilo, args=(mensaje,), daemon=True).start()
 
     def _procesar_en_hilo(self, mensaje):
+        """Contesta y, si la lectura está encendida, va hablando desde la primera frase aunque siga pensando las demás."""
+        from nucleo import al_vuelo
+        lee, listo = self.lectura_activa, []
+        def reposo():
+            return "escuchando" if self.hilo_voz and self.hilo_voz.is_alive() else "en espera"
+        def terminar(respuesta):
+            listo.append(1)
+            def pinta():
+                self._agregar("Bark", respuesta, "bark")
+                self._cambiar_estado("hablando" if lee else reposo())
+                self.campo.configure(state="normal")
+                self.campo.focus_set()
+            self.raiz.after(0, pinta)
         try:
-            respuesta = procesar_mensaje(mensaje)
+            al_vuelo.contestar(procesar_mensaje, mensaje, hablar, hablar_flujo, lambda: self.raiz.after(0, lambda: self._cambiar_estado("hablando")),
+                               self._fluye_desde_voz, terminar, voz=lee)
         except Exception as error:
-            respuesta = f"Ocurrió un error al procesar el mensaje: {error}"
-        voz_en_curso = self.hilo_voz and self.hilo_voz.is_alive()
-        def terminar():
-            self._agregar("Bark", respuesta, "bark")
-            self._cambiar_estado("hablando" if self.lectura_activa else ("escuchando" if voz_en_curso else "en espera"))
-            self.campo.configure(state="normal")
-            self.campo.focus_set()
-        self.raiz.after(0, terminar)
-        if self.lectura_activa:
-            def leer():
-                hablar(respuesta)
-                self.raiz.after(0, lambda: self._cambiar_estado("escuchando" if self.hilo_voz and self.hilo_voz.is_alive() else "en espera")
-                                if self.estado == "hablando" else None)
-            threading.Thread(target=leer, daemon=True).start()
+            if not listo:
+                terminar(f"Ocurrió un error al procesar el mensaje: {error}")
+        if lee:
+            self.raiz.after(0, lambda: self._cambiar_estado(reposo()) if self.estado == "hablando" else None)
+
+    def _fluye_desde_voz(self, texto):
+        self.raiz.after(0, lambda: self._fluye(texto))
+
+    def _fluye(self, texto):
+        """La respuesta a medias, para quien la sepa enseñar (la página de Bark)."""
 
     def _preguntar(self, titulo: str, texto: str) -> bool:
         """Sí o no, desde el hilo de la ventana. La página de Bark la cambia por un aviso suyo."""
@@ -1883,7 +1893,7 @@ class VentanaBark:
         estados = {"atento": "en espera", "capturando": "escuchando", "silenciado": "suspendido"}
         self.motor_atento = motor = atento.Atento(
             procesar_mensaje, al_estado=lambda e: despachar(lambda: self._cambiar_estado(estados.get(e, e))) if e != "apagado" else None,
-            al_transcripcion=self._transcripcion_desde_voz, al_respuesta=self._respuesta_desde_voz, al_evento=self._evento_desde_voz)
+            al_transcripcion=self._transcripcion_desde_voz, al_respuesta=self._respuesta_desde_voz, al_evento=self._evento_desde_voz, al_texto=self._fluye_desde_voz)
 
         def trabajo():
             configurar_solicitador_permiso(motor.pedir_permiso)
@@ -2091,6 +2101,7 @@ class VentanaBark:
                 al_respuesta=self._respuesta_desde_voz,
                 al_evento=self._evento_desde_voz,
                 procesar_toda_transcripcion=True,
+                al_texto=self._fluye_desde_voz,
             )
         except VozNoDisponible as error:
             # Las variables de ``except`` se eliminan al terminar el bloque en

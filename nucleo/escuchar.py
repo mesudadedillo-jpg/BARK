@@ -8,6 +8,7 @@ import wave
 import time
 import re
 import threading
+from contextlib import contextmanager
 import numpy as np
 import requests
 from difflib import get_close_matches
@@ -854,8 +855,22 @@ def hablar(texto: str) -> None:
         return
     from nucleo import dicho
     frases = voz_local.dividir_frases(voz_local.preparar_texto(dicho.para_decir(texto)))
-    if not frases:
-        return
+    if frases:
+        _hablar_nube(partes_para_nube(frases), motores)
+
+
+def hablar_flujo(frases, al_empezar=None) -> None:
+    """Como ``hablar``, pero con frases que van llegando mientras Bark todavía piensa."""
+    from nucleo import voz_local
+    motores = _motores_nube()
+    if motores:
+        _hablar_nube((t for t in map(voz_local.preparar_texto, frases) if t), motores, al_empezar)
+    else:
+        voz_local.hablar_flujo(frases, al_empezar)
+
+
+def _hablar_nube(partes, motores, al_empezar=None) -> None:
+    from nucleo import voz_local
     with voz_local._bloqueo_reproduccion:
         audio_vivo.INTERRUPCION.clear()
         fin = threading.Event()
@@ -872,7 +887,7 @@ def hablar(texto: str) -> None:
 
         def productor() -> None:
             try:
-                for numero, parte in enumerate(partes_para_nube(frases)):
+                for numero, parte in enumerate(partes):
                     if fin.is_set() or audio_vivo.INTERRUPCION.is_set():
                         break
                     audio = None
@@ -912,6 +927,9 @@ def hablar(texto: str) -> None:
                 if isinstance(elemento, Exception):
                     print(f"[VOZ] No se pudo sintetizar la respuesta: {elemento}")
                     break
+                if al_empezar:
+                    al_empezar()
+                    al_empezar = None
                 salida.escribir(*elemento)
         finally:
             fin.set()
@@ -946,20 +964,29 @@ def _vigilar_interrupcion(detener: threading.Event) -> None:
                 return
 
 
+@contextmanager
+def _vigia():
+    """Da una función que empieza a escuchar por si lo interrumpes (si está activado); al salir, suelta el micrófono."""
+    detener, hilos = threading.Event(), []
+
+    def empieza():
+        if config.INTERRUMPIR_CON_VOZ and not hilos:
+            hilos.append(threading.Thread(target=_vigilar_interrupcion, args=(detener,), name="bark-vigia", daemon=True))
+            hilos[0].start()
+    try:
+        yield empieza
+    finally:
+        detener.set()
+        for h in hilos:
+            h.join(timeout=1.0)  # libera el micrófono antes de volver a escuchar
+
+
 def hablar_interrumpible(texto: str) -> bool:
     """Habla y, si está activado, escucha a la vez para dejarte interrumpir. True si lo interrumpiste."""
     inicio = time.monotonic()
-    vigia_detener = threading.Event()
-    vigia = None
-    if config.INTERRUMPIR_CON_VOZ:
-        vigia = threading.Thread(target=_vigilar_interrupcion, args=(vigia_detener,), name="bark-vigia", daemon=True)
-        vigia.start()
-    try:
+    with _vigia() as vigila:
+        vigila()
         hablar(texto)
-    finally:
-        vigia_detener.set()
-        if vigia is not None:
-            vigia.join(timeout=1.0)  # libera el micrófono antes de volver a escuchar
     return audio_vivo.interrumpido_desde(inicio)
 
 
@@ -1049,7 +1076,7 @@ def _debe_atender_sin_activacion(frase: str, hay_contexto: bool = False) -> bool
     return hay_contexto and (texto.startswith(seguimientos) or len(palabras) >= 4)
 
 
-def ejecutar_modo_voz(procesar_mensaje, al_estado=None, detener_evento=None, al_transcripcion=None, al_respuesta=None, al_evento=None, procesar_toda_transcripcion=False) -> None:
+def ejecutar_modo_voz(procesar_mensaje, al_estado=None, detener_evento=None, al_transcripcion=None, al_respuesta=None, al_evento=None, procesar_toda_transcripcion=False, al_texto=None) -> None:
     """Escucha por intención: Bark es opcional en el modo conversacional."""
     verificar_voz()
     # Whisper tarda unos segundos en cargar: se hace ya, mientras se habla la bienvenida.
@@ -1123,12 +1150,19 @@ def ejecutar_modo_voz(procesar_mensaje, al_estado=None, detener_evento=None, al_
                 return
         if al_estado:
             al_estado("pensando")
-        respuesta = procesar_mensaje(orden)
+        from nucleo import al_vuelo
+
+        def contestada(respuesta):
+            print(f"Bark: {respuesta}")
+            if al_respuesta:
+                al_respuesta(respuesta)
+
+        with _vigia() as vigila:
+            def empieza():
+                if al_estado:
+                    al_estado("hablando")
+                vigila()
+            _, interrumpido = al_vuelo.contestar(procesar_mensaje, orden, hablar, hablar_flujo, empieza, al_texto, contestada)
         ultimo_turno = time.monotonic()
-        print(f"Bark: {respuesta}")
-        if al_respuesta:
-            al_respuesta(respuesta)
-        if al_estado:
-            al_estado("hablando")
-        if hablar_interrumpible(respuesta) and al_evento:
+        if interrumpido and al_evento:
             al_evento("Interrumpido. Te escucho.")

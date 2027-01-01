@@ -155,6 +155,9 @@ class VentanaPagina(VentanaBark):
         elif etiqueta == "bark":
             self.orbe.fijar_subtitulos(bark=texto)
 
+    def _fluye(self, texto):
+        self.avisa("fluye", texto=texto)
+
     def _limpiar_chat(self):
         self.registro, self.conteo_mensajes = [], 0
         self.orbe.fijar_subtitulos("", "")

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import threading
+import time
 from unicodedata import normalize
 
 import numpy as np
@@ -142,10 +143,27 @@ def cargar() -> Supertonic:
         return _motor
 
 
-def sintetizar(frase: str, voz: str | None = None) -> tuple[np.ndarray, int]:
+#: Segundos de trabajo por paso para hacer un segundo de voz en esta PC: se aprende sola.
+_ritmo = 0.0
+
+
+def _pasos(rapida: bool) -> int:
+    """Menos pasos en la primera frase, y en todas si la PC no alcanza a hacer la voz más rápido de lo que suena."""
+    pasos = min(5, config.VOZ_PASOS) if rapida else config.VOZ_PASOS
+    while pasos > 3 and _ritmo * pasos > (0.55 if rapida else 0.75):
+        pasos -= 1
+    return pasos
+
+
+def sintetizar(frase: str, voz: str | None = None, rapida: bool = False) -> tuple[np.ndarray, int]:
     """Frase → (audio int16 mono, frecuencia)."""
-    motor = cargar()
-    audio = motor.sintetizar(frase, voz or config.VOZ_SUPERTONIC, config.VOZ_VELOCIDAD, config.VOZ_PASOS)
+    global _ritmo
+    motor, pasos, inicio = cargar(), _pasos(rapida), time.perf_counter()
+    audio = motor.sintetizar(frase, voz or config.VOZ_SUPERTONIC, config.VOZ_VELOCIDAD, pasos)
+    dura = len(audio) / motor.frecuencia
+    if dura > 1:
+        nuevo = (time.perf_counter() - inicio) / dura / pasos
+        _ritmo = nuevo if not _ritmo else _ritmo * 0.7 + nuevo * 0.3
     pico = float(np.max(np.abs(audio))) if len(audio) else 0.0
     if pico > 0:
         audio = audio * min(4.0, 0.85 / pico)

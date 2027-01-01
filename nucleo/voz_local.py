@@ -78,9 +78,22 @@ def reiniciar() -> None:
 def precargar() -> None:
     """Carga y calienta la voz en segundo plano para que la primera respuesta no espere."""
     try:
-        sintetizar("Listo.")
+        sintetizar(f"Listo, ya son {time.time_ns() % 997}.")  # nunca la misma: una ya guardada no calentaría el modelo
+        preparar_mias()
     except Exception:
         pass
+
+
+def preparar_mias() -> None:
+    """Las respuestas que la persona le enseñó quedan habladas de una vez: también suenan al instante."""
+    from nucleo import respuestas, voz_guardada
+    for cosa in respuestas.mias():
+        for texto in cosa["di"]:
+            if grabada_completa(texto):
+                continue
+            for frase in _frases_de(preparar_texto(texto)):
+                if voz_guardada.dame(frase) is None:
+                    sintetizar(frase, guardar=True)
 
 
 def detener_voz() -> None:
@@ -178,6 +191,16 @@ def dividir_frases(texto: str, maximo: int = 200) -> list[str]:
     return unidas
 
 
+def _frases_de(texto: str) -> list[str]:
+    """Las frases de una respuesta; si la primera es larga, se empieza en su primera coma para sonar antes."""
+    frases = dividir_frases(texto)
+    if frases and len(frases[0]) > 80:
+        corte = re.search(r"^.{28,}?,\s", frases[0])
+        if corte and len(frases[0]) - corte.end() > 15:
+            frases[:1] = [frases[0][:corte.end()].strip(), frases[0][corte.end():].strip()]
+    return frases
+
+
 def _pausa_despues(frase: str) -> float:
     """Segundos de silencio tras la frase, según su puntuación final."""
     final = frase.rstrip()[-1:]
@@ -206,9 +229,9 @@ def _recortar_silencio(audio: np.ndarray, frecuencia: int) -> np.ndarray:
     return recorte.astype(np.int16)
 
 
-def _sintetizar_supertonic(frase: str) -> tuple[np.ndarray, int]:
+def _sintetizar_supertonic(frase: str, rapida: bool = False) -> tuple[np.ndarray, int]:
     from nucleo import voz_supertonic
-    return voz_supertonic.sintetizar(frase)
+    return voz_supertonic.sintetizar(frase, rapida=rapida)
 
 
 def _sintetizar_clon(frase: str) -> tuple[np.ndarray, int]:
@@ -224,16 +247,26 @@ def _orden_motores() -> list[str]:
                                "supertonic", "piper"]))
 
 
-def sintetizar(frase: str) -> tuple[np.ndarray, int]:
-    """Frase → (audio int16 mono, frecuencia) con el motor elegido o el primero que funcione."""
+def sintetizar(frase: str, rapida: bool = False, guardar: bool = False) -> tuple[np.ndarray, int]:
+    """Frase → (audio int16 mono, frecuencia) con el motor elegido o el primero que funcione.
+
+    rapida: la primera de una respuesta, para empezar a sonar cuanto antes. Lo que se repite sale de lo ya hablado.
+    """
+    from nucleo import voz_guardada
+    hecha = voz_guardada.dame(frase)
+    if hecha is not None:
+        return hecha
     ultimo: Exception | None = None
     for nombre in _orden_motores():
         if time.monotonic() < _motores_fallidos.get(nombre, 0):
             continue
         funcion = {"supertonic": _sintetizar_supertonic, "clon": _sintetizar_clon, "piper": _sintetizar_piper}[nombre]
         try:
-            audio, frecuencia = funcion(frase)
-            return _recortar_silencio(audio, frecuencia), frecuencia
+            audio, frecuencia = funcion(frase, True) if rapida and nombre == "supertonic" else funcion(frase)
+            audio = _recortar_silencio(audio, frecuencia)
+            if nombre == _orden_motores()[0]:
+                voz_guardada.guarda(frase, audio, frecuencia, guardar)
+            return audio, frecuencia
         except Exception as error:
             ultimo = error
             # No se reintenta en cada frase, pero sí más tarde (p. ej. si acabas de instalarla).
@@ -371,8 +404,11 @@ def _para_grabadas(texto: str, literal: bool = False) -> str:
     return t if t[-1:] in ".?!" else t + "."
 
 
-def _partes(texto: str, literal: bool = False):
-    """Genera (audio, frecuencia, pausa): lo grabado tal cual y lo demás recién sintetizado."""
+def _partes(texto: str, literal: bool = False, empieza: bool = True, destino: int = 0):
+    """Genera (audio, frecuencia, pausa): lo grabado tal cual y lo demás recién sintetizado.
+
+    empieza: es lo primero que se oye, así que corre prisa. destino: la frecuencia, si otras partes siguen a esta.
+    """
     from nucleo import dicho
     plan = None
     try:
@@ -383,12 +419,12 @@ def _partes(texto: str, literal: bool = False):
     except Exception as error:
         print(f"[VOZ] No pude usar las grabaciones: {error}")
     if not plan or not any(tipo == "grabada" for tipo, _ in plan):
-        for frase in dividir_frases(preparar_texto(texto if literal else dicho.para_decir(texto))):
-            audio, frecuencia = sintetizar(frase)
+        for n, frase in enumerate(_frases_de(preparar_texto(texto if literal else dicho.para_decir(texto)))):
+            audio, frecuencia = sintetizar(frase, True) if empieza and n == 0 else sintetizar(frase)
             yield audio, frecuencia, _pausa_despues(frase)
         return
     solo_grabadas = all(tipo != "libre" for tipo, _ in plan)
-    destino = clips.HZ if solo_grabadas else 44100  # una sola frecuencia: el altavoz no se cierra a media frase
+    destino = destino or (clips.HZ if solo_grabadas else 44100)  # una sola frecuencia: el altavoz no se cierra a media frase
     for n, (tipo, valor) in enumerate(plan):
         sigue = plan[n + 1][0] if n + 1 < len(plan) else ""
         if tipo == "pausa":
@@ -397,7 +433,7 @@ def _partes(texto: str, literal: bool = False):
             yield clips.a_hz(grabadas.sonido(valor), clips.HZ, destino), destino, 0.16 if valor[-1] in ".?" and sigue != "pausa" else 0.0
         else:
             for frase in dividir_frases(valor):
-                audio, frecuencia = sintetizar(frase)
+                audio, frecuencia = sintetizar(frase, True) if empieza and n == 0 else sintetizar(frase)
                 yield clips.a_hz(clips.nivelar(audio), frecuencia, destino), destino, _pausa_despues(frase)
 
 
@@ -406,15 +442,27 @@ def hablar_local(texto: str, literal: bool = False) -> None:
 
     literal: lee tal cual (un documento), sin acortar lo que parezca una respuesta de Bark.
     """
-    if not preparar_texto(texto):
-        return
+    if preparar_texto(texto):
+        _sonar(_partes(texto, literal))
+
+
+def hablar_flujo(frases, al_empezar=None) -> None:
+    """Dice frases que van llegando (un generador), sin esperar a tenerlas todas."""
+    def partes():
+        for n, frase in enumerate(frases):
+            if preparar_texto(frase):
+                yield from _partes(frase, literal=True, empieza=n == 0, destino=44100)
+    _sonar(partes(), al_empezar)
+
+
+def _sonar(partes, al_empezar=None) -> None:
     with _bloqueo_reproduccion:
         _interrumpir.clear()
         cola: queue.Queue = queue.Queue(maxsize=3)
 
         def productor() -> None:
             try:
-                for parte in _partes(texto, literal):
+                for parte in partes:
                     if _interrumpir.is_set():
                         break
                     cola.put(parte)
@@ -426,13 +474,19 @@ def hablar_local(texto: str, literal: bool = False) -> None:
         threading.Thread(target=productor, name="bark-tts", daemon=True).start()
         salida = _Salida()
         try:
-            while True:
-                elemento = cola.get()
+            while not _interrumpir.is_set():
+                try:
+                    elemento = cola.get(timeout=0.1)
+                except queue.Empty:
+                    continue
                 if elemento is None:
                     break
                 if isinstance(elemento, Exception):
                     raise elemento
                 if not _interrumpir.is_set():
+                    if al_empezar:
+                        al_empezar()
+                        al_empezar = None
                     salida.escribir(*elemento)
         finally:
             try:

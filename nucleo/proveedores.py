@@ -14,6 +14,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from config import config
+from nucleo import fluir
 
 
 class ProveedorNoDisponible(RuntimeError):
@@ -65,6 +66,30 @@ def _hay_red() -> bool:
         return False
 
 
+def _leer_fluido(respuesta, texto_de: Callable[[dict], str], nombre: str) -> str:
+    """Respuesta por pedazos (SSE): cada uno se entrega en cuanto llega."""
+    todo = ""
+    try:
+        with respuesta:
+            for linea in respuesta.iter_lines():
+                if not linea.startswith(b"data:") or linea[5:].strip() == b"[DONE]":
+                    continue
+                try:
+                    nuevo = texto_de(json.loads(linea[5:]))
+                except (KeyError, IndexError, TypeError):  # el último trae solo la cuenta de palabras
+                    continue
+                todo += nuevo
+                fluir.pedazo(nuevo)
+                if fluir.basta():
+                    break
+    except requests.RequestException:
+        if not fluir.rescate():
+            raise
+    if not todo.strip():
+        raise ProveedorNoDisponible(f"{nombre} devolvió una respuesta vacía")
+    return todo.strip()
+
+
 def _texto_gemini(mensajes: list[dict]) -> str:
     if not config.GEMINI_API_KEY:
         raise ProveedorNoDisponible("Gemini no está configurado")
@@ -74,8 +99,9 @@ def _texto_gemini(mensajes: list[dict]) -> str:
         if mensaje["role"] != "system":
             rol = "model" if mensaje["role"] == "assistant" else "user"
             contenido.append({"role": rol, "parts": [{"text": mensaje["content"]}]})
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODELO}:generateContent"
-    respuesta = _sesion_red().post(url, params={"key": config.GEMINI_API_KEY}, json={
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODELO}:"
+    fluye = fluir.hay()
+    respuesta = _sesion_red().post(url + ("streamGenerateContent" if fluye else "generateContent"), params={"key": config.GEMINI_API_KEY, **({"alt": "sse"} if fluye else {})}, **({"stream": True} if fluye else {}), json={
         "system_instruction": {"parts": [{"text": sistema}]},
         "contents": contenido,
         "generationConfig": {"temperature": config.TEMPERATURA, "maxOutputTokens": config.MAX_TOKENS_RESPUESTA, "responseMimeType": "application/json"},
@@ -83,6 +109,8 @@ def _texto_gemini(mensajes: list[dict]) -> str:
     if respuesta.status_code in (401, 403, 429):
         raise ProveedorNoDisponible(f"Gemini no disponible ({respuesta.status_code})")
     respuesta.raise_for_status()
+    if fluye:
+        return _leer_fluido(respuesta, lambda d: "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"] if not p.get("thought")), "Gemini")
     try:
         return respuesta.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
     except (KeyError, IndexError, TypeError) as error:
@@ -92,13 +120,16 @@ def _texto_gemini(mensajes: list[dict]) -> str:
 def _texto_openai(mensajes: list[dict]) -> str:
     if not config.OPENAI_API_KEY:
         raise ProveedorNoDisponible("OpenAI no está configurado")
-    respuesta = _sesion_red().post("https://api.openai.com/v1/chat/completions", headers={
+    fluye = fluir.hay()
+    respuesta = _sesion_red().post("https://api.openai.com/v1/chat/completions", **({"stream": True} if fluye else {}), headers={
         "Authorization": f"Bearer {config.OPENAI_API_KEY}", "Content-Type": "application/json",
     }, json={"model": config.OPENAI_MODELO, "messages": mensajes, "temperature": config.TEMPERATURA,
-             "max_tokens": config.MAX_TOKENS_RESPUESTA, "response_format": {"type": "json_object"}}, timeout=config.TIEMPO_ESPERA_RED)
+             "max_tokens": config.MAX_TOKENS_RESPUESTA, "response_format": {"type": "json_object"}, **({"stream": True} if fluye else {})}, timeout=config.TIEMPO_ESPERA_RED)
     if respuesta.status_code in (401, 403, 429):
         raise ProveedorNoDisponible(f"OpenAI no disponible ({respuesta.status_code})")
     respuesta.raise_for_status()
+    if fluye:
+        return _leer_fluido(respuesta, lambda d: d["choices"][0]["delta"].get("content") or "", "OpenAI")
     try:
         return respuesta.json()["choices"][0]["message"]["content"].strip()
     except (KeyError, IndexError, TypeError) as error:
