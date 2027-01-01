@@ -1668,7 +1668,7 @@ def pedidos_del_dia(e):
         mirada.copiar("PEGADO ñ")
         igual(pedidos.pulsar("pegar", dice="Pegado."), "Pegado.")
         time.sleep(.5)
-        assert "PEGADO ñ" in str(mirada.leer(mirada.mirar(hwnd))), mirada.leer(mirada.mirar(hwnd))
+        assert sale.is_file() and "PEGADO ñ" in sale.read_text(encoding="utf-8"), "no pegó en el programa"
         igual(pedidos.pulsar("alt+f4"), "Ese atajo cierra cosas. Mejor dime qué cierro.")
         n = len(COPIADOS)
         igual(pedidos.captura("ventana"), "Guardé la captura y la dejé copiada.")

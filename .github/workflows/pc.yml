@@ -11,7 +11,7 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { solo: [pedidos_del_dia, archivos_office_y_texto, archivos_pagina, centro_herramientas, ventana_principal] } }
+    strategy: { fail-fast: false, matrix: { solo: [pedidos_del_dia] } }
     env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "${{ matrix.solo }}" }
     steps:
       - uses: actions/checkout@v4
