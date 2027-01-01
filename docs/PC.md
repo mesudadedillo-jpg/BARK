@@ -19,6 +19,9 @@ Las versiones siguientes se instalan desde Bark: **Herramientas › Actualizacio
 
 | | |
 |---|---|
+| **Voz que no se hace esperar** | Desde la 1.6 Bark dice la primera frase mientras piensa las demás, en lugar de esperar la respuesta completa. Trae 618 frases grabadas y guarda las que dice seguido, para no volver a hacerlas. |
+| **Archivos** | Más de 50 cosas para hacerle a uno o a muchos archivos: unir, dividir, convertir, sacar texto e imágenes, comparar, girar, numerar, marca de agua, contraseña, bajar el peso, juntar y ordenar tablas, cambiar tamaño de fotos, collage, recortar video, ZIP, renombrar y leer en voz alta. También busca por lo que dicen tus archivos. El original no se toca; lo nuevo queda en Documentos › Bark. |
+| **Más órdenes** | «Une mis últimos 3 PDF», «pasa el último Word a PDF», «¿cuántas páginas tiene mi último PDF?», «busca en mis archivos contrato de renta», «pon Chrome a la izquierda», «toma una captura», «modo oscuro», «apaga la compu en media hora», «¿cuánto es 850 menos el 20 por ciento?», «busca audífonos en Mercado Libre». Contestan sin pasar por la IA. La lista está en **Cómo se usa**. |
 | **Abrir todo** | Word, Excel, PowerPoint, PDF, OpenDocument, texto, código, CSV, imágenes, audio, video, ZIP, EPUB y tipos de letra. Se abre en vista completa; el lápiz (Ctrl+E) trae las herramientas. |
 | **Editar y crear** | Barra de herramientas arriba, formato, tablas, imágenes, firmas, páginas de PDF, diapositivas, fórmulas y portadas. Siempre guarda una copia, salvo que elijas cambiar el original, y entonces deja un respaldo. |
 | **Editar el texto, aunque sea imagen** | Un clic en un PDF y escribes ahí mismo: letra, tamaño, negrita, color, alineación y renglones. Las hojas escaneadas y las imágenes con texto de PDF, Word y PowerPoint se reconocen solas, sin internet, y su texto queda escrito en el mismo lugar con su letra y su color. |
