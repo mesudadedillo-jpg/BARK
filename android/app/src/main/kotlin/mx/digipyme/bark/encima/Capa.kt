@@ -46,7 +46,7 @@ class Contorno(ctx: Context) : View(ctx) {
     var marcas: List<IntArray> = emptyList(); set(v) { field = v; invalidate() }
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-    override fun onSizeChanged(w: Int, h: Int, a: Int, b: Int) { luz = SweepGradient(w / 2f, h / 2f, intArrayOf(Hud.LINEA, AZUL, Hud.ACENTO2, AZUL, Hud.ACENTO, AZUL, Hud.LINEA), null) }
+    override fun onSizeChanged(w: Int, h: Int, a: Int, b: Int) { luz = SweepGradient(w / 2f, h / 2f, intArrayOf(Hud.LINEA, AZUL, HONDO, AZUL, Hud.LINEA, AZUL, Hud.LINEA), null) }
 
     private fun esquina(): Float { if (Build.VERSION.SDK_INT >= 31) rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.let { return it.radius.toFloat() }; return context.dp(26f) }
 
@@ -65,7 +65,7 @@ class Contorno(ctx: Context) : View(ctx) {
         for (b in marcas) { p.strokeWidth = 3 * d; p.alpha = (150 + 105 * aire).toInt(); o.set(b[0].toFloat(), b[1].toFloat(), b[2].toFloat(), b[3].toFloat()); c.drawRoundRect(o, 14 * d, 14 * d, p); p.strokeWidth = 9 * d; p.alpha = 50; c.drawRoundRect(o, 14 * d, 14 * d, p) }
         ritmo.sigue(this, if (viva == 1f) 16L else 33L)
     }
-    private companion object { const val AZUL = 0xFF2A7BFF.toInt() }
+    private companion object { const val AZUL = mx.digipyme.bark.ui.Estilo.REPOSO_2; const val HONDO = mx.digipyme.bark.ui.Estilo.REPOSO_HONDO }
 }
 
 /** Un cuerpo que se desliza, pero no pasa de cierta altura. */
@@ -85,7 +85,7 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
     private val cartas = Hud.columna(ctx)
     private val cuerpo = Rollo(ctx) { (ctx.resources.displayMetrics.heightPixels * if (casa.completo) 0.42f else 0.2f).toInt() }.apply { addView(Hud.columna(ctx).apply { addView(respuesta); addView(cartas) }); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ctx.dp(16)) }
     private val siNo = Hud.fila(ctx).apply {
-        addView(Hud.boton(ctx, "Sí", Hud.VERDE) { pedir("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = ctx.dp(12) }); addView(Hud.boton(ctx, "No", Hud.ROSA) { pedir("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(Hud.boton(ctx, "Sí", Hud.VERDE) { pedir("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = ctx.dp(12) }); addView(Hud.boton(ctx, "No") { pedir("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
     }
     private val fichas = Hud.fila(ctx)
     private val tira = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(fichas) }
@@ -99,7 +99,7 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
         override fun onAttachedToWindow() { super.onAttachedToWindow(); Centro.agregar(this@Capa) }
         override fun onDetachedFromWindow() { Centro.quitar(this@Capa); reloj.removeCallbacksAndMessages(null); super.onDetachedFromWindow() }
     }.apply {
-        orientation = LinearLayout.VERTICAL; background = Hud.Bisel(Hud.PANEL, Hud.LINEA_SUAVE, ctx.dp(1f), Hud.LINEA, 14f); setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(8), ctx.dp(10)); elevation = ctx.dp(8f)
+        orientation = LinearLayout.VERTICAL; background = Hud.Bisel(Hud.PANEL2, Hud.BORDE_FUERTE, ctx.dp(1f), Hud.LINEA, mx.digipyme.bark.ui.Estilo.CORTE_VENTANA); setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(8), ctx.dp(10)); elevation = ctx.dp(8f)
         addView(Hud.fila(ctx).apply {
             addView(orbe, LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)))
             addView(Hud.columna(ctx).apply { addView(estado); addView(linea) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = ctx.dp(10); marginEnd = ctx.dp(4) })
@@ -122,8 +122,8 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
             minHeight = ctx.dp(44); minimumHeight = ctx.dp(44); ctx.getDrawable(icono)!!.mutate().let { d -> d.setTint(color); d.setBounds(0, 0, ctx.dp(18), ctx.dp(18)); setCompoundDrawables(d, null, null, null) }; compoundDrawablePadding = ctx.dp(6)
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = ctx.dp(8) })
         if (m != null) {
-            if (m.codigos.isNotEmpty()) { contorno.marcas = m.codigos.mapNotNull { it.caja }; f(if (m.codigos.size == 1) "Leer el código" else "Leer ${m.codigos.size} códigos", R.drawable.i_escanear, Hud.VERDE) { pedir("lee el código QR de la pantalla") } }
-            Hallazgos.codigo(m.texto)?.let { f("Copiar $it", R.drawable.i_copiar, Hud.VERDE) { pedir("copia el código de la pantalla") } }
+            if (m.codigos.isNotEmpty()) { contorno.marcas = m.codigos.mapNotNull { it.caja }; f(if (m.codigos.size == 1) "Leer el código" else "Leer ${m.codigos.size} códigos", R.drawable.i_escanear) { pedir("lee el código QR de la pantalla") } }
+            Hallazgos.codigo(m.texto)?.let { f("Copiar $it", R.drawable.i_copiar) { pedir("copia el código de la pantalla") } }
             if (m.lectura.length > 60) f("Leer en voz alta", R.drawable.i_voz) { pedir("léeme la pantalla") }
             if (m.trozos.isNotEmpty()) f("Copiar texto", R.drawable.i_copiar) { pedir("copia el texto de la pantalla") }
         }
@@ -143,7 +143,7 @@ class Capa(private val ctx: Context, private val casa: Encima.Casa) : Centro.Oye
     private val olvidado = Runnable { if (casa.completo && !campo.hasFocus()) casa.cerrar() }
     override fun cambio() {
         val e = Centro.estado; val quieto = e == Estado.ESPERA || e == Estado.APAGADO || e == Estado.PAUSADO || e == Estado.OCUPADO
-        estado.text = when { quieto && casa.completo -> "BARK"; else -> e.etiqueta }
+        estado.text = when { quieto && casa.completo -> "Bark"; else -> e.etiqueta }
         estado.setTextColor(when (e) { Estado.PENSANDO, Estado.CARGANDO -> Hud.ACENTO2; else -> Hud.LINEA })
         val r = Centro.respuesta; val hayPregunta = Centro.pregunta != null
         linea.text = when { Centro.dijiste.isNotBlank() -> "«${Centro.dijiste}»"; e == Estado.ESCUCHANDO -> "Te escucho…"; e == Estado.CARGANDO -> "Un momento…"; else -> SALUDO }

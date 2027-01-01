@@ -75,7 +75,7 @@ object Avisar {
         val nm = ctx.sistema<NotificationManager>(); nm.createNotificationChannel(NotificationChannel(CANAL, "Tu plan del día", NotificationManager.IMPORTANCE_DEFAULT))
         val ver = PendingIntent.getActivity(ctx, 79, Intent(ctx, DiaActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val ya = PendingIntent.getBroadcast(ctx, BASE * 2 + p.id.toInt(), Intent(ctx, ReceptorPlan::class.java).putExtra("id", p.id).putExtra("hecho", true), PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(BASE + p.id.toInt(), Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(p.texto).setContentText("Toca ahora, hasta ${Plan.hora(p.hasta)}").setContentIntent(ver).setAutoCancel(true).setColor(0xFF18C8DC.toInt()).addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Ya lo hice", ya).build()).build())
+        nm.notify(BASE + p.id.toInt(), Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(p.texto).setContentText("Toca ahora, hasta ${Plan.hora(p.hasta)}").setContentIntent(ver).setAutoCancel(true).setColor(0xFF00CFFF.toInt()).addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Ya lo hice", ya).build()).build())
     }
     fun borrarAviso(ctx: Context, id: Long) = ctx.sistema<NotificationManager>().cancel(BASE + id.toInt())
 }

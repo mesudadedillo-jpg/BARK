@@ -27,6 +27,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.limpieza.Almacen.Companion.peso
 import mx.digipyme.bark.servicio.BarkBotones
@@ -168,7 +169,7 @@ class LimpiarActivity : Activity() {
     private fun medidor(que: String, valor: String, lleno: Int, mal: Boolean) = Hud.columna(this).apply {
         setPadding(0, dp(10), 0, 0); val color = if (mal) Hud.AMBAR else Hud.LINEA
         addView(Hud.fila(context).apply { addView(Hud.texto(context, que, 14f, Hud.SUAVE), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.texto(context, valor, 14f, if (mal) Hud.AMBAR else Hud.TEXTO)) })
-        agregar(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = lleno.coerceIn(0, 100); progressTintList = android.content.res.ColorStateList.valueOf(color); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, 2)
+        agregar(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = lleno.coerceIn(0, 100); deBark(color); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, 2)
     }
 
     private fun renglon(titulo: String, nota: String, f: () -> Unit) = Hud.renglon(this, titulo, nota, relleno = Hud.PANEL2, alTocar = f)
@@ -327,7 +328,7 @@ class LimpiarActivity : Activity() {
         private val letra = Hud.texto(context, "", 13f, Hud.SUAVE, true).apply { gravity = Gravity.CENTER }
         private val nombre = Hud.texto(context, "", 15f).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
         private val nota = Hud.texto(context, "", 13f, Hud.SUAVE).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
-        private val caja = CheckBox(context).apply { isClickable = false; isFocusable = false; buttonTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+        private val caja = CheckBox(context).apply { isClickable = false; isFocusable = false; deBark(); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         private var senal: CancellationSignal? = null; private var cual = 0L
         init {
             orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(6), dp(16), dp(6)); minimumHeight = dp(68)

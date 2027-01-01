@@ -1,4 +1,5 @@
 # Lo que trae esta versión. Sale en Ajustes › Actualizaciones y en el aviso de la versión nueva.
-Los PDF escaneados y los Word con hojas en imagen ya se pueden editar: Bark reconoce el texto con su letra, tamaño y color.
-Ya no hay límite de 150 MB para abrir, editar y guardar.
-Presentar oculta todo, y también sirve con PDF. Deja el dedo presionado para el puntero, la pluma y el marcador.
+Bark estrena logo: el núcleo gira en reposo, se pone morado cuando piensa y se abre con su voz cuando habla.
+Todas las pantallas, los íconos y los avisos llevan el mismo estilo, con letra más clara y botones más parejos.
+Las preguntas, los cuadros para marcar y las barras de arrastrar también lo llevan, y lo de la IA va en morado.
+El núcleo se detiene cuando no se ve, para no gastar batería.

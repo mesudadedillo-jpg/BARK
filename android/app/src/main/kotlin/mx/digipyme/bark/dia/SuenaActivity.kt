@@ -38,7 +38,7 @@ class SuenaActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); volumeControlStream = android.media.AudioManager.STREAM_ALARM
         val a = ServicioAlarma.sonando; if (a == null) { finish(); return }
-        val hora = Hud.texto(this, "", 76f).apply { typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL); gravity = Gravity.CENTER; setAutoSizeTextTypeUniformWithConfiguration(40, 76, 2, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1 }
+        val hora = Hud.texto(this, "", 76f).apply { typeface = mx.digipyme.bark.ui.Hud.TECNICA; gravity = Gravity.CENTER; setAutoSizeTextTypeUniformWithConfiguration(40, 76, 2, android.util.TypedValue.COMPLEX_UNIT_SP); maxLines = 1 }
         val pinta = object : Runnable { override fun run() { hora.text = DiaActivity.reloj(this@SuenaActivity, LocalDateTime.now().let { it.hour * 60 + it.minute }); reloj.postDelayed(this, 5000) } }; pinta.run()
         val c = Hud.columna(this).apply { setPadding(dp(24), dp(56), dp(24), dp(28))
             @Suppress("DEPRECATION") setOnApplyWindowInsetsListener { v, i -> v.setPadding(dp(24), dp(40) + i.systemWindowInsetTop, dp(24), dp(16) + i.systemWindowInsetBottom); i }
@@ -67,7 +67,7 @@ class SuenaActivity : Activity() {
         init { contentDescription = "Desliza a la derecha para apagar, o a la izquierda para cinco minutos más"; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onDraw(c: Canvas) {
             val t = (SystemClock.uptimeMillis() - t0) / 1000f; val d = context.dp(1f); val cx = width / 2f + dx; val cy = height / 2f; val r = minOf(height * 0.26f, 58 * d)
-            val lado = (dx / (width * 0.3f)).coerceIn(-1f, 1f); val color = Hud.mezclar(Hud.LINEA, if (lado > 0) Hud.VERDE else Hud.ACENTO2, abs(lado))
+            val lado = (dx / (width * 0.3f)).coerceIn(-1f, 1f); val color = Hud.mezclar(Hud.LINEA, if (lado > 0) Hud.VERDE else mx.digipyme.bark.ui.Estilo.REPOSO_2, abs(lado))
             p.style = Paint.Style.STROKE
             for (k in 0..3) { val f = (t * 0.55f + k / 4f) % 1f; p.color = color; p.alpha = ((1 - f) * 130).toInt(); p.strokeWidth = d * (3f - 2 * f); c.drawCircle(cx, cy, r * (1 + f * 0.95f), p) }
             p.style = Paint.Style.FILL; p.color = Hud.mezclar(color, Hud.FONDO, 0.72f); c.drawCircle(cx, cy, r, p)

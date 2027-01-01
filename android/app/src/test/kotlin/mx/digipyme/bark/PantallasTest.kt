@@ -36,4 +36,9 @@ class PantallasTest {
     /** Los atajos de la principal salen sin IA, a cualquier hora. */
     @Test fun losAtajosSeEntienden() { val r = mx.digipyme.bark.cerebro.Respuestas(java.io.File("src/main/assets/respuestas.txt").readLines().asSequence()); for (h in 0..23) for (t in Indice.atajos(h).second) if (Enrutador.interpretar(t) == null && r.buscar(t) == null) fallas += "«$t» no se entiende"; listo() }
     @Test fun laBarraTraeTodo() { val b = Indice.POR_TEMA.flatMap { it.second }.map { it.titulo }; assertEquals(emptySet<String>(), Indice.HERRAMIENTAS.map { it.titulo }.toSet() - b.toSet()); assertEquals(b.size, b.toSet().size) }
+
+    /** Android no entiende los arcos con las banderas pegadas («0 0013 0»): la pantalla se cierra al dibujar el ícono. Se arregla con herramientas/arcos.py. */
+    @Test fun losIconosSeDibujan() { val arco = Regex("[aA]([^a-zA-Z]*)"); val num = Regex("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)")
+        val mal = java.io.File("src/main/res/drawable").listFiles()!!.filter { it.extension == "xml" }.filter { f -> Regex("pathData=\"([^\"]*)\"").findAll(f.readText()).any { p -> arco.findAll(p.groupValues[1]).any { a -> val n = num.findAll(a.groupValues[1]).map { it.value }.toList(); n.size % 7 != 0 || n.chunked(7).any { it[3] !in setOf("0", "1") || it[4] !in setOf("0", "1") } } } }.map { it.name }
+        assertTrue(mal.toString(), mal.isEmpty()) }
 }

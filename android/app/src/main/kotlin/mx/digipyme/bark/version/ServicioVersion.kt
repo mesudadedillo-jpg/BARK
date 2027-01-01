@@ -32,7 +32,7 @@ fun pantallaVersion(ctx: Context): Intent = Intent(ctx, AjustesActivity::class.j
 private fun tocar(ctx: Context, i: Intent, n: Int) = PendingIntent.getActivity(ctx, n, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 private fun nota(ctx: Context, t: String, x: String, i: Intent = pantallaVersion(ctx)): Notification.Builder {
     ctx.sistema<NotificationManager>().createNotificationChannel(NotificationChannel(CANAL, "Versiones de Bark", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); setShowBadge(false) })
-    return Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(t).setContentText(x).setStyle(Notification.BigTextStyle().bigText(x)).setColor(0xFF18C8DC.toInt()).setContentIntent(tocar(ctx, i, i.hashCode())).setAutoCancel(true)
+    return Notification.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_bark).setContentTitle(t).setContentText(x).setStyle(Notification.BigTextStyle().bigText(x)).setColor(0xFF00CFFF.toInt()).setContentIntent(tocar(ctx, i, i.hashCode())).setAutoCancel(true)
 }
 
 /** Mantiene viva la descarga aunque salgas de Bark. */

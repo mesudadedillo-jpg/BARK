@@ -29,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.Ajustes
 import mx.digipyme.bark.limpieza.Almacen
 import mx.digipyme.bark.texto.Texto
@@ -134,7 +135,7 @@ class MusicaActivity : Activity() {
         }
         pie()
     }
-    private fun ctxIcono(b: TextView, i: Int, color: Int) { val d = getDrawable(i)!!.mutate(); d.setTint(color); d.setBounds(0, 0, dp(18), dp(18)); b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(8); b.setPadding(dp(16), 0, dp(16), 0) }
+    private fun ctxIcono(b: TextView, i: Int, color: Int) { val d = getDrawable(i)!!.mutate(); d.setTint(if (color == Hud.VERDE) mx.digipyme.bark.ui.Estilo.TINTA else color); d.setBounds(0, 0, dp(18), dp(18)); b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(8); b.setPadding(dp(16), 0, dp(16), 0) }
     private fun encabezado() = Hud.encabezado(this, tituloDe(), atras = { atras() }, acciones = if (dentro != null) emptyList() else listOf(Hud.accion(this, "Reproductor") { elegirReproductor() }, Hud.botonIcono(this, mx.digipyme.bark.R.drawable.i_mas, "Más opciones") { mas() }))
     private fun tituloDe() = dentro?.let { (q, n) -> if (q == "artista") n else Listas(this).use { l -> l.todas().firstOrNull { it.id == n.toLong() }?.nombre } ?: "Lista" } ?: "Música"
 
@@ -177,12 +178,16 @@ class MusicaActivity : Activity() {
         p.visibility = View.GONE; mini?.pon()
     }
 
+    /** Las portadas, con los dos cortes de Bark. */
+    private fun ImageView.cortada() { clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(v: View, o: android.graphics.Outline) {
+        val w = v.width.toFloat(); val h = v.height.toFloat(); val c = dp(6).toFloat(); if (w <= 0) return; val f = android.graphics.Path().apply { moveTo(0f, c); lineTo(c, 0f); lineTo(w, 0f); lineTo(w, h - c); lineTo(w - c, h); lineTo(0f, h); close() }
+        @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT >= 30) o.setPath(f) else o.setConvexPath(f) } } }
     /** El renglón de lo que suena. Se toca o se desliza hacia arriba para verlo en grande. */
     private inner class Mini : LinearLayout(this@MusicaActivity) {
         private val raya = View(context).apply { setBackgroundColor(Hud.LINEA); pivotX = 0f; scaleX = 0f }
-        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
+        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2); cortada() }; private val letra = Hud.texto(context, "", 20f, Hud.LINEA, true).apply { gravity = Gravity.CENTER }
         private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
-        private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.VERDE) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
+        private val play = Hud.botonIcono(context, mx.digipyme.bark.R.drawable.i_tocar, "Reproducir", Hud.LINEA) { Reproductor.actual?.let { if (it.sonando) it.pausar() else it.seguir() } }
         private var cual = -1L; private var y0 = 0f
         init {
             orientation = VERTICAL; setBackgroundColor(Hud.PANEL); isClickable = true; isFocusable = true; setOnClickListener { abrirGrande() }
@@ -197,7 +202,7 @@ class MusicaActivity : Activity() {
             if (c == null || r == null) { visibility = View.GONE; cual = -1; return }
             if (visibility != View.VISIBLE) { visibility = View.VISIBLE; translationY = dp(40f); animate().translationY(0f).setDuration(200) }
             if (cual != c.id) { cual = c.id; nombre.text = c.titulo; nota.text = c.artista.ifBlank { SIN }; contentDescription = "Sonando: ${c.nombre}. Toca para verla en grande"; avance() }
-            val b = r.caratula; foto.setImageBitmap(b); letra.text = if (b == null) c.titulo.take(1).uppercase() else ""; raya.setBackgroundColor(r.tinte ?: Hud.LINEA)
+            val b = r.caratula; foto.setImageBitmap(b); letra.text = if (b == null) c.titulo.take(1).uppercase() else ""; raya.setBackgroundColor(Hud.LINEA)
             val s = r.sonando; play.setImageResource(if (s) mx.digipyme.bark.R.drawable.i_pausa else mx.digipyme.bark.R.drawable.i_tocar); play.contentDescription = if (s) "Pausa" else "Reproducir"
         }
         fun avance() { val r = Reproductor.actual ?: return; val d = Reproductor.cancion?.duracion ?: 0; if (visibility == View.VISIBLE && d > 0) raya.scaleX = (r.posicion.toFloat() / d).coerceIn(0f, 1f) }
@@ -219,7 +224,7 @@ class MusicaActivity : Activity() {
     }
     private fun tocar(c: Cancion) { val l = filas.filterIsInstance<Cancion>(); Reproductor.tocar(this, l.ifEmpty { listOf(c) }, l.indexOf(c).coerceAtLeast(0)) }
 
-    private fun campo(t: String, pista: String) = EditText(this).apply { setText(t); hint = pista; setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; setSelection(text.length) }
+    private fun campo(t: String, pista: String) = EditText(this).deBark().apply { setText(t); hint = pista; setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; setSelection(text.length) }
     private fun preguntaNombre(titulo: String, t: String, pista: String, si: String, f: (String) -> Unit) {
         val e = campo(t, pista); dialogo(titulo).setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(e) }).setPositiveButton(si) { _, _ -> e.text.toString().trim().let { if (it.isNotEmpty()) f(it) } }.setNegativeButton("Cancelar", null).show()
     }
@@ -274,8 +279,8 @@ class MusicaActivity : Activity() {
         override fun getView(i: Int, v: View?, g: ViewGroup): View = (v as? Fila ?: Fila()).apply { pon(filas[i]) }
     }
     private inner class Fila : LinearLayout(this@MusicaActivity) {
-        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2) }
-        private val letra = Hud.texto(context, "", 20f, Hud.LINEA_SUAVE, true).apply { gravity = Gravity.CENTER }
+        private val foto = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Hud.PANEL2); cortada() }
+        private val letra = Hud.texto(context, "", 20f, Hud.LINEA, true).apply { gravity = Gravity.CENTER }
         private val nombre = linea("", 16f, Hud.TEXTO); private val nota = linea("", 13f, Hud.SUAVE)
         private val mas = Hud.texto(context, "⋮", 24f, Hud.SUAVE).apply { gravity = Gravity.CENTER; isClickable = true; isFocusable = true }
         private var cual = -1L
@@ -289,13 +294,14 @@ class MusicaActivity : Activity() {
             when (x) {
                 is Cancion -> {
                     val si = x.id in elegidas; val suena = Reproductor.actual != null && Reproductor.cancion?.id == x.id
-                    nombre.text = x.titulo; nota.text = "${x.artista.ifBlank { SIN }} · ${AudioActivity.tiempo(x.duracion)}"; if (suena) nombre.setTextColor(Hud.VERDE); if (si) setBackgroundColor(Hud.PANEL2)
-                    mas.visibility = View.VISIBLE; mas.text = if (eligiendo) (if (si) "✓" else "○") else "⋮"; mas.contentDescription = "Opciones de ${x.titulo}"; mas.setOnClickListener { if (eligiendo) marcar(x) else opciones(x) }
+                    nombre.text = x.titulo; nota.text = "${x.artista.ifBlank { SIN }} · ${AudioActivity.tiempo(x.duracion)}"; if (suena) nombre.setTextColor(Hud.LINEA); if (si) setBackgroundColor(Hud.PANEL2)
+                    mas.visibility = View.VISIBLE; mas.text = if (eligiendo) "" else "⋮"; mas.background = if (eligiendo) android.graphics.drawable.InsetDrawable(mx.digipyme.bark.ui.casilla(context, si), dp(10)) else null; mas.contentDescription = "Opciones de ${x.titulo}"; mas.setOnClickListener { if (eligiendo) marcar(x) else opciones(x) }
                     setOnClickListener { if (eligiendo) marcar(x) else tocar(x) }; setOnLongClickListener { marcar(x); true }; contentDescription = "${x.nombre}${if (si) ", elegida" else ""}${if (suena) ", sonando" else ""}"
                     if (cual != x.id) { cual = x.id; foto.setImageDrawable(null); letra.text = x.titulo.take(1).uppercase(); val b = guardadas.get(x.id); if (b != null) { foto.setImageBitmap(b); letra.text = "" } else if (Build.VERSION.SDK_INT >= 29) runCatching { caratulas.execute {
                         if (cual != x.id) return@execute; val m = runCatching { contentResolver.loadThumbnail(x.uri, Size(dp(56), dp(56)), null) }.getOrNull() ?: return@execute; runOnUiThread { guardadas.put(x.id, m); if (cual == x.id) { foto.setImageBitmap(m); letra.text = "" } } } } }
                 }
                 is Grupo -> {
+                    mas.background = null
                     cual = -1; foto.setImageDrawable(null); letra.text = x.nombre.take(1).uppercase(); nombre.text = x.nombre; nota.text = if (x.n == 1) "1 canción" else "${x.n} canciones"; mas.text = "⋮"; mas.visibility = if (x.que == "lista") View.VISIBLE else View.INVISIBLE; mas.contentDescription = "Opciones de ${x.nombre}"
                     setOnClickListener { dentro = x.que to x.id; busca = ""; armar(); pintar() }; mas.setOnClickListener { opcionesDeLista(x) }
                 }

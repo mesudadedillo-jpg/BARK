@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.agregar
 import mx.digipyme.bark.ui.Hud.dp
@@ -56,7 +57,7 @@ class AudioActivity : Activity() {
         if (!i.conAudio) { p.agregar(Hud.boton(this, "Elegir otro") { elegir() }, 10, WRAP_CONTENT); return }
         val n = Hud.campo(this, "Nombre", i.nombre).apply { setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; contentDescription = "Nombre del audio" }
         p.agregar(n, 8)
-        val barra = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = android.view.View.GONE }; p.agregar(barra, 8)
+        val barra = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; deBark(); visibility = android.view.View.GONE }; p.agregar(barra, 8)
         val dice = Hud.texto(this, "Lo guardo como M4A, que es el formato que ya trae el video: suena igual y lo abre casi todo. A MP3 habría que convertirlo y perdería calidad.", 13f, Hud.SUAVE); p.agregar(dice, 8)
         lateinit var b: android.widget.Button
         b = Hud.boton(this, "Guardar el audio", Hud.VERDE) {

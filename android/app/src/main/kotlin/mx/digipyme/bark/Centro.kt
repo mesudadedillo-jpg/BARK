@@ -5,14 +5,14 @@ import android.os.Looper
 import java.util.concurrent.CopyOnWriteArraySet
 
 enum class Estado(val etiqueta: String, val pista: String) {
-    APAGADO("APAGADO", "Toca el orbe para encender la escucha"),
-    CARGANDO("PREPARANDO", "Cargando el oído y la voz…"),
-    ESPERA("EN ESPERA", "Di «Bark» o toca el orbe"),
-    ESCUCHANDO("ESCUCHANDO", "Habla con naturalidad"),
-    PENSANDO("PROCESANDO", "Razonando…"),
-    HABLANDO("RESPONDIENDO", "Toca el orbe o di «Bark» para interrumpir"),
-    PAUSADO("EN PAUSA", "No estoy usando el micrófono"),
-    OCUPADO("MICRÓFONO OCUPADO", "Otra app lo está usando"),
+    APAGADO("Apagado", "Toca el núcleo para encender la escucha"),
+    CARGANDO("Preparando", "Cargando el oído y la voz…"),
+    ESPERA("Listo", "Di «Bark» o toca el núcleo"),
+    ESCUCHANDO("Escuchando", "Habla con naturalidad"),
+    PENSANDO("Pensando", "Razonando…"),
+    HABLANDO("Hablando", "Toca el núcleo o di «Bark» para interrumpir"),
+    PAUSADO("En pausa", "No estoy usando el micrófono"),
+    OCUPADO("Micrófono ocupado", "Otra app lo está usando"),
 }
 
 /** Punto de encuentro entre el servicio y la pantalla: estado, nivel de audio, subtítulos y confirmaciones. */

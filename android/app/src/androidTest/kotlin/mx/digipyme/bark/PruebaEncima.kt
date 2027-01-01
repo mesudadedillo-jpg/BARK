@@ -54,6 +54,7 @@ class PruebaEncima : ConBark() {
         val leido = pedir("léeme la pantalla"); assertTrue(leido, "mole de olla" in leido); assertFalse("leyó una contraseña", "secretisimo" in leido)
         pedir("copia el texto de la pantalla"); copiado().let { assertTrue(it, "chiles rellenos" in it && "secretisimo" !in it) }; SystemClock.sleep(500); foto("${n}c_texto")
         assertEquals("Listo, copié el código.", pedir("copia el código de verificación")); assertEquals("482913", copiado())
+        if (n == "80") { fotosEn(Estado.PENSANDO, "80e_pensando"); fotosEn(Estado.HABLANDO, "80f_hablando", 2) }
         assertTrue(pedir("abre el enlace de la pantalla").startsWith("Es un enlace a ejemplo.mx")); pedir("no", contesta = true)
         val campo = vistas(capa().panel).filterIsInstance<EditText>().first(); ins.runOnMainSync { campo.requestFocus(); ctx.getSystemService(InputMethodManager::class.java).showSoftInput(campo, 0); campo.setText("busca recetas de mole") }; SystemClock.sleep(2500); foto("${n}d_teclado")
         val m = IntArray(2); ins.runOnMainSync { campo.getLocationOnScreen(m) }; Log.i("BarkPrueba", "campo en ${m.toList()} de ${ctx.resources.displayMetrics.heightPixels}, teclado ${shell("dumpsys input_method").lines().firstOrNull { "mInputShown" in it }?.trim()}")

@@ -1,6 +1,6 @@
 /* Imagen a PDF: varias fotos, de la cámara o de la galería, se recortan, se aplanan, se mejoran y salen en un PDF.
    Todo pasa en el teléfono. Las cuentas están en recorte.js y filtros.js. */
-import { el, icono, barra, panel, cajon, cerrarCajon, lista, tostada, esperar, mensaje, preguntar, pedir } from './ui.js';
+import { el, icono, llena, barra, panel, cajon, cerrarCajon, lista, tostada, esperar, mensaje, preguntar, pedir } from './ui.js';
 import { lienzo, aBlob, abrirImagen } from './imagenes.js';
 import { motorPdf } from './v_pdf.js';
 import { hay, pedirA, leerArchivo, mandar } from './puente.js';
@@ -57,7 +57,7 @@ export class Escaner {
   async pon(k) { const l = this.todas ? this.p : [this.pag]; if (this.pag.hoja || this.todas) this.modo = k; await this.cambia(p => { p.modo = k; }, 'Aplicando el filtro…', l.filter(p => p.modo !== k || p === this.pag)); }
   /** Brillo, contraste y nitidez. */
   async luz(fijo) {
-    if (!this.abre('luz', fijo)) return; const p = this.pag, im = () => this.cuerpo.querySelector('.esc-hoja'), v = { ...p.aj }, fila = (k, t, min) => { const i = el('input', { type: 'range', min: String(min), max: '1', step: '0.05', 'aria-label': t }); i.value = v[k] || 0; i.addEventListener('input', () => { v[k] = +i.value; const e = im(); if (e) e.style.filter = `brightness(${1 + ((v.brillo || 0) - (p.aj.brillo || 0)) * .32}) contrast(${1 + ((v.contraste || 0) - (p.aj.contraste || 0)) * .9})`; }); i.addEventListener('change', () => this.cambia(q => { q.aj = { ...v }; }, 'Ajustando…', this.todas ? this.p : [p])); return el('label', { clase: 'desliza' }, el('span', {}, t), i); };
+    if (!this.abre('luz', fijo)) return; const p = this.pag, im = () => this.cuerpo.querySelector('.esc-hoja'), v = { ...p.aj }, fila = (k, t, min) => { const i = el('input', { type: 'range', min: String(min), max: '1', step: '0.05', 'aria-label': t }); i.value = v[k] || 0; llena(i); i.addEventListener('input', () => { v[k] = +i.value; const e = im(); if (e) e.style.filter = `brightness(${1 + ((v.brillo || 0) - (p.aj.brillo || 0)) * .32}) contrast(${1 + ((v.contraste || 0) - (p.aj.contraste || 0)) * .9})`; }); i.addEventListener('change', () => this.cambia(q => { q.aj = { ...v }; }, 'Ajustando…', this.todas ? this.p : [p])); return el('label', { clase: 'desliza' }, el('span', {}, t), i); };
     panel(el('div', { clase: 'esc-panel' }, this.casilla(), fila('brillo', 'Brillo', -1), fila('contraste', 'Contraste', -1), fila('nitidez', 'Nitidez', 0), Object.values(p.aj).some(Boolean) ? el('button', { clase: 'chip', on: { click: () => this.cambia(q => { q.aj = {}; }, 'Ajustando…', this.todas ? this.p : [p]) } }, 'Dejar como estaba') : null));
   }
   // ------------------------------------------------------------ recorte a mano

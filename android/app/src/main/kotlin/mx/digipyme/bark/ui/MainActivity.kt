@@ -90,7 +90,8 @@ class MainActivity : Activity(), Centro.Oyente {
         val raiz = Hud.columna(this).apply { setBackgroundColor(Hud.FONDO); fitsSystemWindows = true }
         raiz.addView(Hud.fila(this).apply {
             setPadding(dp(16), dp(4), dp(4), 0); minimumHeight = dp(52)
-            addView(Hud.texto(context, "BARK", 20f, Hud.LINEA, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(android.widget.ImageView(context).apply { setImageBitmap(Nucleo.foto(context, dp(28))); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(10) })
+            addView(Hud.texto(context, "Bark", 22f, Hud.TEXTO, true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(Hud.botonIcono(context, R.drawable.i_buscar, "Buscar una opción") { startActivity(Intent(context, BuscarActivity::class.java).putExtra("teclado", true)) })
             addView(Hud.botonIcono(context, R.drawable.i_ajustes, "Ajustes") { startActivity(Intent(context, AjustesActivity::class.java)) })
         })
@@ -99,12 +100,12 @@ class MainActivity : Activity(), Centro.Oyente {
         raiz.addView(barra, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(2), dp(16), dp(4)) })
         val c = Hud.columna(this).apply { setPadding(0, 0, 0, dp(12)) }
         val o = OrbeView(this).apply { contentDescription = "Orbe de Bark. Toca para hablar o para interrumpir."; setOnClickListener { tocar() } }
-        orbe = o; c.addView(o, LinearLayout.LayoutParams(MATCH_PARENT, dp((resources.configuration.screenHeightDp * 0.21f).toInt().coerceIn(130, 210))))
+        orbe = o; c.addView(o, LinearLayout.LayoutParams(MATCH_PARENT, dp((resources.configuration.screenHeightDp * 0.27f).toInt().coerceIn(150, 280))))
         etiqueta = Hud.texto(this, "", 16f, Hud.LINEA, true).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         pista = Hud.texto(this, "", 13f, Hud.TENUE).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), 0) }
         c.agregar(etiqueta, 0); c.agregar(pista, 0)
         dijiste = Hud.texto(this, "", 14f, Hud.SUAVE); fuente = Hud.texto(this, "", 12f, Hud.TENUE); respuesta = Hud.texto(this, "", 17f).apply { setTextIsSelectable(true) }
-        platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.LINEA_SUAVE, dp(1f)); setPadding(dp(14), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }; cartas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0) }
+        platica = Hud.columna(this).apply { background = Hud.Bisel(Hud.PANEL2, Hud.BORDE_FUERTE, dp(1f), corte = Estilo.CORTE_TARJETA); setPadding(dp(16), dp(10), dp(14), dp(12)); agregar(dijiste, 0); agregar(respuesta, 4); agregar(fuente, 4) }; cartas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0) }
         c.addView(platica, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(10), dp(16), 0) }); pintadas = null; c.addView(cartas)
 
         ahora = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }; c.addView(ahora)
@@ -119,7 +120,7 @@ class MainActivity : Activity(), Centro.Oyente {
         c.addView(Hud.rejilla(this, Indice.PRINCIPAL.map { x -> Hud.cuadro(this, x.titulo, x.icono) { startActivity(x.a.intent(this)) } }, porFila).apply { setPadding(dp(16), 0, dp(16), 0) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         // Lo nuevo que hay que activar a mano: se ofrece aquí hasta que lo active o lo quite.
         if (!mx.digipyme.bark.encima.Encima.puede() && !mx.digipyme.bark.servicio.BarkInteraccion.esAsistente(this) && !ajustes.datos.getBoolean("encima_visto", false)) c.addView(Hud.fila(this).apply {
-            addView(Hud.renglon(context, "Úsame encima de otras apps", "Como Gemini: contorno azul, y me hablas o me escribes", R.drawable.i_asistente, relleno = Hud.PANEL2) { startActivity(android.content.Intent(context, AjustesActivity::class.java).putExtra("ir", "encima")) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(Hud.renglon(context, "Úsame encima de otras apps", "Me hablas o me escribes sin salir de donde estás", R.drawable.i_asistente, relleno = Hud.PANEL2) { startActivity(android.content.Intent(context, AjustesActivity::class.java).putExtra("ir", "encima")) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             val yo = this; addView(Hud.botonIcono(context, R.drawable.i_cerrar, "Quitar esta sugerencia", Hud.SUAVE) { ajustes.datos.edit().putBoolean("encima_visto", true).apply(); yo.visibility = View.GONE })
         }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(16), dp(12), dp(8), 0) })
         rollo = ScrollView(this).apply { addView(c); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(20)) }
@@ -128,7 +129,7 @@ class MainActivity : Activity(), Centro.Oyente {
         permiso = Hud.fila(this).apply {
             gravity = Gravity.CENTER; setPadding(dp(16), dp(8), dp(16), 0); visibility = View.GONE
             addView(Hud.boton(context, "Sí", Hud.VERDE) { contestar("sí") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
-            addView(Hud.boton(context, "No", Hud.ROSA) { contestar("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(Hud.boton(context, "No") { contestar("no") }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
         raiz.addView(permiso)
         val sugeridas = Hud.columna(this).apply { setPadding(dp(16), 0, dp(16), 0); visibility = View.GONE }; raiz.addView(sugeridas)
@@ -168,7 +169,7 @@ class MainActivity : Activity(), Centro.Oyente {
             val x = runCatching { mx.digipyme.bark.datos.Memoria(this).use { m -> mx.digipyme.bark.dia.Dia(this, m).de(hoy).firstOrNull { !it.hecho && it.de != mx.digipyme.bark.dia.Dia.De.ALARMA && it.desde >= 0 && maxOf(it.hasta, it.desde + 10) >= min } } }.getOrNull()
             runOnUiThread { if (isDestroyed) return@runOnUiThread; ahora.removeAllViews(); ahora.visibility = if (x == null) View.GONE else View.VISIBLE; if (x != null) ahora.agregar(Hud.fila(this).apply {
                 addView(Hud.renglon(context, x.texto, if (x.desde <= min) "Ahora, desde las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}" else (x.desde - min).let { f -> "Sigue ${if (f < 60) "en $f min" else "a las ${mx.digipyme.bark.dia.DiaActivity.reloj(context, x.desde)}"}" }, R.drawable.i_calendario, relleno = Hud.PANEL2) { startActivity(Intent(context, mx.digipyme.bark.dia.DiaActivity::class.java)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                if (x.de == mx.digipyme.bark.dia.Dia.De.PLAN) addView(Hud.botonIcono(context, R.drawable.i_palomita, "Ya hice ${x.texto}", Hud.VERDE) { mx.digipyme.bark.datos.Memoria(context).use { m -> m.paso(x.id)?.let { p -> mx.digipyme.bark.dia.Dia(context, m).cambiar(p.copy(hecho = true)) } }; loQueSigue() })
+                if (x.de == mx.digipyme.bark.dia.Dia.De.PLAN) addView(Hud.marca(context, false, "Ya hice ${x.texto}") { mx.digipyme.bark.datos.Memoria(context).use { m -> m.paso(x.id)?.let { p -> mx.digipyme.bark.dia.Dia(context, m).cambiar(p.copy(hecho = true)) } }; loQueSigue() })
             }, 10) }
         }.start()
     }
@@ -215,11 +216,11 @@ class MainActivity : Activity(), Centro.Oyente {
         prendido(interruptor, ajustes.atento, "Siempre atento", "No te escucho", R.drawable.i_mic, R.drawable.i_micno, if (ajustes.atento) "Siempre atento, encendido. Toca para apagar." else "Siempre atento, apagado. Toca para encender.")
         orbe?.invalidate()
     }
-    /** Encendido se ve verde y apagado, gris: se entiende sin leer. */
+    /** Encendido lleva luz en los cortes y apagado no: se entiende sin leer. */
     private fun prendido(b: TextView, si: Boolean, t: String, tNo: String, icono: Int, iconoNo: Int, dice: String) {
         if (b.tag == si) return; b.tag = si; b.text = if (si) t else tNo; b.contentDescription = dice
-        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Hud.LINEA_SUAVE), Hud.Bisel(Hud.mezclar(if (si) Hud.VERDE else Hud.SUAVE, Hud.FONDO, 0.86f), Hud.mezclar(if (si) Hud.VERDE else Hud.SUAVE, Hud.FONDO, 0.5f), dp(1f), if (si) Hud.VERDE else Hud.TENUE), null)
-        val d = getDrawable(if (si) icono else iconoNo)!!.mutate().apply { setTint(if (si) Hud.VERDE else Hud.SUAVE); setBounds(0, 0, dp(20), dp(20)) }; b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(6); b.setTextColor(if (si) Hud.TEXTO else Hud.SUAVE)
+        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Hud.LINEA_SUAVE), if (si) Hud.Bisel(Hud.CONTROL, Hud.BORDE_FUERTE, dp(1f), Hud.LINEA) else Hud.Bisel(Hud.PANEL, Hud.BORDE, dp(1f), Hud.BORDE), null)
+        val d = getDrawable(if (si) icono else iconoNo)!!.mutate().apply { setTint(if (si) Hud.LINEA else Hud.SUAVE); setBounds(0, 0, dp(20), dp(20)) }; b.setCompoundDrawables(d, null, null, null); b.compoundDrawablePadding = dp(6); b.setTextColor(if (si) Hud.TEXTO else Hud.SUAVE)
     }
 
     private fun contestar(t: String) { ServicioBark.actual?.atender(t, null) ?: ServicioBark.texto(this, t) }

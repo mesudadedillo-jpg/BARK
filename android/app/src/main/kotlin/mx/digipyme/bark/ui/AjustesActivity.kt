@@ -120,14 +120,14 @@ class AjustesActivity : Activity() {
     private fun pasosVivos() = listOf(BarkInteraccion.esAsistente(this), sistema<PowerManager>().isIgnoringBatteryOptimizations(packageName))
 
     private fun interruptor(t: String, nota: String, valor: Boolean, cambia: (Boolean) -> Unit) = Hud.fila(this).apply {
-        val s = Switch(context).apply { isChecked = valor; contentDescription = t; setOnCheckedChangeListener { _: CompoundButton, v -> cambia(v); ServicioBark.actual?.evaluar() } }
+        val s = Switch(context).deBark().apply { isChecked = valor; contentDescription = t; setOnCheckedChangeListener { _: CompoundButton, v -> cambia(v); ServicioBark.actual?.evaluar() } }
         addView(Hud.columna(context).apply { addView(Hud.texto(context, t)); if (nota.isNotEmpty()) addView(Hud.texto(context, nota, 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
         addView(s); setOnClickListener { s.toggle() }; minimumHeight = dp(48)
     }
 
     private fun deslizador(valor: Int, maximo: Int, nombre: String, cambia: (Int) -> Unit) = SeekBar(this).apply {
         max = maximo; progress = valor; contentDescription = nombre; minimumHeight = dp(48)
-        progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); thumbTintList = progressTintList
+        deBark()
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, v: Int, u: Boolean) { if (u) cambia(v) }
             override fun onStartTrackingTouch(s: SeekBar?) = Unit
@@ -154,7 +154,7 @@ class AjustesActivity : Activity() {
             if (v.falla.isNotEmpty() && !v.ocupado) agregar(Hud.texto(context, v.falla, 14f, Hud.AMBAR), 10)
             if (v.ocupado) {
                 letrero = Hud.texto(context, "", 14f, Hud.LINEA); agregar(letrero!!, 14)
-                progreso = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progressTintList = android.content.res.ColorStateList.valueOf(Hud.LINEA); indeterminateTintList = progressTintList }; agregar(progreso!!, 6); pintarAvance()
+                progreso = android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }.deBark(); agregar(progreso!!, 6); pintarAvance()
                 if (v.fase != Actualizador.Fase.BUSCANDO) agregar(Hud.boton(context, "Cancelar", Hud.LINEA_SUAVE) { v.cancelado = true }, 10)
             } else if (n != null) {
                 if (v.fase == Actualizador.Fase.INSTALANDO) agregar(Hud.texto(context, "Android la está instalando. Bark se va a cerrar un momento.", 14f, Hud.LINEA), 12)
@@ -234,7 +234,7 @@ class AjustesActivity : Activity() {
             val id = a.datos.getLong("bajando_${m.clave}", -1)
             agregar(Hud.fila(context).apply {
                 when {
-                    id >= 0 && !listo -> { addView(Hud.boton(context, "Cancelar descarga", Hud.ROSA) { sistema<DownloadManager>().remove(id); a.datos.edit().remove("bajando_${m.clave}").apply(); armar() }); seguir(m, id, estado) }
+                    id >= 0 && !listo -> { addView(Hud.boton(context, "Cancelar descarga") { sistema<DownloadManager>().remove(id); a.datos.edit().remove("bajando_${m.clave}").apply(); armar() }); seguir(m, id, estado) }
                     listo -> {
                         if (m != activo) addView(Hud.boton(context, "Usar") { a.modelo = m.clave; a.velocidadModelo = 0f; armar() })
                         addView(Hud.boton(context, "Borrar", Hud.ROSA) { preguntar("¿Borro ${m.nombre}? Tendrías que bajarlo otra vez.") { Catalogo.borrar(context, m); armar() } })
@@ -249,10 +249,9 @@ class AjustesActivity : Activity() {
     /** Lo que va escribiendo, para no perderlo si sale a copiar su clave. Nunca se guarda sin cifrar. */
     private var claveAMedias = ""
 
-    private fun campo(valor: String, pista: String, tipo: Int, cambia: (String) -> Unit) = EditText(this).apply {
-        setText(valor); hint = pista; contentDescription = pista; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); textSize = 15f; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or tipo
-        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f)); setPadding(dp(12), dp(10), dp(12), dp(10))
+    private fun campo(valor: String, pista: String, tipo: Int, cambia: (String) -> Unit) = EditText(this).deBark().apply {
+        setText(valor); hint = pista; contentDescription = pista; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or tipo
+        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO; imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or android.view.inputmethod.EditorInfo.IME_ACTION_DONE; typeface = android.graphics.Typeface.DEFAULT // las claves salían con letra de máquina
         addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit; override fun afterTextChanged(s: android.text.Editable) = cambia(s.toString()) })
     }
 
@@ -376,7 +375,7 @@ class AjustesActivity : Activity() {
     // ------------------------------------------------------------ escucha
     private fun escucha(c: LinearLayout) {
         c.addView(Hud.panel(this, "Cuándo te escucho").apply {
-            agregar(interruptor("Siempre atento", "Oigo cuando digas «Bark». Apagado, solo te escucho al tocar el orbe.", a.atento) { si -> a.atento = si; if (!si) ServicioBark.apagar(context) else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ServicioBark.encender(context) else startActivity(Intent(context, MainActivity::class.java).putExtra("encender", true)) }, 4)
+            agregar(interruptor("Siempre atento", "Oigo cuando digas «Bark». Apagado, solo te escucho al tocar el núcleo.", a.atento) { si -> a.atento = si; if (!si) ServicioBark.apagar(context) else if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) ServicioBark.encender(context) else startActivity(Intent(context, MainActivity::class.java).putExtra("encender", true)) }, 4)
             agregar(interruptor("Solo con la pantalla encendida", "Ahorra mucha batería.", a.soloPantalla) { a.soloPantalla = it })
             agregar(interruptor("Solo mientras se carga", "Como una bocina en tu buró.", a.soloCargando) { a.soloCargando = it })
             agregar(interruptor("Pausar con 15 % de batería", "", a.pausaBateriaBaja) { a.pausaBateriaBaja = it })
@@ -502,7 +501,7 @@ class AjustesActivity : Activity() {
     // ------------------------------------------------------------ memoria
     private fun memoria(c: LinearLayout) {
       c.addView(Hud.panel(this, "¿Cómo te digo?").apply {
-        val campo = EditText(context).apply { setText(a.nombre); hint = "Tu nombre"; setHintTextColor(Hud.TENUE); setTextColor(Hud.TEXTO); isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+        val campo = EditText(context).deBark().apply { setText(a.nombre); hint = "Tu nombre"; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             background = Hud.Bisel(Hud.PANEL2, Hud.BORDE, dp(1f)); setPadding(dp(12), dp(10), dp(12), dp(10)); setOnFocusChangeListener { _, f -> if (!f) a.nombre = text.toString() }
             setOnEditorActionListener { _, _, _ -> a.nombre = text.toString(); clearFocus(); false } }
         agregar(campo, 10)

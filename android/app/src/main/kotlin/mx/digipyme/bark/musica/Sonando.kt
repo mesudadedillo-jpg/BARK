@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
@@ -28,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.SeekBar
 import android.widget.TextView
+import mx.digipyme.bark.ui.deBark
 import mx.digipyme.bark.R
 import mx.digipyme.bark.ui.Hud
 import mx.digipyme.bark.ui.Hud.dp
@@ -78,7 +78,7 @@ class Disco(ctx: Context, private val espectro: Espectro) : View(ctx) {
         for (i in 0 until Espectro.N) { val y = if (suena) espectro.barras[i] else 0f; suelto[i] += (y - suelto[i]) * if (y > suelto[i]) 0.55f else 0.16f; if (suelto[i] > 0.01f) vivo = true
             val l = 3 * u + suelto[i] * r * 0.34f; p.color = Hud.mezclar(color, Hud.FONDO, 0.62f - 0.6f * suelto[i])
             for (s in intArrayOf(1, -1)) { val a = Math.toRadians(-90.0 + s * (i + 0.5) * 180.0 / Espectro.N); val x = cos(a).toFloat(); val z = sin(a).toFloat(); val d = r * 1.09f; c.drawLine(cx + x * d, cy + z * d, cx + x * (d + l), cy + z * (d + l), p) } }
-        o.set(cx - r * 1.045f, cy - r * 1.045f, cx + r * 1.045f, cy + r * 1.045f); p.strokeWidth = 2 * u; p.color = Hud.mezclar(color, Hud.FONDO, 0.2f); c.drawArc(o, giro * 2 - 60, 70f, false, p); c.drawArc(o, giro * 2 + 130, 34f, false, p); p.color = Hud.ROSA; c.drawArc(o, giro * 2 + 60, 9f, false, p)
+        o.set(cx - r * 1.045f, cy - r * 1.045f, cx + r * 1.045f, cy + r * 1.045f); p.strokeWidth = 2 * u; p.color = Hud.mezclar(color, Hud.FONDO, 0.2f); c.drawArc(o, giro * 2 - 60, 70f, false, p); c.drawArc(o, giro * 2 + 130, 34f, false, p);
         p.style = Paint.Style.FILL; val f = foto
         if (f != null) { val k = 2 * r / min(ancho, alto); m.setScale(k, k); m.postTranslate(cx - ancho * k / 2, cy - alto * k / 2); m.postRotate(giro, cx, cy); f.setLocalMatrix(m); p.shader = f; p.color = -1; c.drawCircle(cx, cy, r, p); p.shader = null }
         else { p.color = Hud.PANEL2; c.drawCircle(cx, cy, r, p); p.style = Paint.Style.STROKE; p.strokeWidth = u; p.color = Hud.BORDE; for (k in 1..5) c.drawCircle(cx, cy, r * (0.36f + k * 0.11f), p)
@@ -113,7 +113,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
     private val titulo = linea("", 22f, Hud.TEXTO).apply { gravity = Gravity.CENTER; ellipsize = TextUtils.TruncateAt.MARQUEE; marqueeRepeatLimit = -1; isSelected = true; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) }
     private val artista = linea("", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }
     private val va = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE); private val falta = Hud.texto(ctx, "0:00", 13f, Hud.SUAVE)
-    private val barra = SeekBar(ctx).apply { contentDescription = "Avance de la canción"; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+    private val barra = SeekBar(ctx).deBark().apply { contentDescription = "Avance de la canción"; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(s: SeekBar, v: Int, mio: Boolean) { if (mio) va.text = AudioActivity.tiempo(v.toLong()) }
         override fun onStartTrackingTouch(s: SeekBar) { s.tag = true }
         override fun onStopTrackingTouch(s: SeekBar) { s.tag = null; Reproductor.actual?.irA(s.progress.toLong()) } }) }
@@ -124,10 +124,10 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
     private val luna: ImageButton = boton(R.drawable.i_luna, "Apagar la música en un rato") { dormir() }
     private val cola = ListView(ctx).apply { divider = null; visibility = GONE; adapter = Cola(); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(ctx.dp(24)) }
     private val verCola: ImageButton = boton(R.drawable.i_cola, "Lo que sigue") { cambiarCola(cola.visibility != VISIBLE) }
-    private val fondo = Fondo(); private var cual = -1L; private var conFoto: Bitmap? = null; private var tinte = Hud.LINEA; private var hacia = 0
+    private var cual = -1L; private var conFoto: Bitmap? = null; private var hacia = 0
 
     init {
-        background = fondo; isClickable = true; fitsSystemWindows = true
+        setBackgroundColor(Hud.FONDO); isClickable = true; fitsSystemWindows = true
         setOnTouchListener { _, e -> disco.gesto(e, false) }
         val c = Hud.columna(ctx).apply { setPadding(dp(20), dp(4), dp(20), dp(18)) }; addView(c, MATCH_PARENT, MATCH_PARENT)
         c.addView(Hud.fila(ctx).apply { addView(Hud.botonIcono(ctx, R.drawable.i_entrar, "Regresar a tus canciones") { cerrar() }.apply { rotation = 90f }); addView(Hud.texto(ctx, "Sonando", 15f, Hud.SUAVE).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.botonIcono(ctx, R.drawable.i_mas, "Más opciones") { Reproductor.cancion?.let(opciones) }) })
@@ -147,7 +147,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
     private fun dp(v: Int) = context.dp(v)
     private fun linea(t: String, tam: Float, color: Int) = Hud.texto(context, t, tam, color).apply { maxLines = 1; isSingleLine = true; ellipsize = TextUtils.TruncateAt.END }
     private fun boton(i: Int, dice: String, tam: Int = 24, f: () -> Unit): ImageButton = Hud.botonIcono(context, i, dice, Hud.TEXTO, f).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE; val m = (context.dp(if (tam > 30) 76 else if (tam > 24) 56 else 48) - context.dp(tam)) / 2; setPadding(0, m, 0, m) }
-    private fun pinta(b: ImageButton, si: Boolean) { b.imageTintList = ColorStateList.valueOf(if (si) tinte else Hud.SUAVE); b.isSelected = si }
+    private fun pinta(b: ImageButton, si: Boolean) { b.imageTintList = ColorStateList.valueOf(if (si) Hud.LINEA else Hud.SUAVE); b.isSelected = si }
     private fun latido() { gusta.animate().scaleX(1.3f).scaleY(1.3f).setDuration(110).withEndAction { gusta.animate().scaleX(1f).scaleY(1f).setDuration(180) } }
     private fun mover(d: Int) { hacia = d; Reproductor.actual?.let { if (d > 0) it.siguiente() else it.anterior() } }
     private fun cambiarCola(si: Boolean) { val (entra, sale) = if (si) cola to disco else disco to cola; if (si) { (cola.adapter as BaseAdapter).notifyDataSetChanged(); cola.setSelection(maxOf(0, Reproductor.indice - 1)) }
@@ -164,25 +164,16 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
         val nueva = c.id != cual; val foto = r.caratula
         val cuerpo = { titulo.text = c.titulo; artista.text = c.artista.ifBlank { "Sin artista" }; disco.poner(foto, c.titulo); conFoto = foto }
         if (nueva) { val primera = cual == -1L; cual = c.id; barra.max = c.duracion.toInt().coerceAtLeast(1); falta.text = AudioActivity.tiempo(c.duracion); if (primera) cuerpo() else { disco.cambiar(if (hacia == 0) 1 else hacia, cuerpo); hacia = 0 }; (cola.adapter as BaseAdapter).notifyDataSetChanged() } else if (foto !== conFoto) { disco.poner(foto, c.titulo); conFoto = foto }
-        val t = r.tinte ?: Hud.LINEA; if (t != tinte || nueva) { tinte = t; disco.color = t; fondo.va(t); barra.progressTintList = ColorStateList.valueOf(t); barra.thumbTintList = ColorStateList.valueOf(Hud.mezclar(t, -1, 0.35f)); play.background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Hud.TEXTO), Hud.Redondo(t), null); play.imageTintList = ColorStateList.valueOf(Hud.FONDO) }
+        if (nueva) { disco.color = Hud.LINEA; play.background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Hud.TEXTO), Hud.Redondo(Hud.LINEA), null); play.imageTintList = ColorStateList.valueOf(Hud.FONDO) }
         val s = r.sonando; play.setImageResource(if (s) R.drawable.i_pausa else R.drawable.i_tocar); play.contentDescription = if (s) "Pausa" else "Reproducir"
         if (visibility == VISIBLE) { disco.suena = s; if (s) espectro.oir(r.sesionDeAudio) }
         pinta(azar, Reproductor.aleatorio); azar.contentDescription = if (Reproductor.aleatorio) "Aleatorio, encendido" else "Aleatorio, apagado"
         repite.setImageResource(if (Reproductor.repetir == 1) R.drawable.i_repetir1 else R.drawable.i_repetir); pinta(repite, Reproductor.repetir > 0); repite.contentDescription = listOf("Repetir, apagado", "Repite esta canción", "Repite toda la lista")[Reproductor.repetir]
-        val me = Listas(context).use { it.gusta(c.id) }; gusta.setImageResource(if (me) R.drawable.i_corazonlleno else R.drawable.i_corazon); gusta.imageTintList = ColorStateList.valueOf(if (me) Hud.ROSA else Hud.SUAVE); gusta.contentDescription = if (me) "Ya no me gusta" else "Me gusta"
+        val me = Listas(context).use { it.gusta(c.id) }; gusta.setImageResource(if (me) R.drawable.i_corazonlleno else R.drawable.i_corazon); gusta.imageTintList = ColorStateList.valueOf(if (me) Hud.LINEA else Hud.SUAVE); gusta.contentDescription = if (me) "Ya no me gusta" else "Me gusta"
         pinta(luna, Reproductor.apagaA > 0); luna.contentDescription = if (Reproductor.apagaA > 0) "Se apaga en un rato. Toca para cambiarlo." else "Apagar la música en un rato"
     }
     fun avance() { val r = Reproductor.actual ?: return; if (barra.tag == null) { val x = r.posicion; barra.progress = x.toInt(); va.text = AudioActivity.tiempo(x) } }
 
-    /** Un resplandor del color de la carátula que baja desde arriba. */
-    private inner class Fondo : android.graphics.drawable.Drawable() {
-        private val p = Paint(); private var de = Hud.LINEA; private var a = Hud.LINEA; private var t = 1f
-        fun va(c: Int) { de = Hud.mezclar(de, a, t); a = c; android.animation.ValueAnimator.ofFloat(0f, 1f).apply { duration = 420; addUpdateListener { t = it.animatedValue as Float; invalidateSelf() }; start() } }
-        override fun draw(c: Canvas) { val b = bounds; p.shader = LinearGradient(0f, b.top.toFloat(), 0f, b.top + b.height() * 0.75f, Hud.mezclar(Hud.mezclar(de, a, t), Hud.FONDO, 0.74f), Hud.FONDO, Shader.TileMode.CLAMP); c.drawRect(b, p) }
-        override fun setAlpha(x: Int) = Unit
-        override fun setColorFilter(f: android.graphics.ColorFilter?) = Unit
-        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
-    }
     /** Lo que sigue: tocar una la pone, y la que suena se ve del color del disco. */
     private inner class Cola : BaseAdapter() {
         override fun getCount() = Reproductor.cola.size
@@ -191,7 +182,7 @@ class Sonando(ctx: Context, private val cerrar: () -> Unit, private val aLista: 
         override fun getView(i: Int, v: View?, g: android.view.ViewGroup): View {
             val f = v as? LinearLayout ?: Hud.fila(context).apply { setPadding(context.dp(12), context.dp(8), context.dp(12), context.dp(8)); minimumHeight = context.dp(56); addView(Hud.columna(context).apply { addView(linea("", 16f, Hud.TEXTO)); addView(linea("", 13f, Hud.SUAVE)) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); addView(Hud.texto(context, "", 13f, Hud.TENUE)) }
             val c = Reproductor.cola.getOrNull(i) ?: return f; val t = f.getChildAt(0) as LinearLayout; val si = i == Reproductor.indice
-            (t.getChildAt(0) as TextView).apply { text = c.titulo; setTextColor(if (si) tinte else if (i < Reproductor.indice) Hud.SUAVE else Hud.TEXTO) }; (t.getChildAt(1) as TextView).text = c.artista.ifBlank { "Sin artista" }; (f.getChildAt(1) as TextView).text = AudioActivity.tiempo(c.duracion)
+            (t.getChildAt(0) as TextView).apply { text = c.titulo; setTextColor(if (si) Hud.LINEA else if (i < Reproductor.indice) Hud.SUAVE else Hud.TEXTO) }; (t.getChildAt(1) as TextView).text = c.artista.ifBlank { "Sin artista" }; (f.getChildAt(1) as TextView).text = AudioActivity.tiempo(c.duracion)
             f.setOnClickListener { hacia = if (i > Reproductor.indice) 1 else -1; Reproductor.actual?.irAIndice(i) }; f.contentDescription = "${c.nombre}${if (si) ", sonando" else ""}"; return f
         }
     }
