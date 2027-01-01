@@ -16,22 +16,23 @@ export const orden = o => [...o.args.map(texto), o.op].join(' ');
 
 /** Recorre el contenido y apunta cada texto, imagen y figura con el estado que tenía el dibujo en ese momento. */
 export function recorrer(b, ins = instrucciones(b), esForma = () => false) {
-  const T = [], I = [], F = [], formas = []; let k = 0, z = 0, suelto = false, e = { ctm: ID, clip: null, est: {}, gs: [], f: null, tr: 0 }; const pila = []; let ruta = null;
+  const T = [], I = [], F = [], formas = []; let k = 0, z = 0, suelto = false, e = { ctm: ID, clip: null, est: {}, gs: [], f: null, tr: 0 }; const pila = []; let ruta = null; const marcas = []; let tapas = 0;
   const pon = (n, o) => { e.est = { ...e.est, [n]: orden(o) }; }, pt = (x, y) => ruta && ruta.P.push(punto(e.ctm, x, y)), abre = o => { ruta ??= { ini: o.ini, P: [], cx: 0, cy: 0 }; };
   for (const o of ins) {
-    const a = o.args, n = a.length; if (!pila.length && !/^(q|Q|BMC|BDC|EMC|MP|DP|BX|EX)$/.test(o.op)) suelto = true;
+    const a = o.args, n = a.length, tapa = tapas > 0; if (!pila.length && !/^(q|Q|BMC|BDC|EMC|MP|DP|BX|EX)$/.test(o.op)) suelto = true;
     switch (o.op) {
+      case 'BMC': case 'BDC': marcas.push(a[0]?.n === 'BkTapa'); if (marcas.at(-1)) tapas++; break; case 'EMC': if (marcas.pop()) tapas--; break;
       case 'q': pila.push({ ...e }); break; case 'Q': if (pila.length) e = pila.pop(); else suelto = true; break; case 'cm': if (n >= 6) e.ctm = mul(a.slice(0, 6), e.ctm); break;
       case 'gs': e.gs = [...e.gs.filter(x => x !== a[0]?.n), a[0]?.n].filter(Boolean); break; case 'w': case 'J': case 'j': case 'M': case 'd': case 'i': case 'ri': pon(o.op, o); break;
       case 'g': case 'rg': case 'k': e.est = { ...e.est, cs: '', col: orden(o) }; break; case 'cs': e.est = { ...e.est, cs: orden(o), col: '' }; break; case 'sc': case 'scn': pon('col', o); break;
       case 'G': case 'RG': case 'K': e.est = { ...e.est, CS: '', COL: orden(o) }; break; case 'CS': e.est = { ...e.est, CS: orden(o), COL: '' }; break; case 'SC': case 'SCN': pon('COL', o); break;
       case 'Tf': e.f = { n: a[0]?.n, sz: a[1] }; break; case 'Tr': e.tr = a[0] || 0; break; case 'BT': break;
       case 'Tj': case 'TJ': case "'": case '"': T.push({ k: k++, z: z++, o, ...e }); break;
-      case 'Do': if (esForma(a[0]?.n)) { formas.push({ o, z: z++, ...e }); break; } I.push({ z: z++, o, ini: o.ini, fin: o.fin, n: a[0]?.n, ...e, ...foto4(e) }); break;
+      case 'Do': if (esForma(a[0]?.n)) { formas.push({ o, z: z++, ...e }); break; } I.push({ tapa, z: z++, o, ini: o.ini, fin: o.fin, n: a[0]?.n, ...e, ...foto4(e) }); break;
       case 'BI': I.push({ z: z++, o, ini: o.ini, fin: o.fin, n: null, ...e, ...foto4(e) }); break;
       case 'm': abre(o); ruta.cx = a[0]; ruta.cy = a[1]; pt(a[0], a[1]); break; case 'l': abre(o); ruta.cx = a[0]; ruta.cy = a[1]; pt(a[0], a[1]); break; case 'c': abre(o); pt(a[0], a[1]); pt(a[2], a[3]); pt(a[4], a[5]); break; case 'v': case 'y': abre(o); pt(a[0], a[1]); pt(a[2], a[3]); break; case 're': abre(o); pt(a[0], a[1]); pt(a[0] + a[2], a[1]); pt(a[0], a[1] + a[3]); pt(a[0] + a[2], a[1] + a[3]); break; case 'h': break;
       case 'W': case 'W*': if (ruta) ruta.w = true; break;
-      case 'n': case 'S': case 's': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': if (ruta?.P.length) { const c = caja(ruta.P); if (o.op !== 'n') F.push({ z: z++, ini: ruta.ini, fin: o.fin, w: !!ruta.w, relleno: !/^[Ss]$/.test(o.op), trazo: !/^[fF]/.test(o.op), ...e, caja: e.clip ? cruza(e.clip, c) : c, entera: c }); if (ruta.w) e.clip = cruza(e.clip, c); } ruta = null; break;
+      case 'n': case 'S': case 's': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': if (ruta?.P.length) { const c = caja(ruta.P); if (o.op !== 'n') F.push({ tapa, z: z++, ini: ruta.ini, fin: o.fin, w: !!ruta.w, relleno: !/^[Ss]$/.test(o.op), trazo: !/^[fF]/.test(o.op), ...e, caja: e.clip ? cruza(e.clip, c) : c, entera: c }); if (ruta.w) e.clip = cruza(e.clip, c); } ruta = null; break;
       case 'sh': F.push({ z: z++, ini: o.ini, fin: o.fin, w: true, sombra: true, ...e, caja: e.clip || [-1e5, -1e5, 1e5, 1e5], entera: e.clip || [-1e5, -1e5, 1e5, 1e5] }); break; default:
     }
   }
@@ -51,11 +52,13 @@ export const cabe = dentro;
 /** Junta los renglones en párrafos: misma letra, mismo margen y un salto de línea parejo. */
 export function bloques(rs) {
   const r = rs.map((x, n) => ({ ...x, n })).filter(x => Math.abs(x.ang || 0) < .02).sort((a, b) => Math.abs(b.y - a.y) > .5 ? b.y - a.y : a.x - b.x), cols = [], vineta = /^\s*(?:[•▪◦‣●○■□–—*·-]|\(?\d{1,3}[.)]|[a-zA-Z][.)])\s+/;
+  // Cuánto hueco queda a la derecha de cada renglón antes de otro texto o del margen: si la palabra que sigue cabía ahí, el salto lo puso la persona.
+  if (r.length && r.length < 900) { const mx = Math.max(...r.map(v => v.x + v.w)), mn = Math.min(...r.map(v => v.x)); for (const v of r) { v.corto = v.w < (mx - mn) * .5; if (!v.corto) { v.libre = null; continue; } const f = v.x + v.w; let m = mx; for (const q of r) if (q.x > f && q.x < m && Math.abs(q.y - v.y) < v.sz * 1.3) m = q.x - v.sz; v.libre = m - f; } }
   for (const x of r) {
-    let q = null, m = 1e9; for (const c of cols) { const u = c[c.length - 1], dy = u.y - x.y, al = Math.max(u.sz, x.sz); if (dy < al * .7 || dy > al * 2.45 || Math.abs(u.sz - x.sz) > al * .12) continue; const c0 = Math.min(...c.map(v => v.x)), c1 = Math.max(...c.map(v => v.x + v.w)); if (x.x > c1 || x.x + x.w < c0) continue; const izq = Math.abs(x.x - c0) < al * 3.2 || Math.abs(x.x - u.x) < al * .6, cen = Math.abs(x.x + x.w / 2 - (u.x + u.w / 2)) < al * .5, der = Math.abs(x.x + x.w - u.x - u.w) < al * .4; if (!izq && !cen && !der) continue; if (c.salto && Math.abs(dy - c.salto) > al * .22) continue; if (dy < m) { m = dy; q = c; } }
-    if (q) { q.salto ??= m; q.push(x); } else cols.push([x]);
+    let q = null, m = 1e9; for (const c of cols) { const u = c[c.length - 1], dy = u.y - x.y, al = Math.max(u.sz, x.sz); if (dy < al * .7 || dy > al * 2.45 || Math.abs(u.sz - x.sz) > al * .12) continue; const c0 = Math.min(...c.map(v => v.x)), c1 = Math.max(...c.map(v => v.x + v.w)); if (x.x > c1 || x.x + x.w < c0) continue; const izq = Math.abs(x.x - c0) < al * 3.2 || Math.abs(x.x - u.x) < al * .6, cen = Math.abs(x.x + x.w / 2 - (u.x + u.w / 2)) < al * .5, der = Math.abs(x.x + x.w - u.x - u.w) < al * .4; if (!izq && !cen && !der) continue; if (c.salto && dy - c.salto > al * .22) continue; if (dy < m) { m = dy; q = c; } }
+    if (q) { q.salto = Math.min(q.salto ?? m, m); q.push(x); } else cols.push([x]);
   }
-  const l = []; for (const c of cols) { const der = Math.max(...c.map(v => v.x + v.w)); let b = [c[0]]; for (let i = 1; i < c.length; i++) { const u = c[i - 1], x = c[i], pal = /^\s*(\S+)/.exec(x.t)?.[1] || '', cw = x.w / Math.max(1, x.t.length), hay = der - (u.x + u.w), cen = Math.abs(x.x + x.w / 2 - (u.x + u.w / 2)) < x.sz * .5 && Math.abs(x.x - u.x) > x.sz * .5; const corta = u.y - x.y > x.sz * 1.6 && u.t.length < 28 && x.t.length < 28 || !cen && hay > (pal.length + 1) * cw * 1.15 + x.sz * .3 || vineta.test(x.t) || !cen && x.x - u.x > x.sz * .9 && b.length > 1 && !vineta.test(b[0].t) || u.negrita !== x.negrita && u.negrita && u.ts.every(t => t.font === u.ts[0].font) && x.ts[0].font !== u.ts[0].font; if (corta) { l.push(b); b = []; } b.push(x); } l.push(b); }
+  const l = []; for (const c of cols) { const der = Math.max(...c.map(v => v.x + v.w)); let b = [c[0]]; for (let i = 1; i < c.length; i++) { const u = c[i - 1], x = c[i], pal = /^\s*(\S+)/.exec(x.t)?.[1] || '', cw = x.w / Math.max(1, x.t.length), hay = der - (u.x + u.w), cen = Math.abs(x.x + x.w / 2 - (u.x + u.w / 2)) < x.sz * .5 && Math.abs(x.x - u.x) > x.sz * .5; const corta = u.libre != null && !cen && u.libre + 1 > (pal.length + 1) * cw * 1.2 + x.sz * .3 && (/^[^\s:]{2,18}(?: [^\s:]{1,12})?:(?:\s|$)/.test(x.t) && /^\s*\p{Lu}/u.test(x.t) || c.length <= 5 && u.corto && x.corto && /^\s*[\p{Lu}\d]/u.test(x.t)) || u.y - x.y - c.salto > x.sz * .22 || u.y - x.y > x.sz * 1.6 && (u.t.length < 28 && x.t.length < 28 || !!u.negrita !== !!x.negrita) || !cen && hay > (pal.length + 1) * cw * 1.15 + x.sz * .3 || vineta.test(x.t) || !cen && x.x - u.x > x.sz * .9 && b.length > 1 && !vineta.test(b[0].t) || u.negrita !== x.negrita && u.negrita && u.ts.every(t => t.font === u.ts[0].font) && x.ts[0].font !== u.ts[0].font; if (corta) { l.push(b); b = []; } b.push(x); } l.push(b); }
   for (const x of rs.filter(x => Math.abs(x.ang || 0) >= .02)) l.push([x]);
   return l.map(b => { const g = b[0].ang || 0; let c; if (Math.abs(g) < .02) c = [Math.min(...b.map(x => x.x)), Math.min(...b.map(x => x.y - x.sz * .26)), Math.max(...b.map(x => x.x + x.w)), Math.max(...b.map(x => x.y + x.sz * .86))]; else { const x = b[0], m = [Math.cos(g), Math.sin(g), -Math.sin(g), Math.cos(g), x.x, x.y]; c = cajaDe(m, 0, -x.sz * .26, x.w, x.sz * .86); } return { tipo: 'texto', r: b, caja: c, ang: g, sz: b[0].sz, ks: b.flatMap(x => x.ks), alinea: alineacion(b), salto: b.length > 1 ? (b[0].y - b[b.length - 1].y) / (b.length - 1) : b[0].sz * 1.2 }; });
 }
@@ -63,7 +66,7 @@ function alineacion(b) { if (b.length < 2) return 'i'; const t = b[0].sz * .35, 
 
 /** Junta figuras que se tocan: un logotipo de muchas líneas se mueve como una sola pieza. */
 export function figuras(F, pag) {
-  const A = (pag[2] - pag[0]) * (pag[3] - pag[1]), area = c => Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]), l = F.map((x, n) => ({ x, n })).filter(({ x }) => { const c = x.caja; return !(x.w && !x.sombra) && c[2] - c[0] > -1 && c[3] - c[1] > -1 && area(c) < A * .5 && tocan(c, pag, 1); }); if (l.length > 2500) return [];
+  const A = (pag[2] - pag[0]) * (pag[3] - pag[1]), area = c => Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]), l = F.map((x, n) => ({ x, n })).filter(({ x }) => { const c = x.caja; return !(x.w && !x.sombra) && !x.tapa && c[2] - c[0] > -1 && c[3] - c[1] > -1 && area(c) < A * .5 && tocan(c, pag, 1); }); if (l.length > 2500) return [];
   const p = l.map((_, i) => i), raiz = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; }; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (tocan(l[i].x.caja, l[j].x.caja, 1.5)) p[raiz(i)] = raiz(j);
   const g = new Map(); l.forEach((x, i) => { const r = raiz(i); if (!g.has(r)) g.set(r, []); g.get(r).push(x); }); return [...g.values()].map(v => ({ tipo: 'figura', figs: v.map(x => x.n), caja: v.reduce((c, x) => juntar(c, x.x.caja), null), z: Math.max(...v.map(x => x.x.z)) })).filter(v => area(v.caja) < A * .6 && (v.caja[2] - v.caja[0] > 4 || v.caja[3] - v.caja[1] > 4));
 }

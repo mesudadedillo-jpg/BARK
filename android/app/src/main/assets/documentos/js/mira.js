@@ -27,7 +27,7 @@ export class Mira {
   enseña(si) { this.mandos = si; this.t0 = Date.now(); clearTimeout(this.te); this.caja.classList.toggle('mandos', si); document.body.classList.toggle('mandos-v', si); }
   /** En qué hoja va, un momento, mientras se desliza. */
   asoma() { if (!this.pos.textContent) return; this.pos.classList.add('ve'); clearTimeout(this.ta); this.ta = setTimeout(() => this.pos.classList.remove('ve'), 900); }
-  pinta() { const a = this.app, d = a.doc; if (!d) return; this.nombre.textContent = d.nombre; this.donde.textContent = [a.sucio ? 'Sin guardar' : '', a.est].filter(Boolean).join(' · '); this.guarda.hidden = !a.sucio; this.presenta.hidden = a.vista?.tipo !== 'pptx'; this.pos.textContent = /\d+ de \d+/.exec(a.est || '')?.[0] || ''; }
+  pinta() { const a = this.app, d = a.doc; if (!d) return; this.nombre.textContent = d.nombre; this.donde.textContent = [a.sucio ? 'Sin guardar' : '', a.est].filter(Boolean).join(' · '); this.guarda.hidden = !a.sucio; this.presenta.hidden = !/^(pptx|pdf)$/.test(a.vista?.tipo); this.pos.textContent = /\d+ de \d+/.exec(a.est || '')?.[0] || ''; }
   /** Un toque: botones. Dos: acercar o regresar. */
   toque(e) { const L = this.lupa || this.app.vista?.lupa; if (this.t1) { clearTimeout(this.t1); this.t1 = 0; if (L?.base) { L.poner(L.k > L.base * 1.15 ? L.base : L.base * 2.2, e.clientX, e.clientY); return; } } this.t1 = setTimeout(() => { this.t1 = 0; this.enseña(!this.mandos); }, 240); }
 }

@@ -205,9 +205,9 @@ El botón **Documentos**, «Abrir con» de cualquier app o una orden («cambia l
 | Archivo | Qué deja hacer | Qué no |
 |---|---|---|
 | Word (.docx, .docm, .dotx) | texto, letra, tamaño, color, estilos, listas, tablas, imágenes (mover, recortar, girar, tamaño), portada, ver la hoja y tocarla para escribir, PDF | las macros se conservan y nunca se ejecutan; objetos raros se ven como recuadro y se conservan |
-| PowerPoint (.pptx, .ppsx, .pptm) | textos, imágenes y figuras, orden de diapositivas, presentar, PDF | no reproduce animaciones ni video, pero los conserva |
+| PowerPoint (.pptx, .ppsx, .pptm) | textos, imágenes y figuras, orden de diapositivas, presentar con puntero, pluma y videos, PDF | no reproduce animaciones ni transiciones, pero las conserva |
 | Excel (.xlsx, .xlsm, .csv, .tsv) | celdas, fórmulas comunes, formato, filas y columnas, hojas, impresión | gráficas y tablas dinámicas se conservan sin editarse |
-| PDF | tocar cualquier párrafo, foto o dibujo que ya traía para moverlo, cambiar su tamaño, girarlo, duplicarlo, borrarlo o escribirlo de nuevo; páginas (mover, borrar, girar, duplicar, extraer, dividir, unir), escribir encima, imágenes, firma con el dedo, formularios, marca de agua, contraseña, comprimir, buscable, pasar a Word | ver «Qué no se puede en un PDF»; pasar a Word saca solo el texto |
+| PDF | tocar cualquier párrafo, foto o dibujo que ya traía para moverlo, cambiar su tamaño, girarlo, duplicarlo, borrarlo o escribirlo de nuevo; páginas (mover, borrar, girar, duplicar, extraer, dividir, unir), escribir encima, imágenes, firma con el dedo, formularios, marca de agua, contraseña, comprimir, buscable, presentar, pasar a Word | ver «Qué no se puede en un PDF»; al pasar a Word, las tablas solo se reconocen en hojas escaneadas |
 | Texto (.txt, .md, .json, código…) | todo, respetando su codificación | |
 | Viejos y libres (.doc, .xls, .ppt, .rtf, .odt, .ods, .odp) | se pasan a una copia moderna y se editan ahí | parte del diseño puede cambiar; se avisa al abrir |
 | Fotos | se vuelven PDF derecho, con copiar texto | |
@@ -219,11 +219,23 @@ Un PDF no guarda párrafos: guarda órdenes como «dibuja estas letras aquí». 
 **Qué no se puede en un PDF**
 
 - **Letras que no trae:** casi todos los PDF guardan solo las letras que usan. Si escribes una que falta, esa parte del párrafo sale con una letra muy parecida, y Bark lo avisa.
-- **Hojas escaneadas:** son una foto. Se leen sus letras en el teléfono, y al corregir un renglón se tapa el de la foto y se escribe encima; el fondo se imita con un color parejo.
+- **Hojas escaneadas:** son una foto. Se lee su texto en el teléfono, con su letra, tamaño, color y alineación, y al cambiar un párrafo se tapa el de la foto y se escribe encima; el fondo se imita con un color parejo. La letra es la más parecida de las que trae Bark, y con fotos borrosas o a mano se equivoca.
 - **Lo demás no se recorre solo.** Si un párrafo crece y se encima con lo de abajo, Bark ofrece bajarlo; no pasa texto a la hoja siguiente.
 - **Con protección que no deja cambiarlo, o con partes dañadas:** solo se ven.
 - **Tablas, encabezados y pies** son texto y líneas sueltas: se mueven por piezas. Los degradados y fondos de hoja completa no se eligen.
 - **Una firma digital** deja de valer en la copia si cambias algo. El original no se toca.
+
+### Texto que viene en imagen
+
+`leido_pdf.js` y `leido_word.js` leen la hoja con Tesseract (sin red), y `letras.js` mide cada renglón contra las letras que trae Bark para saber tipo, tamaño, negrita, cursiva, color, alineación y párrafos. En Word, una hoja en imagen se cambia por párrafos, tablas y dibujos de verdad.
+
+### Archivos pesados
+
+No hay tope de tamaño: el límite es el espacio y la memoria del teléfono. Desde 24 MB el archivo se queda en el almacenamiento (`disco.js`): de un Word, Excel o PowerPoint se lee el índice y lo que es texto, y cada foto o video solo cuando se enseña; de un PDF, cada página al llegar a ella. Al guardar, Android pega lo que no cambió directo del original. Un PDF pesado se edita con sus fotos afuera de la memoria (`ligero.js`) y lo nuevo se agrega al final. Comprimir, dividir o ponerle contraseña sí lo cargan completo.
+
+### Presentar
+
+Con PowerPoint y PDF. No se ve nada más: ni barras, ni avisos, ni burbujas de otras apps. Toque a la derecha o deslizar a la izquierda, siguiente; al revés, regresa; con dos dedos se acerca. Dejar el dedo presionado (o clic derecho) abre el menú: puntero, pluma, marcador, borrador, notas, pantalla negra e ir a otra. Las orillas son del gesto de atrás. Lo escrito vive mientras presentas y no cambia el archivo.
 
 - **Guardar:** hace una copia en Documentos › Bark. Cambiar el original pide permiso y antes guarda cómo estaba: hasta 30 versiones por 30 días en «Versiones anteriores».
 - **Lo que no cambias no se toca:** las partes del archivo que no editaste se copian byte por byte.

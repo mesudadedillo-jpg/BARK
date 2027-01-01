@@ -63,7 +63,7 @@ export class Paquete {
   imagen(n) {
     if (!n) return null; if (this.urls.has(n)) return this.urls.get(n);
     const m = MIME[n.split('.').pop().toLowerCase()]; let u = null;
-    if (m && !m.includes('tiff')) { const b = this.zip.bytes(n); if (b) u = URL.createObjectURL(new Blob([b], { type: m })); }
+    if (m && !m.includes('tiff')) u = this.zip.url(n, m); if (!u && m && !m.includes('tiff')) { const b = this.zip.bytes(n); if (b) u = URL.createObjectURL(new Blob([b], { type: m })); }
     this.urls.set(n, u); return u;
   }
   agregarRel(parte, tipo, destino, externo) {
@@ -99,19 +99,22 @@ export function matiz(h, tinte) { // tint de Excel y themeTint/themeShade de Wor
   const x = aHsl(rgb(h)); x[2] = tinte < 0 ? x[2] * (1 + tinte) : x[2] * (1 - tinte) + tinte; return hex(deHsl(x));
 }
 const NOMBRES = { black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF', yellow: 'FFFF00', gray: '808080', cyan: '00FFFF', magenta: 'FF00FF', orange: 'FFA500', darkBlue: '00008B', lightGray: 'D3D3D3', silver: 'C0C0C0', navy: '000080' };
+const UNCOLOR = /^(srgb|sys|prst|scrgb|hsl|scheme)Clr$/;
+/** Office aclara y oscurece con la luz de verdad, no con los números del color: así salen sus mismos tonos. */
+const luz = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, deLuz = v => 255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055);
 export class Tema {
   constructor(doc) {
     this.c = { dk1: '000000', lt1: 'FFFFFF', dk2: '44546A', lt2: 'E7E6E6', accent1: '4472C4', accent2: 'ED7D31', accent3: 'A5A5A5', accent4: 'FFC000', accent5: '5B9BD5', accent6: '70AD47', hlink: '0563C1', folHlink: '954F72' };
-    this.mayor = 'Calibri Light'; this.menor = 'Calibri'; this.rellenos = []; this.fondos = []; this.lineas = [];
+    this.mayor = 'Calibri Light'; this.menor = 'Calibri'; this.rellenos = []; this.fondos = []; this.lineas = []; this.efectos = [];
     const t = ruta(doc?.documentElement, 'themeElements'); if (!t) return;
     for (const e of hijos(hijo(t, 'clrScheme'))) { const s = e.firstElementChild; if (s) this.c[e.localName] = (at(s, 'lastClr') || at(s, 'val') || '000000').toUpperCase(); }
     this.mayor = at(ruta(t, 'fontScheme', 'majorFont', 'latin'), 'typeface') || this.mayor; this.menor = at(ruta(t, 'fontScheme', 'minorFont', 'latin'), 'typeface') || this.menor;
-    this.rellenos = hijos(ruta(t, 'fmtScheme', 'fillStyleLst')); this.fondos = hijos(ruta(t, 'fmtScheme', 'bgFillStyleLst')); this.lineas = hijos(ruta(t, 'fmtScheme', 'lnStyleLst'));
+    this.rellenos = hijos(ruta(t, 'fmtScheme', 'fillStyleLst')); this.fondos = hijos(ruta(t, 'fmtScheme', 'bgFillStyleLst')); this.lineas = hijos(ruta(t, 'fmtScheme', 'lnStyleLst')); this.efectos = hijos(ruta(t, 'fmtScheme', 'effectStyleLst'));
   }
   fuente(n) { return !n ? null : /^\+mj/.test(n) || /^major/.test(n) ? this.mayor : /^\+mn/.test(n) || /^minor/.test(n) ? this.menor : n; }
   /** Color de DrawingML: devuelve {h:'RRGGBB', a:0..1} */
   color(e, mapa, ph) {
-    const c = e && (/Clr$/.test(e.localName) ? e : hijos(e).find(x => /Clr$/.test(x.localName))); if (!c) return null;
+    const c = e && (UNCOLOR.test(e.localName) ? e : hijos(e).find(x => UNCOLOR.test(x.localName))); if (!c) return null;
     let h, v = at(c, 'val');
     if (c.localName === 'srgbClr') h = v; else if (c.localName === 'sysClr') h = at(c, 'lastClr') || (v === 'window' ? 'FFFFFF' : '000000');
     else if (c.localName === 'prstClr') h = NOMBRES[v] || '808080';
@@ -122,7 +125,7 @@ export class Tema {
     for (const m of hijos(c)) {
       const k = num(m, 'val') / 100000;
       if (m.localName === 'alpha') a = k;
-      else if (m.localName === 'shade') x = x.map(q => q * k); else if (m.localName === 'tint') x = x.map(q => q * k + 255 * (1 - k));
+      else if (m.localName === 'shade') x = x.map(q => deLuz(luz(q) * k)); else if (m.localName === 'tint') x = x.map(q => deLuz(1 - (1 - luz(q)) * k));
       else if (/^(lum|sat|hue)(Mod|Off)$/.test(m.localName)) { const s = aHsl(x), i = m.localName[0] === 'l' ? 2 : m.localName[0] === 's' ? 1 : 0; if (m.localName.endsWith('Mod')) s[i] *= k; else s[i] += i === 0 ? num(m, 'val') / 21600000 : k; s[1] = Math.min(1, Math.max(0, s[1])); s[2] = Math.min(1, Math.max(0, s[2])); x = deHsl(s); }
       else if (m.localName === 'gray') { const g = x[0] * .3 + x[1] * .59 + x[2] * .11; x = [g, g, g]; } else if (m.localName === 'inv') x = x.map(q => 255 - q);
     }

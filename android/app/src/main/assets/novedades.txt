@@ -1,4 +1,4 @@
 # Lo que trae esta versión. Sale en Ajustes › Actualizaciones y en el aviso de la versión nueva.
-Los archivos se abren a pantalla completa, solo para verlos. El lápiz abre la edición.
-Imagen a PDF: elige varias fotos de hojas y salen recortadas, aplanadas y con el papel blanco.
-Crear documento ya está en la pantalla principal.
+Los PDF escaneados y los Word con hojas en imagen ya se pueden editar: Bark reconoce el texto con su letra, tamaño y color.
+Ya no hay límite de 150 MB para abrir, editar y guardar.
+Presentar oculta todo, y también sirve con PDF. Deja el dedo presionado para el puntero, la pluma y el marcador.

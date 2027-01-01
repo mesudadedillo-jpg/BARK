@@ -22,35 +22,7 @@ import org.junit.runners.MethodSorters
 /** Los documentos en el teléfono: abrir desde otra app, editar, ver impreso, guardar una copia y volver a abrirla. */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class PruebaDocumentos : ConBark() {
-    private val fallas = ArrayList<String>()
-    private fun paso(n: String, f: () -> Unit) { val t = SystemClock.uptimeMillis(); try { f(); Log.i("BarkPrueba", "bien: $n (${SystemClock.uptimeMillis() - t} ms)") } catch (e: Throwable) { fallas += "$n: ${e.message?.take(600)}"; Log.e("BarkPrueba", "FALLA $n: ${e.message?.take(1500)}"); runCatching { foto("falla_${n.replace(Regex("[^a-z0-9]+"), "_").take(40)}") } } }
-    private fun fin() { assertTrue("\n" + fallas.joinToString("\n"), fallas.isEmpty()) }
-
-    private fun pantalla(): DocumentosActivity? { var a: DocumentosActivity? = null; ins.runOnMainSync { a = Stage.values().filter { it != Stage.DESTROYED }.flatMap { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it) }.filterIsInstance<DocumentosActivity>().lastOrNull() }; return a }
-    private var cuenta = 0
-    /** Corre código en la página y espera su resultado. `app` es la aplicación; `esp(ms)` espera; `q(s)` busca un elemento; `ok(x, m)` comprueba. */
-    private fun js(codigo: String, ms: Long = 40_000): String {
-        val n = "r${++cuenta}"; val a = pantalla() ?: throw AssertionError("no hay pantalla")
-        val c = "(async()=>{const {app}=await import('$ORIGEN/js/app.js');const esp=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s),ok=(x,m)=>{if(!x)throw new Error(m||'no se cumple')},hasta=async(f,m,t=15000)=>{const i=Date.now();for(;;){const v=await f();if(v)return v;if(Date.now()-i>t)throw new Error('esperando '+m+' | aviso: '+(q('#tostada')?.textContent||'')+' | '+(q('#cajon')?.textContent||'').slice(0,160));await esp(60)}},boton=t=>{const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&(b.textContent.trim()===t||b.getAttribute('aria-label')===t)).at(-1)||[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.textContent.includes(t)).at(-1);if(!b)throw new Error('no hay botón '+t);b.click()};$codigo})().then(v=>{window.$n=JSON.stringify({v:v===undefined?null:v})},e=>{window.$n=JSON.stringify({e:String(e?.stack||e)})})"
-        ins.runOnMainSync { a.web!!.evaluateJavascript(c, null) }
-        val t = SystemClock.uptimeMillis(); while (true) {
-            var r: String? = null; val l = java.util.concurrent.CountDownLatch(1); ins.runOnMainSync { a.web?.evaluateJavascript("window.$n") { r = it; l.countDown() } ?: l.countDown() }; l.await(20, java.util.concurrent.TimeUnit.SECONDS)
-            if (r != null && r != "null") { val o = JSONObject(org.json.JSONTokener(r).nextValue() as String); if (o.has("e")) throw AssertionError(o.getString("e")); return o.opt("v").toString() }
-            if (SystemClock.uptimeMillis() - t > ms) throw AssertionError("tardó más de $ms ms: ${codigo.take(120)}"); SystemClock.sleep(80)
-        }
-    }
-    private fun prestar(n: String): Uri { val (f, u) = Compartido.nuevo(ctx, n); ins.context.assets.open("documentos/$n").use { e -> f.outputStream().use { e.copyTo(it) } }; return u }
-    private fun mime(n: String) = Archivero.MIMES.entries.firstOrNull { it.value == n.substringAfterLast('.') }?.key ?: if (n.endsWith(".jpg")) "image/jpeg" else "text/plain"
-    /** Como si otra app dijera «Abrir con Bark». Se abre solo para verlo; casi todas las pruebas editan, y para eso tocan el lápiz. */
-    private fun abrir(n: String, espera: Boolean = true, ver: Boolean = false, extra: Intent.() -> Unit = {}) {
-        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(prestar(n), mime(n)).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION).apply(extra))
-        esperar(20_000, "la pantalla de documentos") { pantalla()?.lista == true }
-        if (espera) js("await hasta(()=>app.doc&&app.doc.nombre.startsWith('${n.substringBeforeLast('.')}')&&q('#espera').hidden&&document.body.classList.contains('viendo'),'abrir $n en vista',30000);app.sucio=false;await esp(400)${if (ver) "" else ";q('#lapiz').click();await hasta(()=>!document.body.classList.contains('viendo')&&q('#barra .hb'),'las barras');await esp(300)"}", 60_000)
-    }
-    private fun inicio(quien: String = "inicio") { pantalla()?.let { js("app.sucio=false;app.vista=null&&0;return 1") }; ctx.startActivity(Intent(ctx, DocumentosActivity::class.java).putExtra("ver", quien).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); esperar(20_000, "la pantalla de documentos") { pantalla()?.lista == true }; SystemClock.sleep(900) }
-    private fun sinCambios() { js("app.sucio=false;const c=q('#cajon');return 1") }
-
+class PruebaDocumentos : ConDocumentos() {
     @Test fun a_abrirCon() {
         for ((m, e) in Archivero.MIMES) if (e in listOf("pdf", "docx", "doc", "xlsx", "xls", "pptx", "ppt", "odt", "ods", "odp", "rtf", "txt", "csv", "md", "html", "json")) paso("abrir con $m") {
             val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://alguien/1"), m); assertTrue("no sale", ctx.packageManager.queryIntentActivities(i, 0).any { it.activityInfo.packageName == ctx.packageName })
@@ -88,13 +60,6 @@ class PruebaDocumentos : ConBark() {
         fin()
     }
 
-    private val PIXEL = "(()=>{const c=app.vista.caja.children[0].querySelector('canvas');return [c.width,c.height,...c.getContext('2d').getImageData(4,4,1,1).data]})()"
-    private val MEDIO = "(()=>{const r=app.vista.sel.e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"
-    /** Un toque de verdad en un punto de la página web. */
-    private fun tocar(donde: String) { val o = JSONObject(js("const a=$donde;return {x:a[0],y:a[1]}")); val a = pantalla()!!; val p = IntArray(2); ins.runOnMainSync { a.web!!.getLocationOnScreen(p) }; val d = ctx.resources.displayMetrics.density; shell("input tap ${(p[0] + o.getDouble("x") * d).toInt()} ${(p[1] + o.getDouble("y") * d).toInt()}"); SystemClock.sleep(300) }
-    private fun pieza(lista: String, busca: String) = "(await (async()=>{const v=app.vista,x=(await v.p.objetos(0)).$lista.find(x=>$busca);ok(x,'no la encontró');const r=v.vista4(0,x.caja),h=v.caja.children[0].getBoundingClientRect(),k=h.width/v.vps[0].width;return [h.left+(r[0]+Math.min(r[2]/2,90))*k,h.top+(r[1]+Math.min(r[3]/2,12))*k]})())"
-
-    /** Un PDF se edita tocándolo: sin elegir herramienta, sobre lo que ya traía. */
     @Test fun d_pdfTocando() {
         val lista = "await hasta(()=>!app.vista.ocupado&&q('#espera').hidden,'acabar');await esp(700)"
         paso("detecta lo que trae") { abrir("tarea.pdf"); SystemClock.sleep(250); foto("d1_destello"); js("const o=await app.vista.p.objetos(0);ok(o.textos.length===4,'párrafos: '+o.textos.length);ok(o.imagenes.length===1,'fotos: '+o.imagenes.length);ok(o.cuadra,'no cuadra')") }
@@ -108,13 +73,22 @@ class PruebaDocumentos : ConBark() {
         paso("escribir en un hueco") { js("app.vista.suelta()"); tocar("await (async()=>{const h=app.vista.caja.children[0].getBoundingClientRect(),v=app.vista.v.getBoundingClientRect();const k=h.width/app.vista.vps[0].width;for(let y=Math.min(h.bottom,v.bottom)-40;y>v.top+150;y-=14)for(const x of [v.left+v.width*.5,v.left+v.width*.3,v.left+v.width*.7]){if(x<h.left+8||x>h.right-8)continue;const p=app.vista.vps[0].convertToPdfPoint((x-h.left)/k,(y-h.top)/k);if(!(await app.vista.pieza_en(0,p[0],p[1])).x&&!(await app.vista.pieza_en(0,p[0]+9,p[1]+9)).x)return [x,y]}throw new Error('no hay hueco')})()"); js("await hasta(()=>q('.burbuja'),'la burbuja')"); SystemClock.sleep(300); foto("d9_hueco"); js("[...document.querySelectorAll('.burbuja button')].find(b=>b.textContent==='Escribir').click();await hasta(()=>app.vista.ed,'el editor');await esp(300);document.execCommand('insertText',false,'Nota mía: revisar fechas');await app.vista.terminaEditar();$lista;ok((await app.vista.p.texto(0)).includes('Nota mía'),'no quedó')", 60_000) }
         paso("guardar y volver a abrir") { js("app.toco();const r=await app.guardar({modo:'copia'});ok(r&&r.uri,'no guardó');const {pedirA}=await import('$ORIGEN/js/puente.js');await app.abrir(await pedirA('reciente',{uri:r.uri}));const t=(await app.vista.p.texto(0)).replace(/\\s+/g,' ');ok(t.includes('Nota mía')&&t.includes('Hizo erupciones'),t.slice(0,300));await esp(900)", 60_000); foto("d0_guardado"); sinCambios() }
         paso("formas, recortes y dibujos") { sinCambios(); abrir("formas.pdf"); Log.i("BarkPrueba", "hoja recién abierta: " + js("await hasta(()=>app.vista.caja.children[0]._k,'dibujar');await esp(400);return $PIXEL")); js("const o=await app.vista.p.objetos(0);ok(o.imagenes.length===3&&o.figuras.length===1,JSON.stringify([o.imagenes.length,o.figuras.length]));app.vista.elige(0,o.figuras[0]);await app.vista.cambiaPieza({que:'mueve',M:[1,0,0,1,-120,80]});$lista", 60_000); foto("d_formas"); Log.i("BarkPrueba", "hoja movida: " + js("const a=$PIXEL,p=await app.vista.p.pagina(0),v=p.getViewport({scale:1.2}),r={};for(const [n,o] of [['normal',{}],['lectura',{willReadFrequently:true}],['impresa',{}]]){const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const g=c.getContext('2d',{alpha:false,...o});await p.render({canvas:n==='lectura'?null:c,canvasContext:n==='lectura'?g:undefined,viewport:v,background:'#fff',intent:n==='impresa'?'print':'display'}).promise;r[n]=[...g.getImageData(4,4,1,1).data]}await esp(300);await app.vista.redibuja(0);await esp(300);return {a,r,otra:$PIXEL}", 60_000)); SystemClock.sleep(1500); foto("d_formas_luego"); js("const c=app.vista.caja.children[0].querySelector('canvas'),g=[...c.getContext('2d').getImageData(4,4,1,1).data];ok(g[0]>200,'la hoja quedó negra: '+g+' '+c.width+'x'+c.height)"); sinCambios() }
-        paso("una hoja que es foto") { sinCambios(); val id = dar("foto.jpg"); js("app.vista.suelta();const {leerArchivo}=await import('$ORIGEN/js/puente.js');void leerArchivo;return '$id'"); abrir("tarea.pdf"); js("const p=await app.vista.p.pagina(0),v=p.getViewport({scale:2.2}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,viewport:v,background:'#fff'}).promise;const b=new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer());const {pdfDe}=await import('$ORIGEN/js/escaner.js');app.sucio=false;await app.abrir({bytes:await pdfDe([{bytes:b,ext:'jpg',w:c.width,h:c.height}]),ext:'pdf',nombre:'Escaneado.pdf',nuevo:true,editar:true});const o=await app.vista.p.objetos(0);ok(o.foto,'no notó que es foto');await app.vista.leeHoja(0);ok(app.vista.leidas.get(0).length>=6,'leyó '+app.vista.leidas.get(0).length)", 120_000); foto("d_escaneada"); js("const x=app.vista.leidas.get(0).find(x=>/Fuente/.test(x.t));ok(x,'no leyó Fuente');app.vista.elige(0,x);await app.vista.escribePieza();const e=app.vista.ed.e;e.textContent='';e.focus();document.execCommand('insertText',false,'Fuente: mi libro de ciencias.');await app.vista.terminaEditar();$lista;ok((await app.vista.p.texto(0)).includes('mi libro de ciencias'),'no quedó')", 90_000); foto("d_escaneada_corregida"); sinCambios() }
+        paso("una hoja que es foto") { sinCambios(); val id = dar("foto.jpg"); js("app.vista.suelta();const {leerArchivo}=await import('$ORIGEN/js/puente.js');void leerArchivo;return '$id'"); abrir("tarea.pdf"); js("const p=await app.vista.p.pagina(0),v=p.getViewport({scale:2.2}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,viewport:v,background:'#fff'}).promise;const b=new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer());const {pdfDe}=await import('$ORIGEN/js/escaner.js');app.sucio=false;await app.abrir({bytes:await pdfDe([{bytes:b,ext:'jpg',w:c.width,h:c.height}]),ext:'pdf',nombre:'Escaneado.pdf',nuevo:true,editar:true});const o=await app.vista.p.objetos(0);ok(o.foto,'no notó que es foto');await hasta(()=>app.vista.leidas?.size&&!app.vista.leyendo,'que lea sola',60000);const l=app.vista.vivas(0,o);ok(l.length>=4,'párrafos: '+l.length+' '+l.map(x=>x.t.slice(0,30)).join('|'))", 120_000); foto("d_escaneada"); js("const x=app.vista.vivas(0).find(x=>/Fuente/.test(x.t));ok(x,'no leyó Fuente');app.vista.elige(0,x);await app.vista.escribePieza();const e=app.vista.ed.e;e.textContent='';e.focus();document.execCommand('insertText',false,'Fuente: mi libro de ciencias.');await app.vista.terminaEditar();$lista;ok((await app.vista.p.texto(0)).includes('mi libro de ciencias'),'no quedó')", 90_000); foto("d_escaneada_corregida"); sinCambios() }
         fin()
     }
 
+    /** Lo que se ve como imagen se reconoce solo y se edita como cualquier texto, con su formato, y así se guarda. */
     @Test fun d_presentacion() {
         paso("ppt abre") { abrir("base.pptx"); foto("60_ppt") }
         paso("ppt editar texto") { js("const f=q('.mesa [contenteditable]')||q('.mesa .fig');const v=app.vista;const t=[...v.zona.querySelectorAll('.p')].find(x=>x.textContent.trim());t.closest('[data-fig],.fig')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return v.zona.innerHTML.slice(0,900)").also { Log.i("BarkPrueba", it.take(900)) } }
+        paso("ppt escribir y guardar") { abrir("base.pptx"); val z = "[...app.vista.zona.querySelectorAll('.zona')].find(x=>x.textContent.trim())"
+            val escribe = { que: String -> tocar("(()=>{const r=$z.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"); js("app.vista.fig&&app.vista.escribe(app.vista.fig);const z=$z;z.focus();const s=getSelection();s.selectAllChildren([...z.querySelectorAll('.p')].at(-1));s.collapseToEnd();return 1"); shell("input text $que"); js("await hasta(()=>$z.textContent.includes('$que'),'que se escriba $que');await esp(900);ok(app.vista.cambiado(),'no notó el cambio');return 1") }
+            val reabre = "const {pedirA}=await import('$ORIGEN/js/puente.js');await app.abrir(await pedirA('reciente',{uri:r.uri}));await esp(600)"
+            escribe("PRIMERO"); js("app.vista.irParte(1);await esp(400);app.vista.irParte(0);await esp(400);ok($z.textContent.includes('PRIMERO'),'se perdió al cambiar de diapositiva');return 1"); escribe("SEGUNDO"); foto("60_ppt_escrito")
+            js("let r=await app.guardar({modo:'copia'});ok(r&&r.uri,'no guardó');window.u9=r.uri;$reabre;let t=await app.vista.texto();ok(t.includes('PRIMERO')&&t.includes('SEGUNDO'),'no se guardó: '+t.slice(0,300));if(document.body.classList.contains('viendo'))q('#lapiz').click();await esp(900);return 1", 60_000)
+            escribe("TERCERO"); js("$ENCIMA;await esp(300);return 1", 60_000); escribe("CUARTO"); js("$ENCIMA;const r={uri:window.u9};$reabre;const t=await app.vista.texto();ok(t.includes('TERCERO'),'sin lo tercero');ok(t.includes('CUARTO'),'lo escrito después de guardar se perdió');if(document.body.classList.contains('viendo'))q('#lapiz').click();await esp(900);return 1", 60_000)
+            escribe("QUINTO"); js("app.vista.deshacer();await esp(500);const t=await app.vista.texto();ok(!t.includes('QUINTO'),'no deshizo');ok(t.includes('CUARTO'),'deshizo de más');return 1"); ctx.contentResolver.delete(Uri.parse(js("return window.u9")), null, null); sinCambios() }
+        paso("ppt órdenes de nuevo") { abrir("base.pptx") }
         paso("ppt órdenes") { Log.i("BarkPrueba", js("const n=app.vista.p.dias.length;await app.pideme('duplica la diapositiva 1');await app.pideme('mueve la diapositiva 1 a la 2');await app.pideme('agrega una diapositiva');await esp(500);return [n,app.vista.p.dias.length]")); foto("61_ppt_orden") }
         paso("ppt presentar") { js("await app.modo('editar');app.vista.presentar();await esp(2500)"); foto("62_ppt_presentar"); js("app.vista.salir?app.vista.salir():app.atras();await esp(1800)"); foto("63_ppt_regreso") }
         paso("ppt a pdf") { Log.i("BarkPrueba", js("const b=await app.bytesPara('pdf');const {abrirPdf}=await import('$ORIGEN/js/v_pdf.js');const p=await abrirPdf(b);const v=(await p.pagina(0)).getViewport({scale:1});const n=app.vista.p.dias.length;await app.abrir({bytes:b,ext:'pdf',nombre:'dias.pdf',nuevo:true});await esp(900);return [p.n,n,v.width,v.height]", 60_000)); foto("64_ppt_pdf"); sinCambios() }
@@ -139,16 +113,6 @@ class PruebaDocumentos : ConBark() {
     }
 
     /** Pasa un archivo de prueba a la página y regresa su número. */
-    private fun dar(n: String): String { val (id, f) = Archivero(ctx).nuevo(); ins.context.assets.open("documentos/$n").use { e -> f.outputStream().use { e.copyTo(it) } }; return id }
-    /** Arrastra con el dedo de verdad, de un punto a otro de la página. */
-    private fun arrastrarLargo(desde: String, hasta: String) = arrastrar(desde, hasta, 900, "draganddrop")
-    private fun arrastrar(desde: String, hasta: String, ms: Int = 900, como: String = "swipe") {
-        val o = JSONObject(js("const a=($desde),b=($hasta);return {x:a[0],y:a[1],u:b[0],v:b[1]}")); val a = pantalla()!!; val p = IntArray(2); ins.runOnMainSync { a.web!!.getLocationOnScreen(p) }; val d = ctx.resources.displayMetrics.density
-        fun x(k: String) = (p[0] + o.getDouble(k) * d).toInt()
-        fun y(k: String) = (p[1] + o.getDouble(k) * d).toInt()
-        shell("input $como ${x("x")} ${y("y")} ${x("u")} ${y("v")} $ms"); SystemClock.sleep(1600)
-    }
-
     @Test fun h_corrector() {
         paso("marca las faltas") { abrir("faltas.docx"); js("await hasta(()=>(CSS.highlights.get('falta')?.size||0)>5,'marcas',20000)"); foto("92_faltas_marcadas") }
         paso("corrige una por una") { js("await app.ortografia();await hasta(()=>q('.revisor'),'panel')"); foto("93_corrector"); Log.i("BarkPrueba", js("const l=[];for(let i=0;i<40&&q('.revisor .rv-op');i++){l.push(q('.rv-txt mark').textContent+' → '+q('.rv-op').textContent);q('.rv-op').click();await esp(140)}const t=await app.vista.texto();for(const w of ['visita','a la escuela','también','laboratorio de cómputo','explicó','funciona','A ver si','están','muy contentos','programación'])ok(t.includes(w),'falta '+w+' en: '+t);return l")); foto("94_corregido"); js("await app.vista.deshacer();const r=await app.guardar({modo:'copia'});ok(r?.uri,'no guardó')") }
@@ -249,5 +213,4 @@ class PruebaDocumentos : ConBark() {
         paso("escanear: pdf") { js("(await import('$ORIGEN/js/ui.js')).cerrarCajon();boton('Hacer PDF');await esp(400);[...document.querySelectorAll('#cajon input[type=checkbox]')].at(-1).checked=true;boton('Hacer PDF');await hasta(()=>app.vista?.tipo==='pdf','pdf',70000);await hasta(async()=>q('#espera').hidden&&(await app.vista.texto()).trim().length>40,'texto del pdf',60000);await esp(600);return await app.vista.texto()", 90_000); foto("86_escaner_pdf"); sinCambios() }
         fin()
     }
-    private companion object { const val ORIGEN = DocumentosActivity.ORIGEN }
 }

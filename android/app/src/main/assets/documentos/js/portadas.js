@@ -1,6 +1,6 @@
 /* Pantallas de las portadas: elegir, llenar, crear, editar, etiquetar y borrar modelos. Los modelos viven en el teléfono. */
 import { el, icono, cajon, cerrarCajon, lista, preguntar, pedir, esperar, tostada, mensaje } from './ui.js';
-import { pedirA } from './puente.js';
+import { pedirA, abrible } from './puente.js';
 import { Docx } from './docx.js';
 import { paginarDocx } from './paginar.js';
 import { DISENOS, camposDe, llenar, ponerPortada, quitarPortada, primeraHoja, renglones, hacerCampos, clave } from './portada.js';
@@ -34,13 +34,13 @@ export async function usar(app, m) {
     const lleno = llenar(b, Object.fromEntries(campos.map((c, i) => [c, o[i]])));
     if (!abierto) { if (v && !await app.puedeSalir()) return; const i = campos.findIndex(c => clave(c) === 'titulo'); const { armarDocx } = await import('./generador.js'); return app.abrirNuevo(ponerPortada(armarDocx([{ t: 'p', r: [{ t: '' }] }], { estilo: 'clasico', simple: true }), lleno), 'docx', o[i] || m.nombre); }
     if (v.tipo === 'pdf') { if (v.puede && !v.puede()) return; const p = await esperar('Haciendo la portada…', () => aPdf({ hojas: async dest => { const d = new Docx(lleno), z = el('div', { clase: 'fuera' }); document.body.append(z); try { d.render(z); return await paginarDocx(d, dest); } finally { z.remove(); } } })); await v.paginas(() => v.p.unir([p], 0)); app.toco(); return tostada('Puse la portada como primera página.'); }
-    const nuevo = await esperar('Poniendo la portada…', async () => ponerPortada(await v.bytes(), lleno)); await app.reemplaza(nuevo, 'Puse la portada en la primera hoja.');
+    const nuevo = await esperar('Poniendo la portada…', async () => ponerPortada(await abrible(await v.bytes()), lleno)); await app.reemplaza(nuevo, 'Puse la portada en la primera hoja.');
   } catch (e) { console.error(e); tostada(mensaje(e), 5000); }
 }
-async function quitar(app) { const b = quitarPortada(await app.vista.bytes()); if (!b) return tostada('Este documento no tiene una portada puesta con Bark. Puedes borrarla a mano.', 5000); await app.reemplaza(b, 'Quité la portada.'); }
+async function quitar(app) { const b = quitarPortada(await abrible(await app.vista.bytes())); if (!b) return tostada('Este documento no tiene una portada puesta con Bark. Puedes borrarla a mano.', 5000); await app.reemplaza(b, 'Quité la portada.'); }
 /** De dónde sale una portada nueva. */
 function crear(app) {
-  const v = app.vista, word = v?.tipo === 'docx' && !app.doc.modelo; cajon('Crear portada', lista([word && { t: 'De este documento', d: 'Guarda su primera hoja como modelo', i: 'nuevo', f: async () => deDocumento(app, await v.bytes(), app.base()) }, { t: 'De un archivo de Word', d: 'Por ejemplo, un trabajo que ya entregaste', i: 'abrir', f: async () => { const [x] = await app.elegir({ mimes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'] }); if (x) deDocumento(app, x.bytes, x.nombre?.replace(/\.[^.]+$/, '') || ''); } }, 'Personalizar un diseño', ...DISENOS.map(d => ({ t: d.nombre, i: 'editar', f: () => editar(app, { ...d, base: true }) })), { t: 'En blanco', i: 'texto', f: async () => { const { armarDocx } = await import('./generador.js'); editar(app, { base: true, nombre: 'Mi portada', et: [], f: () => armarDocx([{ t: 'p', jc: 'center', antes: 120, r: [{ t: '{Título}', b: true, sz: 28 }] }, { t: 'p', jc: 'center', r: [{ t: '{Nombre}' }] }], { estilo: 'clasico', simple: true }) }); } }]), { alto: true });
+  const v = app.vista, word = v?.tipo === 'docx' && !app.doc.modelo; cajon('Crear portada', lista([word && { t: 'De este documento', d: 'Guarda su primera hoja como modelo', i: 'nuevo', f: async () => deDocumento(app, await abrible(await v.bytes()), app.base()) }, { t: 'De un archivo de Word', d: 'Por ejemplo, un trabajo que ya entregaste', i: 'abrir', f: async () => { const [x] = await app.elegir({ mimes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'] }); if (x) deDocumento(app, x.bytes, x.nombre?.replace(/\.[^.]+$/, '') || ''); } }, 'Personalizar un diseño', ...DISENOS.map(d => ({ t: d.nombre, i: 'editar', f: () => editar(app, { ...d, base: true }) })), { t: 'En blanco', i: 'texto', f: async () => { const { armarDocx } = await import('./generador.js'); editar(app, { base: true, nombre: 'Mi portada', et: [], f: () => armarDocx([{ t: 'p', jc: 'center', antes: 120, r: [{ t: '{Título}', b: true, sz: 28 }] }, { t: 'p', jc: 'center', r: [{ t: '{Nombre}' }] }], { estilo: 'clasico', simple: true }) }); } }]), { alto: true });
 }
 /** Elige qué renglones cambian en cada uso. */
 async function deDocumento(app, bytes, nombre) {

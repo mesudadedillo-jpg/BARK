@@ -83,6 +83,7 @@ class PruebaEncima : ConBark() {
         ins.runOnMainSync { assertTrue(Encima.abrir(ctx)) }; recorrer("84"); cerrar()
         ins.runOnMainSync { Encima.abrir(ctx) }; esperar(10_000, "salir otra vez") { Encima.casa != null }; SystemClock.sleep(1500)
         assertEquals("Va.", pedir("desliza hacia abajo")); SystemClock.sleep(900); assertTrue("no se deslizó", revistaDice("deslizó|")); assertEquals("Va.", pedir("desliza hacia arriba")); SystemClock.sleep(900)
+        esperar(8000, "que la otra app acabe de moverse") { BarkPantalla.actual?.encontrar("pedir mesa") != null }
         assertEquals("¿Toco «Pedir mesa»?", pedir("presiona pedir mesa")); assertFalse("lo tocó sin permiso", revistaDice("toque|")); s("sí"); esperar(6000, "tocar el botón") { revistaDice("toque|Pedir mesa") }
         cerrar(); ServicioBark.actual!!.atender("qué hora es", null); esperar(8000, "asomarse") { Encima.casa != null }; SystemClock.sleep(900); foto("85_chico_accesibilidad"); esperar(15_000, "irse solo") { Encima.casa == null }
     }

@@ -14,6 +14,8 @@ import mx.digipyme.bark.texto.Numeros
 object Mesa {
     @Volatile var visible = false
     @Volatile var conDocumento = false
+    /** Presentando a pantalla completa: nada de Bark se dibuja encima. */
+    @Volatile var presentando = false
 }
 
 /**
@@ -79,8 +81,12 @@ object OrdenesDocumentos : Modulo {
 
     private fun p(accion: String, vararg d: Pair<String, String?>) = Orden.Propia(nombre, accion, d.mapNotNull { (k, v) -> v?.trim()?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap(), completa = accion != "orden" && accion != "crear")
 
+    /** Lo que se dice mientras se presenta: «siguiente», «regresa», «ponme el puntero», «termina la presentación». */
+    private val PRESENTANDO = Regex("(?:pasa(?:le)? |ve |vamos |cambia )?(?:a )?(?:la |el )?(?:siguiente|sigue|adelante|avanza|otra|proxima|anterior|atras|regresa(?:te|le)?|retrocede|de atras)(?: (?:diapositiva|pagina|hoja|lamina|slide))?|(?:sal|salir|salte|termina|terminar|cierra|deja|quita|acaba)(?: (?:de )?(?:la |el )?(?:presentacion|presentar|pantalla completa|modo presentar))?|(?:pon(?:me)?|usa|quiero|dame|saca)?(?: ?(?:el|la|un))? ?(?:puntero|laser|pluma|lapiz|marcador)(?: rojo)?|(?:pon la )?pantalla (?:en )?negr[ao]|borra (?:todo|lo escrito|las rayas|los dibujos)")
+
     override fun entender(t: String): Orden? {
         if (t.length > 240) return null
+        if (Mesa.presentando && PRESENTANDO.matches(t)) return p("orden", "texto" to t)
         if (ESCANEA.matches(t)) return p("escanear"); if (IMAGEN_PDF.matches(t)) return p("imagenpdf"); if (FOTOS.matches(t)) return p("fotos"); if (PLANTILLAS.matches(t)) return p("plantillas"); if (UNIR.matches(t) && !(Mesa.visible && Mesa.conDocumento)) return p("unir"); if (INICIO.matches(t)) return p("inicio")
         val aLaVista = Mesa.visible && Mesa.conDocumento
         if (!aLaVista && PORTADAS.matches(t)) return p("portadas")
@@ -115,7 +121,7 @@ object OrdenesDocumentos : Modulo {
             listOf("Toca el lápiz, luego «Agregar», y elige la imagen de tu galería, de la cámara o la que copiaste.", "Toca la imagen para hacerla más grande, recortarla, girarla o cambiarla.", "En Word toca «Mover libre» y arrástrala por la hoja. Con «Texto» eliges si va a los lados, encima o detrás.", "En un PDF también: toca cualquier foto, incluso las que ya traía, y arrástrala."),
             listOf("abre un documento")),
         Guia("Editar un PDF", listOf("editar pdf", "editar un pdf", "modificar un pdf", "cambiar el texto de un pdf", "mover una imagen de un pdf", "escribir en un pdf", "corregir un pdf"),
-            listOf("Abre el PDF, toca el lápiz y luego un párrafo, una foto o un dibujo: se pone un marco azul.", "Arrástralo para moverlo. Con las esquinas cambias el tamaño, y con el círculo de arriba lo giras.", "Toca otra vez un párrafo para escribir. Se acomoda solo, y si ya no cabe te ofrezco bajar lo que sigue.", "Toca un hueco para escribir o poner una foto ahí.", "Si la hoja es una foto, toca «Leer sus letras» y corrige renglón por renglón."),
+            listOf("Abre el PDF, toca el lápiz y luego un párrafo, una foto o un dibujo: se pone un marco azul.", "Arrástralo para moverlo. Con las esquinas cambias el tamaño, y con el círculo de arriba lo giras.", "Toca otra vez un párrafo para escribir. Se acomoda solo, y si ya no cabe te ofrezco bajar lo que sigue.", "Toca un hueco para escribir o poner una foto ahí.", "Si la hoja es una foto o un escaneo, reconozco su texto solo: toca un párrafo y cámbialo, con su letra, tamaño y color."),
             listOf("abre un documento", "abre el PDF contrato"), "abre un documento"),
         Guia("Páginas de un PDF", listOf("pdf", "paginas de un pdf", "paginas", "mover paginas", "cambiar paginas", "borrar paginas", "ordenar paginas", "girar paginas", "acomodar paginas"),
             listOf("Abre el PDF y di qué hago, por ejemplo «cambia la página 6 a la posición 5».", "Si no hay un PDF abierto te pregunto cuál. También puedes decir su nombre o su ruta.", "A mano: toca el lápiz, entra a «Páginas», mantén presionada una hoja y arrástrala.", "Ves el resultado en una copia. Si no era eso, di «deshaz»."),
@@ -123,9 +129,12 @@ object OrdenesDocumentos : Modulo {
         Guia("Unir, dividir y proteger un PDF", listOf("unir pdf", "dividir pdf", "comprimir pdf", "comprimir", "contraseña de un pdf", "poner contraseña", "proteger pdf", "unir archivos", "juntar pdf"),
             listOf("Di «une varios PDF» y elígelos en el orden en que van.", "Para dividir di «divide un PDF» y te pregunto cómo.", "Comprimir baja la calidad de las fotos, no la del texto.", "Si le pones contraseña, apúntala: sin ella nadie lo abre, ni yo."),
             listOf("une varios PDF", "divide un PDF", "comprime un PDF", "ponle contraseña a un PDF"), "une varios PDF"),
-        Guia("Presentaciones", listOf("presentacion", "powerpoint", "diapositivas", "presentar", "editar presentaciones"),
-            listOf("Abre el PowerPoint y desliza para verlo. Con el lápiz cambias textos y mueves imágenes.", "En «Ordenar» arrastras, duplicas o borras diapositivas.", "Toca «Presentar» para verla en pantalla completa y desliza para avanzar."),
+        Guia("Presentaciones", listOf("presentacion", "powerpoint", "diapositivas", "editar presentaciones"),
+            listOf("Abre el PowerPoint y desliza para verlo. Con el lápiz cambias textos y mueves imágenes.", "En «Ordenar» arrastras, duplicas o borras diapositivas.", "Toca «Presentar» para verla en pantalla completa."),
             listOf("abre una presentación", "mueve la diapositiva 3 a la 1", "hazme una presentación sobre volcanes"), "abre una presentación"),
+        Guia("Presentar", listOf("presentar", "modo presentar", "presentar un pdf", "puntero", "puntero rojo", "presentar diapositivas", "pasar diapositivas"),
+            listOf("Abre una presentación o un PDF y toca «Presentar». Se oculta todo lo demás.", "Toca el lado derecho o desliza a la izquierda para avanzar. Al revés, para regresar.", "Deja el dedo presionado y sale el menú: puntero rojo, pluma, marcador, borrador y notas.", "Con dos dedos acercas. Lo que escribes no cambia tu archivo.", "Para salir usa el gesto de atrás. También puedes decir «siguiente» o «regresa»."),
+            listOf("abre una presentación"), "abre una presentación"),
         Guia("Imagen a PDF", listOf("imagen a pdf", "escanear", "escaner", "escanear un documento", "escanear hojas", "foto a pdf", "fotos a pdf", "mejorar una foto de una hoja", "recortar una hoja", "aplanar una hoja", "copiar texto de una foto", "digitalizar"),
             listOf("Di «imagen a PDF» y elige varias fotos, o tómalas ahí. También puedes compartirlas a Bark desde tu galería.", "Busco las orillas de cada hoja y la aplano. Si una sale en amarillo, toca «Recortar» y acomoda las esquinas.", "En «Filtros» eliges cómo queda: Documento, Libreta blanca, Sin cuadrícula, Gris y más. Deja el dedo en la hoja para ver cómo era.", "Con «Ordenar» las cambias de lugar, y con «Copiar texto» leo lo que dicen, sin internet.", "Toca «Hacer PDF». Todo pasa en tu teléfono, y tus fotos originales no cambian."),
             listOf("imagen a PDF", "escanea un documento", "convierte mis fotos a PDF", "mejora la foto de mi libreta"), "imagen a PDF"),

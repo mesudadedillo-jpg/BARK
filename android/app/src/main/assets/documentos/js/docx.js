@@ -3,7 +3,7 @@
 import { Zip } from './zip.js';
 import { leer, escribir, hijo, hijos, ruta, todos, at, num, si, enOrden, quitarHijo, trozo, Paquete, Tema, NS, matiz, familia, alto, claro, esc } from './xml.js';
 import { firma, trozos, jf, jpf, VACIO } from './editor.js';
-import { forma, imagen, EMU } from './dibujo.js';
+import { forma, imagen, geometria, EMU } from './dibujo.js';
 import { grafica } from './graficas.js';
 
 const RPR = 'rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath'.split(' ');
@@ -22,7 +22,7 @@ const ENVUELVE = new Set(['hyperlink', 'ins', 'moveTo', 'smartTag', 'sdt', 'fldS
 
 export class Docx {
   constructor(bytes) {
-    this.original = bytes; this.zip = Zip.abrir(bytes); this.pq = new Paquete(this.zip);
+    this.zip = Zip.abrir(bytes); this.original = bytes instanceof Zip ? bytes.fuente : bytes; this.pq = new Paquete(this.zip);
     this.parte = this.pq.porTipo('', 'officeDocument')[0] || this.zip.real('word/document.xml'); if (!this.parte) throw new Error('El archivo no tiene un documento de Word adentro.');
     this.carpeta = this.parte.split('/')[0]; this.doc = this.pq.xml(this.parte); this.W = this.doc.documentElement.namespaceURI; this.cuerpo = hijo(this.doc.documentElement, 'body'); if (!this.cuerpo) throw new Error('El documento de Word está dañado: no tiene contenido.');
     const uno = t => this.pq.porTipo(this.parte, t)[0];
@@ -218,7 +218,7 @@ export class Docx {
     this.grafico(x, ruta(c, 'graphic', 'graphicData'), w, h, ctx);
   }
   grafico(x, g, w, h, ctx) {
-    for (const e of hijos(g)) {
+    for (const e of Array.isArray(g) ? g : hijos(g)) {
       if (e.localName === 'pic') { const sp = hijo(e, 'spPr'), geo = at(hijo(sp, 'prstGeom'), 'prst'), b = ruta(e, 'blipFill', 'blip'); const i = imagen(this.pq.imagen(this.pq.porId(ctx.parte, at(b, 'embed'))), w, h, ruta(e, 'blipFill', 'srcRect'), geo === 'ellipse' ? '50%' : geo === 'roundRect' ? '16% / 16%' : ''); i.style.width = i.style.height = '100%'; giro(i, hijo(sp, 'xfrm')); x.append(i); }
       else if (e.localName === 'wsp') this.caja(x, e, w, h, ctx);
       else if (e.localName === 'chart') { const n = this.pq.porId(ctx.parte, at(e, 'id')); x.append(n ? grafica(this.pq.xml(n), w, h, this.tema) : document.createTextNode('Gráfica')); }
@@ -228,17 +228,17 @@ export class Docx {
   }
   grupo(x, g, w, h, ctx) {
     const t = ruta(g, 'grpSpPr', 'xfrm'), o = hijo(t, 'chOff'), c = hijo(t, 'chExt'), sx = c && num(c, 'cx') ? w / (num(c, 'cx') / EMU) : 1, sy = c && num(c, 'cy') ? h / (num(c, 'cy') / EMU) : 1;
-    for (const e of hijos(g)) { if (!/^(wsp|pic|grpSp|graphicFrame)$/.test(e.localName)) continue; const q = ruta(e, e.localName === 'grpSp' ? 'grpSpPr' : 'spPr', 'xfrm') || hijo(e, 'xfrm'), f = hijo(q, 'off'), s = hijo(q, 'ext'), W = num(s, 'cx') / EMU * sx, H = num(s, 'cy') / EMU * sy, d = E('span', 'pieza', `left:${pt((num(f, 'x') - num(o, 'x')) / EMU * sx)};top:${pt((num(f, 'y') - num(o, 'y')) / EMU * sy)};width:${pt(W)};height:${pt(H)}`); if (e.localName !== 'grpSp') giro(d, q); const fr = document.createElementNS(null, 'g'); fr.append(e.cloneNode(true)); if (e.localName === 'grpSp') this.grupo(d, e, W, H, ctx); else this.grafico(d, { firstElementChild: null, ...{} } && fr, W, H, { ...ctx, soloVer: true }); x.append(d); }
+    for (const e of hijos(g)) { if (!/^(wsp|pic|grpSp|graphicFrame)$/.test(e.localName)) continue; const q = ruta(e, e.localName === 'grpSp' ? 'grpSpPr' : 'spPr', 'xfrm') || hijo(e, 'xfrm'), f = hijo(q, 'off'), s = hijo(q, 'ext'), W = num(s, 'cx') / EMU * sx, H = num(s, 'cy') / EMU * sy, d = E('span', 'pieza', `left:${pt((num(f, 'x') - num(o, 'x')) / EMU * sx)};top:${pt((num(f, 'y') - num(o, 'y')) / EMU * sy)};width:${pt(W)};height:${pt(H)}`); if (e.localName !== 'grpSp') giro(d, q); if (e.localName === 'grpSp') this.grupo(d, e, W, H, ctx); else this.grafico(d, [e], W, H, ctx); x.append(d); }
   }
   caja(x, e, w, h, ctx) {
     const sp = hijo(e, 'spPr'), s = forma(sp, hijo(e, 'style'), w, h, this.cx(ctx.parte)); if (s) x.append(s); const t = ruta(e, 'txbx', 'txbxContent'), b = hijo(e, 'bodyPr'); giro(x, hijo(sp, 'xfrm')); if (!t) return;
-    const c = E('div', 'caja'); c.style.cssText = `padding:${pt(num(b, 'tIns', 45720) / EMU)} ${pt(num(b, 'rIns', 91440) / EMU)} ${pt(num(b, 'bIns', 45720) / EMU)} ${pt(num(b, 'lIns', 91440) / EMU)};justify-content:${{ ctr: 'center', b: 'flex-end' }[at(b, 'anchor')] || 'flex-start'};`;
-    const fr = this.tema.color(hijo(hijo(e, 'style'), 'fontRef')), i = E('div', 'caja-texto'); if (fr) i.style.color = '#' + fr.h; if (!ctx.soloVer) { i.dataset.caja = this.reg(t); i.contentEditable = 'true'; } this.bloques(i, t, ctx); c.append(i); x.append(c);
+    const R = geometria(sp, w, h).r || [0, 0, w, h], c = E('div', 'caja'); c.style.cssText = `padding:${pt(num(b, 'tIns', 45720) / EMU + Math.max(0, R[1]))} ${pt(num(b, 'rIns', 91440) / EMU + Math.max(0, w - R[2]))} ${pt(num(b, 'bIns', 45720) / EMU + Math.max(0, h - R[3]))} ${pt(num(b, 'lIns', 91440) / EMU + Math.max(0, R[0]))};justify-content:${{ ctr: 'center', b: 'flex-end' }[at(b, 'anchor')] || 'flex-start'};`;
+    const fr = this.tema.color(hijo(hijo(e, 'style'), 'fontRef')), i = E('div', 'caja-texto'); if (fr) i.style.color = '#' + fr.h; if (!ctx.soloVer) { i.dataset.caja = this.reg(t._de || t); i.contentEditable = 'true'; } this.bloques(i, t, ctx); c.append(i); x.append(c);
     if (hijo(b, 'spAutoFit')) x.style.height = 'auto', x.style.minHeight = pt(h), c.style.position = 'relative';
   }
   vml(x, e, ctx) {
     const s = todos(e, 'shape')[0] || todos(e, 'rect')[0] || todos(e, 'roundrect')[0], im = todos(e, 'imagedata')[0], st = at(s, 'style') || '', m = n => { const r = new RegExp('(?:^|;)\\s*' + n + ':\\s*([\\d.]+)(pt|in|px)?').exec(st); return r ? r[1] * ({ in: 72, px: .75 }[r[2]] || 1) : 0; }, w = m('width') || 120, h = m('height') || 40; x.className = 'objeto'; x.style.cssText = `width:${pt(w)};height:${pt(h)};`;
-    if (im) { const i = imagen(this.pq.imagen(this.pq.porId(ctx.parte, at(im, 'id'))), w, h); i.style.width = i.style.height = '100%'; x.append(i); return; } const t = todos(e, 'txbxContent')[0]; if (t) { const c = E('div', 'caja-texto'); c.dataset.caja = this.reg(t); c.contentEditable = 'true'; this.bloques(c, t, ctx); x.style.height = 'auto'; x.append(c); return; }
+    if (im) { const i = imagen(this.pq.imagen(this.pq.porId(ctx.parte, at(im, 'id'))), w, h); i.style.width = i.style.height = '100%'; x.append(i); return; } const t = todos(e, 'txbxContent')[0]; if (t) { const c = E('div', 'caja-texto'); c.dataset.caja = this.reg(t._de || t); c.contentEditable = 'true'; this.bloques(c, t, ctx); x.style.height = 'auto'; x.append(c); return; }
     if (at(s, 'fillcolor') || todos(e, 'textpath')[0]) { x.textContent = at(todos(e, 'textpath')[0], 'string') || ''; return; } x.classList.add('sin-imagen'); x.textContent = e.localName === 'object' ? 'Objeto incrustado (se conserva)' : 'Dibujo que se conserva';
   }
 
@@ -300,6 +300,11 @@ export class Docx {
 
   // ------------------------------------------------------------ insertar
   bloqueNuevo(rico, xml) { const p = rico.parrafos()[0], z = rico.zonaDe(p); if (!p) return null; const c = E('div'); const r = this.doc.createElementNS(this.W, 'w:body'); r.append(xml); this.bloques(c, r, { parte: this.zonas.find(q => q.el === z)?.parte }); const n = c.firstElementChild; const id = n.dataset.p || n.dataset.t; if (id) this.firmas.set(id, null); const vacio = !p.textContent.replaceAll(VACIO, '') && !p.querySelector('[data-x]') && !p.dataset.sect; p.after(n); if (vacio && p.nextElementSibling?.nextElementSibling) p.remove(); if (n.tagName === 'TABLE' && !n.nextElementSibling) { const q = E('div', 'p'); q.append(E('br')); n.after(q); this.pintarP(q); } this.refrescar(z); rico.tocar(z); return n; }
+  /** Quita un objeto y pone en su lugar varios bloques. xml: textos con el XML de cada uno. Regresa el primero. */
+  porBloques(rico, x, xml) {
+    const p = x.closest('.p'), z = rico.zonaDe(p.parentElement), parte = this.zonas.find(q => q.el === z)?.parte || this.parte, c = E('div'), r = this.doc.createElementNS(this.W, 'w:body'); for (const t of xml) r.append(trozo(this.doc, t, { w: this.W, wp: NS.wp, a: NS.a, pic: NS.pic, r: NS.r })); this.bloques(c, r, { parte }); const l = [...c.children]; if (!l.length) return null;
+    for (const n of l) { const id = n.dataset.p || n.dataset.t; if (id) this.firmas.set(id, null); } p.after(...l); x.remove(); if (!p.textContent.replaceAll(VACIO, '').trim() && !p.querySelector('[data-x]') && !p.dataset.sect) p.remove(); else if (!p.firstChild) p.append(E('br')); const u = l.at(-1); if (u.tagName === 'TABLE' && !u.nextElementSibling) { const q = E('div', 'p'); q.append(E('br')); u.after(q); this.pintarP(q); } this.refrescar(z); rico.tocar(z); return l[0];
+  }
   tablaNueva(rico, f, c) {
     const p = rico.parrafos()[0]; if (!p) return; const ancho = Math.round((p.parentElement.dataset.tc ? 200 : this.secciones[0].w - this.secciones[0].ml - this.secciones[0].mr) * 20 / c), B = this.est.has('TableGrid') ? '<w:tblStyle w:val="TableGrid"/>' : '', b = n => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`;
     const n = this.bloqueNuevo(rico, trozo(this.doc, `<w:tbl><w:tblPr>${B}<w:tblW w:w="${ancho * c}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('')}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${ancho}"/>`.repeat(c)}</w:tblGrid>${`<w:tr>${`<w:tc><w:tcPr><w:tcW w:w="${ancho}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr></w:p></w:tc>`.repeat(c)}</w:tr>`.repeat(f)}</w:tbl>`, { w: this.W })); if (n) rico.cursor(n.querySelector('.p')); return n;
@@ -313,10 +318,10 @@ export class Docx {
   cambiarObjeto(x, c) { const f = { ...jf(x), ...c }; for (const k of ['w', 'h']) if (f[k]) f[k] = Math.round(f[k] * 10) / 10; x.dataset.f = JSON.stringify(f); const o = this.nodos.get(x.dataset.x), z = this.zonas.find(z => z.el.contains(x)); if (!o) return; delete x.dataset.ancla; delete x.dataset.cuadro; x.replaceChildren(); this.dibujo(x, o, { parte: z?.parte || this.parte }); }
   tamanoObjeto(x, k) { this.cambiarObjeto(x, { w: +x.dataset.w0 * k, h: +x.dataset.h0 * k }); }
   /** La imagen de un objeto, si es una foto que se pueda recortar: {url, bytes(), rec, img} */
-  fotoDe(x) { const o = this.nodos.get(x.dataset.x); if (!o) return null; const e = this.conCambios(o, jf(x)), g = todos(e, 'pic')[0]; if (!g || todos(e, 'wgp').length || todos(e, 'txbxContent').length) return null; const z = this.zonas.find(z => z.el.contains(x)), n = this.pq.porId(z?.parte || this.parte, at(ruta(g, 'blipFill', 'blip'), 'embed')), r = ruta(g, 'blipFill', 'srcRect'); if (!n) return null; return { url: this.pq.imagen(n), bytes: () => this.zip.bytes(n), rec: ['l', 't', 'r', 'b'].map(k => num(r, k) / 1000), pos: !!todos(e, 'anchor').length, env: todos(e, 'anchor').length ? (todos(e, 'wrapSquare').length ? 'cuadro' : todos(e, 'wrapTopAndBottom').length ? 'solo' : at(todos(e, 'anchor')[0], 'behindDoc') === '1' ? 'detras' : 'delante') : null }; }
+  fotoDe(x) { const o = this.nodos.get(x.dataset.x); if (!o) return null; const e = this.conCambios(o, jf(x)), g = todos(e, 'pic')[0]; if (!g || todos(e, 'wgp').length || todos(e, 'txbxContent').length) return null; const z = this.zonas.find(z => z.el.contains(x)), n = this.pq.porId(z?.parte || this.parte, at(ruta(g, 'blipFill', 'blip'), 'embed')), r = ruta(g, 'blipFill', 'srcRect'); if (!n) return null; return { url: this.pq.imagen(n), bytes: () => this.zip.trae(n), rec: ['l', 't', 'r', 'b'].map(k => num(r, k) / 1000), pos: !!todos(e, 'anchor').length, env: todos(e, 'anchor').length ? (todos(e, 'wrapSquare').length ? 'cuadro' : todos(e, 'wrapTopAndBottom').length ? 'solo' : at(todos(e, 'anchor')[0], 'behindDoc') === '1' ? 'detras' : 'delante') : null }; }
   imagenDistinta(x, bytes, ext) { const z = this.zonas.find(z => z.el.contains(x)); return this.pq.agregarImagen(z?.parte || this.parte, this.carpeta, bytes, ext).id; }
   conCambios(o, f) {
-    const c = o.cloneNode(true); if (!f || !Object.keys(f).length) return c; const d = c.ownerDocument, P = (n, a = {}, t) => { const e = d.createElementNS(NS.wp, 'wp:' + n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+    const c = o.cloneNode(true), de = todos(o, 'txbxContent'); todos(c, 'txbxContent').forEach((n, i) => { n._de = de[i]._de || de[i]; }); if (!f || !Object.keys(f).length) return c; const d = c.ownerDocument, P = (n, a = {}, t) => { const e = d.createElementNS(NS.wp, 'wp:' + n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
     if (f.w) { const W = Math.round(f.w * EMU), H = Math.round(f.h * EMU), e = todos(c, 'extent')[0]; if (e) { e.setAttribute('cx', W); e.setAttribute('cy', H); } for (const x of todos(c, 'xfrm').slice(0, 1)) { const q = hijo(x, 'ext'); if (q) { q.setAttribute('cx', W); q.setAttribute('cy', H); } } }
     const bf = todos(c, 'blipFill')[0], bl = hijo(bf, 'blip'); if (f.img && bl) { bl.setAttributeNS(NS.r, 'r:embed', f.img); hijo(bl, 'extLst')?.remove(); } if (f.rec && bf) { hijo(bf, 'srcRect')?.remove(); if (f.rec.some(v => v > 0)) { const s = d.createElementNS(NS.a, 'a:srcRect'); ['l', 't', 'r', 'b'].forEach((k, i) => { if (f.rec[i] > 0) s.setAttribute(k, Math.round(f.rec[i] * 1000)); }); bl.after(s); } }
     if ('pos' in f) { const v = todos(c, 'inline')[0] || todos(c, 'anchor')[0]; if (v) { const Q = v.localName === 'inline', n = f.pos ? P('anchor', { distT: 0, distB: 0, distL: 114300, distR: 114300, simplePos: 0, relativeHeight: Q ? 251658240 + (this.sig % 9000) : at(v, 'relativeHeight') || 251658240, behindDoc: f.env === 'detras' ? 1 : 0, locked: 0, layoutInCell: 1, allowOverlap: 1 }) : P('inline', { distT: 0, distB: 0, distL: 0, distR: 0 }), de = k => hijo(v, k)?.cloneNode(true);
@@ -378,7 +383,7 @@ export class Docx {
   plantilla2() { const f = this.actual?.querySelector('[data-r]'); return hijo(this.nodos.get(f?.dataset.r), 'rPr')?.cloneNode(true) || this.plantilla({ closest: () => this.actual, previousElementSibling: null })?.cloneNode(true) || null; }
   objetoX(r, t) {
     const o = this.nodos.get(t.x); if (!o) return; const c = this.conCambios(o, t.f && JSON.parse(t.f)), dom = t.span?.querySelector(`[data-x="${t.x}"]`) || this.actual?.querySelector(`[data-x="${t.x}"]`);
-    for (const b of dom?.querySelectorAll('[data-caja]') || []) { const ox = this.nodos.get(b.dataset.caja), a = todos(o, 'txbxContent'), i = a.indexOf(ox); if (i < 0) continue; const k = ox.cloneNode(false); this.llenar(k, b, ox); const viejo = this.actual; const z = todos(c, 'txbxContent'); z[i].replaceWith(k); this.actual = viejo; /* la copia para Word viejo (Fallback) lleva el mismo texto */ if (o.localName === 'AlternateContent' && a.length === 2) todos(c, 'txbxContent')[1 - i]?.replaceWith(k.cloneNode(true)); }
+    for (const b of dom?.querySelectorAll('[data-caja]') || []) { const ox = this.nodos.get(b.dataset.caja), a = todos(o, 'txbxContent'), i = a.indexOf(ox); if (i < 0) continue; const k = ox.cloneNode(false); this.llenar(k, b, ox); const viejo = this.actual; const z = todos(c, 'txbxContent'); z[i].replaceWith(k); this.actual = viejo; /* la copia para Word viejo (Fallback) lleva el mismo texto */ const m = a.length / 2; if (o.localName === 'AlternateContent' && todos(hijo(o, 'Choice'), 'txbxContent').length === m) todos(c, 'txbxContent')[(i + m) % a.length]?.replaceWith(k.cloneNode(true)); }
     r.append(c);
   }
   tablaX(t) {
