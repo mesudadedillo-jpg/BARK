@@ -83,12 +83,12 @@ def _en_su_hilo(funcion, *a, **k):
     return caja.get("r")
 
 
-def elegir(mimes: list[str] | None = None, varios: bool = False) -> list[str]:
+def elegir(mimes: list[str] | None = None, varios: bool = False, propio: tuple[str, str] | None = None) -> list[str]:
     if RESPUESTAS_DE_PRUEBA:
         return RESPUESTAS_DE_PRUEBA.pop(0)
     if not WINDOWS:
         return []
-    grupos = [POR_MIME[m] for m in mimes or [] if m in POR_MIME] + [GRUPOS[0]] if mimes else GRUPOS
+    grupos = [propio, GRUPOS[0]] if propio else [POR_MIME[m] for m in mimes or [] if m in POR_MIME] + [GRUPOS[0]] if mimes else GRUPOS
     return _en_su_hilo(_cuadro, False, grupos, varios=varios, titulo="Abrir en Bark") or []
 
 

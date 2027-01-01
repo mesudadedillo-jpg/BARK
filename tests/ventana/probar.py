@@ -35,7 +35,7 @@ from nucleo import actualizador, spotify  # noqa: E402
 MUESTRAS = CASA / "muestras"
 shutil.copytree(RAIZ / "android/app/src/androidTest/assets/documentos", MUESTRAS)
 ELIGE: list[str] = []
-dialogos.elegir = lambda mimes=None, varios=False: list(ELIGE)
+dialogos.elegir = lambda mimes=None, varios=False, propio=None: list(ELIGE)
 dialogos.guardar_como = lambda nombre, carpeta="": str(CASA / "Documentos" / nombre)
 COPIADOS: list[str] = []
 dialogos.copiar_archivo = lambda ruta: COPIADOS.append(ruta) or True
@@ -1643,6 +1643,291 @@ def diapositiva_con_foto(e):
     import zipfile
     with zipfile.ZipFile(ruta) as z:
         assert any("TRES " in z.read(x).decode("utf-8", "replace") for x in z.namelist() if x.startswith("ppt/slides/slide"))
+
+
+class Obras(Centro):
+    """La página Archivos, manejada como cuando se le pide con la voz."""
+
+    def __init__(self, base):
+        super().__init__(base, "archivos")
+        self.v = next(reversed(self.s.ventanas.values()))
+
+    def haz(self, obra, rutas, timeout=60000, **op):
+        """Regresa los archivos que salieron (rutas) y lo que dice la pantalla."""
+        antes = {x for x in (CASA / "Documentos").rglob("*") if x.is_file()}
+        self.js("document.querySelector('.a-hecho')?.remove(); document.querySelector('#tostada').hidden = true; document.querySelector('#tostada').textContent = ''")
+        for r in rutas:
+            self.v.permitir(str(r))
+        self.v.avisar("datos", rutas=[str(r) for r in rutas], obra=obra, op=op)
+        self.espera("document.querySelector('.a-hecho') || !document.querySelector('#tostada').hidden && document.querySelector('#tostada').textContent", timeout=timeout)
+        self.p.wait_for_timeout(60)
+        dice = self.js("document.querySelector('.a-hecho')?.innerText || ''")
+        assert dice, f"{obra}: {self.tostada()}"
+        return sorted((x for x in (CASA / "Documentos").rglob("*") if x.is_file() and x not in antes), key=lambda x: (len(x.name), x.name)), dice
+
+    def falla(self, obra, rutas, **op):
+        try:
+            self.haz(obra, rutas, **op)
+        except AssertionError as error:
+            return str(error)
+        raise AssertionError(f"{obra} no avisó")
+
+
+def _copia(nombre, como=None):
+    d = CASA / "obras"
+    d.mkdir(exist_ok=True)
+    f = d / (como or nombre)
+    if not f.exists():
+        shutil.copy(MUESTRAS / nombre, f)
+    return f
+
+
+def _hace(nombre, datos):
+    d = CASA / "obras"
+    d.mkdir(exist_ok=True)
+    (d / nombre).write_bytes(datos if isinstance(datos, bytes) else datos.encode("utf-8"))
+    return d / nombre
+
+
+@prueba
+def archivos_pagina(e):
+    """A mano: elegir, ver lo que se puede, hacer una cosa, seguir con lo que salió."""
+    from PyPDF2 import PdfReader
+    a, b = _copia("tres.pdf", "Tarea uno.pdf"), _copia("ocho.pdf", "Apuntes de toda la clase de ética profesional.pdf")
+    c = Centro(e, "archivos")
+    c.espera("document.querySelectorAll('#pagina .c-pieza').length > 50")
+    c.foto("90-archivos")
+    ELIGE[:] = [str(a), str(b)]
+    c.p.get_by_role("button", name="Elegir archivos").click()
+    c.espera("document.querySelectorAll('.a-f').length === 2")
+    c.p.wait_for_timeout(500)
+    c.foto("91-elegidos")
+    c.con_zoom("91-elegidos")
+    c.p.get_by_role("button", name="Antes").click()
+    c.espera("/Apuntes/.test(document.querySelector('.a-f b').textContent)")
+    c.p.get_by_role("searchbox").fill("unir")
+    c.p.locator(".c-pieza", has_text="Unir en un PDF").click()
+    c.espera("document.querySelector('.a-hecho .a-sale')", timeout=40000)
+    c.foto("92-unido")
+    f = next((CASA / "Documentos").rglob("Apuntes* (unido).pdf"))
+    igual(len(PdfReader(str(f)).pages), 11)
+    c.p.get_by_role("button", name="Copiar el archivo").click()
+    c.espera("/Copiado/.test(document.querySelector('#tostada').textContent)")
+    assert COPIADOS[-1].endswith("(unido).pdf"), COPIADOS
+    c.p.get_by_role("button", name="Hacerles algo más").click()
+    c.espera("document.querySelectorAll('.a-f').length === 1 && !document.querySelector('.a-hecho')")
+    c.p.get_by_role("searchbox").fill("marca")
+    c.p.locator(".c-pieza", has_text="Marca de agua").click()
+    c.p.get_by_label("Texto").fill("BORRADOR")
+    c.p.wait_for_timeout(400)
+    c.foto("93-opciones")
+    c.p.get_by_role("button", name="Hacer", exact=True).click()
+    c.espera("/con marca/.test(document.querySelector('.a-hecho')?.innerText || '')", timeout=30000)
+    c.p.get_by_role("searchbox").fill("contra")
+    c.p.locator(".c-pieza", has_text="Ponerle contraseña").click()
+    c.p.get_by_label("Contraseña").fill("gato azul")
+    c.p.get_by_label("Otra vez").fill("gato rojo")
+    c.p.get_by_role("button", name="Hacer", exact=True).click()
+    c.espera("/no son iguales/.test(document.querySelector('#tostada').textContent)")
+
+
+@prueba
+def archivos_pdf(e):
+    from PyPDF2 import PdfReader
+    o = Obras(e)
+    tres, ocho, word = _copia("tres.pdf"), _copia("ocho.pdf"), _copia("base.docx")
+    pag = lambda f: len(PdfReader(str(f)).pages)
+    f, _ = o.haz("unir", [tres, word, _copia("foto.jpg")])
+    igual(len(f), 1)
+    assert pag(f[0]) >= 5, pag(f[0])
+    f, _ = o.haz("dividir", [ocho], cada=3)
+    igual([pag(x) for x in f], [3, 3, 2])
+    f, _ = o.haz("dividir", [ocho], en=2)
+    igual([pag(x) for x in f], [4, 4])
+    f, d = o.haz("dividir", [ocho], cada=1)
+    igual(len(f), 8)
+    assert f[0].parent.name != "Bark" and "su propia carpeta" in d, (f[0], d)
+    f, _ = o.haz("sacarpag", [ocho], pag="2-3, última")
+    igual(pag(f[0]), 3)
+    f, d = o.haz("borrarpag", [ocho], pag="1, 4")
+    igual(pag(f[0]), 6)
+    assert "6 páginas" in d, d
+    f, _ = o.haz("girarpag", [tres], g="90", pag="2")
+    igual([int(p.get("/Rotate") or 0) % 360 for p in PdfReader(str(f[0])).pages], [0, 90, 0])
+    f, _ = o.haz("ordenar", [tres])
+    igual(PdfReader(str(f[0])).pages[0].extract_text().strip()[:12], PdfReader(str(tres)).pages[2].extract_text().strip()[:12])
+    f, _ = o.haz("numerar", [tres], total=True)
+    assert re.search(r"2\s*de\s*3", PdfReader(str(f[0])).pages[1].extract_text()), PdfReader(str(f[0])).pages[1].extract_text()[-40:]
+    f, _ = o.haz("marca", [tres], texto="Confidencial")
+    igual(pag(f[0]), 3)
+    f, _ = o.haz("clave", [tres], clave="abc 123", otra="abc 123")
+    r = PdfReader(str(f[0]))
+    assert r.is_encrypted and not r.decrypt("mal") and r.decrypt("abc 123"), "contraseña"
+    assert "tiene contraseña" in o.falla("numerar", f)
+    g, _ = o.haz("sinclave", f, clave="abc 123")
+    assert not PdfReader(str(g[0])).is_encrypted
+    igual(pag(g[0]), 3)
+    f, d = o.haz("comprimir", [ocho], nivel="fuerte")
+    assert f and f[0].stat().st_size < ocho.stat().st_size or "ya pesa lo mínimo" in d, d
+    f, d = o.haz("sindatos", [tres, word])
+    igual(len(f), 2)
+    import docx
+    igual(docx.Document(str(f[1] if f[1].suffix == ".docx" else f[0])).core_properties.author, "")
+    f, _ = o.haz("aword", [tres])
+    assert len("\n".join(p.text for p in docx.Document(str(f[0])).paragraphs)) > 20
+    f, _ = o.haz("aimagen", [tres], ext="png", dpi="110", pag="")
+    from PIL import Image
+    igual(len(f), 3)
+    assert min(Image.open(f[0]).size) > 800, Image.open(f[0]).size
+    _f, d = o.haz("texto", [tres])
+    assert len(o.js("document.querySelector('.a-texto').value")) > 20
+    f, d = o.haz("apdf", [word, _copia("base.pptx"), _copia("base.xlsx"), _copia("leeme.md"), _copia("foto.jpg"), _copia("base.doc")], timeout=120000)
+    igual(len(f), 6)
+    assert all(pag(x) >= 1 for x in f)
+    o.js("document.querySelector('#pagina').scrollTop = 0")
+    o.foto("94-a-pdf")
+    f, d = o.haz("imagenes", [_copia("base.pptx")]) if _tiene_fotos(MUESTRAS / "base.pptx", "ppt/media/") else ([1], "")
+    assert f
+    assert "No entendí las páginas" in o.falla("sacarpag", [tres], pag="40")
+    assert o.falla("numerar", [_copia("roto.pdf")])
+
+
+def _tiene_fotos(ruta, carpeta):
+    import zipfile
+    return any(n.startswith(carpeta) for n in zipfile.ZipFile(ruta).namelist())
+
+
+@prueba
+def archivos_office_y_texto(e):
+    import csv
+    import io
+    import json
+    import docx
+    o = Obras(e)
+    lee = lambda f: f.read_text(encoding="utf-8-sig")
+    filas = lambda f: list(csv.reader(io.StringIO(lee(f))))
+    a = _hace("Alumnos A.csv", "Nombre,Grupo,Promedio\nAna,401,9.5\nLuis,402,7\nAna,401,9.5\nPepe,401,8.25\n")
+    b = _hace("Alumnos B.csv", "Nombre,Promedio,Grupo\nÉrika,10,403\n")
+    f, _ = o.haz("unirtablas", [a, b], como="filas")
+    tabla = filas(o.haz("acsv", f)[0][0])
+    igual(tabla[0][:3], ["Nombre", "Grupo", "Promedio"])
+    assert ["Érika", "403", "10"] in [r[:3] for r in tabla] and len(tabla) == 6, tabla
+    f, d = o.haz("repetidas", [a])
+    igual(len(filas(f[0])), 4)
+    f, _ = o.haz("ordentabla", [a], col="Promedio", al="z")
+    igual([r[2] for r in filas(f[0])[1:]], ["9.5", "9.5", "8.25", "7"])
+    assert "No encontré la columna" in o.falla("ordentabla", [a], col="Edad")
+    f, _ = o.haz("partirtabla", [a], col="Grupo")
+    igual(len(f), 2)
+    _f, d = o.haz("resumen", [a])
+    assert "34.25" in d and "8.56" in d, d
+    o.foto("95-resumen")
+    f, _ = o.haz("aexcel", [a])
+    igual(f[0].suffix, ".xlsx")
+    j = json.loads(lee(o.haz("ajson", f)[0][0]))
+    igual(j[0], {"Nombre": "Ana", "Grupo": 401, "Promedio": 9.5})
+    f, _ = o.haz("json", [_hace("d.json", '{"a":[1,2],"ñ":"x"}')], modo="2")
+    assert "\n  " in lee(f[0]) and "ñ" in lee(f[0])
+    w1, w2 = CASA / "obras/Contrato viejo.docx", CASA / "obras/Contrato nuevo.docx"
+    for w, t in ((w1, "treinta días"), (w2, "sesenta días")):
+        x = docx.Document()
+        x.add_heading("Contrato de renta", 1)
+        for i in range(12):
+            x.add_paragraph(f"Cláusula {i + 1}. Las partes están de acuerdo en lo que sigue.")
+        q = x.add_paragraph("El aviso se da con ")
+        q.add_run(t[:4]).bold = True
+        q.add_run(t[4:] + " de anticipación.")
+        x.save(str(w))
+    _f, d = o.haz("comparar", [w1, w2])
+    assert "1 parte distinta" in d and "renglones iguales" in d, d
+    igual(o.js("[...document.querySelectorAll('.a-dif del')].map(x => x.textContent).join('')").strip(), "treinta")
+    o.foto("96-comparar")
+    _f, d = o.haz("comparar", [w1, w1])
+    assert "lo mismo" in d
+    f, _ = o.haz("unirword", [w1, w2, _copia("base.docx")], salto=True)
+    t = "\n".join(p.text for p in docx.Document(str(f[0])).paragraphs)
+    assert "treinta días" in t and "sesenta días" in t and t.count("Contrato de renta") == 2
+    f, d = o.haz("reemplazar", [w1, w2, a], de="días", a="semanas", igual=False)
+    igual(len(f), 2)
+    assert any("treinta semanas" in "\n".join(p.text for p in docx.Document(str(x)).paragraphs) for x in f)
+    _f, d = o.haz("contar", [w1])
+    assert re.search(r"1\d\d", d), d
+    f, _ = o.haz("lineas", [_hace("lista.txt", "pera\nárbol\npera\n\nuva\n")], que="unicos")
+    igual([x for x in lee(f[0]).splitlines() if x], ["pera", "árbol", "uva"])
+    f, _ = o.haz("utf8", [_hace("raro.txt", "aÃ±o nuevo, canciÃ³n".encode())])
+    igual(lee(f[0]).strip(), "año nuevo, canción")
+    f, _ = o.haz("ahtml", [_copia("leeme.md")])
+    assert "<h1" in lee(f[0])
+    f, _ = o.haz("zip", [a, b, w1])
+    import zipfile
+    igual(len(zipfile.ZipFile(f[0]).namelist()), 3)
+    g, d = o.haz("unzip", f)
+    igual(len(g), 3)
+    _f, d = o.haz("huella", [a, _hace("igual.csv", a.read_bytes())])
+    assert "idénticos" in d, d
+
+
+@prueba
+def archivos_fotos_nombres_y_busqueda(e):
+    from PIL import Image
+    o = Obras(e)
+    foto = _copia("foto.jpg")
+    w, h = Image.open(foto).size
+    f, _ = o.haz("tamano", [foto], w="50%", h="", modo="caber")
+    igual(Image.open(f[0]).size, (round(w / 2), round(h / 2)))
+    f, _ = o.haz("tamano", [foto], w="1080", h="1350", modo="llenar")
+    igual(Image.open(f[0]).size, (1080, 1350))
+    f, _ = o.haz("girarfoto", [foto], g="90")
+    igual(Image.open(f[0]).size, (h, w))
+    f, _ = o.haz("formato", [foto], ext="webp")
+    igual(Image.open(f[0]).format, "WEBP")
+    f, _ = o.haz("ligera", [_copia("hoja_torcida.jpg")], kb=90)
+    assert f[0].stat().st_size <= 90 * 1024, f[0].stat().st_size
+    f, _ = o.haz("collage", [foto, _copia("hoja_torcida.jpg"), foto.with_name("foto.jpg")], cols=0, aire=12, fondo="#ffffff")
+    igual(len(f), 1)
+    f, _ = o.haz("letrero", [foto], texto="© Prueba", donde="abajo")
+    f, _ = o.haz("gris", [foto], f="grayscale(1)")
+    r, g, b = Image.open(f[0]).convert("RGB").getpixel((w // 2, h // 2))
+    assert abs(r - g) < 6 and abs(g - b) < 6, (r, g, b)
+    c = CASA / "viaje"
+    c.mkdir()
+    l = [c / f"IMG_{i}.jpg" for i in (11, 12, 13)]
+    for x in l:
+        shutil.copy(foto, x)
+        o.v.permitir(str(x))
+    o.v.avisar("datos", rutas=[str(x) for x in l], obra="renombrar", op={"nombre": "Viaje a la playa"}, habla=True)
+    o.espera("/Viaje a la playa 3/.test(document.querySelector('.a-previa')?.textContent || '')")
+    o.p.wait_for_timeout(300)
+    o.foto("97-renombrar")
+    assert l[0].exists(), "renombró sin preguntar"
+    o.p.get_by_role("button", name="Renombrar 3").click()
+    o.espera("/Renombrados/.test(document.querySelector('.a-hecho')?.innerText || '')")
+    igual(sorted(x.name for x in c.iterdir()), ["Viaje a la playa 1.jpg", "Viaje a la playa 2.jpg", "Viaje a la playa 3.jpg"])
+    o.p.get_by_role("button", name="Regresar los nombres de antes").click()
+    o.espera("/su nombre de antes/.test(document.querySelector('#tostada').textContent)")
+    igual(sorted(x.name for x in c.iterdir()), ["IMG_11.jpg", "IMG_12.jpg", "IMG_13.jpg"])
+    casa = CASA / "casa_busca"
+    for n in ("Descargas", "Documentos", "Escritorio"):
+        (casa / n).mkdir(parents=True)
+    shutil.copy(MUESTRAS / "base.docx", casa / "Descargas/otro.docx")
+    (casa / "Documentos/notas de la renta.txt").write_text("Pagar antes del día cinco.\nEl depósito de garantía son dos meses.", encoding="utf-8")
+    os.environ["BARK_CASA_PRUEBA"] = str(casa)
+    try:
+        _f, d = o.haz("buscar", [], q="deposito de garantia", donde="todo")
+        assert "notas de la renta.txt" in d and "dos meses" in d, d
+        o.foto("98-buscar")
+        _f, d = o.haz("buscar", [], q="zanahoria morada", donde="todo")
+        assert "notas de la renta" not in d, d
+    finally:
+        os.environ.pop("BARK_CASA_PRUEBA", None)
+    v = _asset("m_video.mp4", "Junta larga.mp4")
+    f, _ = o.haz("cortar", [v], de="0:02", a="0:05")
+    from nucleo import cinta
+    dura = cinta.Lector(str(f[0])).ms
+    print(f"CORTE {dura} ms de {cinta.Lector(str(v)).ms}", flush=True)
+    assert abs(dura - 3000) < 500, dura
+    f, _ = o.haz("cortar", [_asset("t_cancion.m4a", "Canción.m4a")], de="0:01", a="0:03")
+    assert abs(cinta.Lector(str(f[0])).ms - 2000) < 400
 
 
 if __name__ == "__main__":

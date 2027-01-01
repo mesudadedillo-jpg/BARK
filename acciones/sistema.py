@@ -144,16 +144,23 @@ def _programar_energia(argumentos: list[str], mensaje: str) -> str:
         return f"No pude completar la acción: {error}"
 
 
+def _en(s: int) -> str:
+    if s < 120:
+        return f"{s} s"
+    h, m = s // 3600, s // 60 % 60
+    return " y ".join(x for x in (f"{h} hora{'s' if h != 1 else ''}" if h else "", f"{m} minuto{'s' if m != 1 else ''}" if m else "") if x)
+
+
 def apagar_pc(segundos: int = 30) -> str:
-    segundos = max(5, min(3600, int(segundos or 30)))
+    segundos = max(5, min(86400, int(segundos or 30)))
     return _programar_energia(["shutdown", "/s", "/t", str(segundos)],
-                              f"Apagaré el equipo en {segundos} s. Di «cancela el apagado» para detenerlo.")
+                              f"Apagaré el equipo en {_en(segundos)}. Di «cancela el apagado» para detenerlo.")
 
 
 def reiniciar_pc(segundos: int = 30) -> str:
-    segundos = max(5, min(3600, int(segundos or 30)))
+    segundos = max(5, min(86400, int(segundos or 30)))
     return _programar_energia(["shutdown", "/r", "/t", str(segundos)],
-                              f"Reiniciaré el equipo en {segundos} s. Di «cancela el apagado» para detenerlo.")
+                              f"Reiniciaré el equipo en {_en(segundos)}. Di «cancela el apagado» para detenerlo.")
 
 
 def suspender_pc() -> str:

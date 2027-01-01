@@ -93,6 +93,8 @@ def _leer(t: str):
 
 
 def _foto(t: str):
+    if re.search(r" (?:a la mitad|al doble)\b|\d ?(?:%|por ?ciento|por \d)", t):  # eso es su tamaño, no su peso
+        return None
     if re.search(rf"\b(?:fondo de (?:pantalla|escritorio|bloqueo)|pdf|documento|word|presentacion|diapositivas?|{_VIDEO}|cancion|musica|a texto)\b", t):
         return None
 

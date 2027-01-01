@@ -62,7 +62,8 @@ def leer(lineas) -> dict[str, Tema]:
 class Respuestas:
     def __init__(self, base, encima=()):
         self.temas = leer(base)
-        for nombre, t in leer(encima).items():
+        propios = leer(encima)
+        for nombre, t in propios.items():
             v = self.temas.get(nombre)
             if v is None:
                 self.temas[nombre] = t
@@ -71,7 +72,7 @@ class Respuestas:
             v.dichos += t.dichos
         self.temas = {k: t for k, t in self.temas.items() if t.especial != "quitar"}
         self._exactos: dict[str, Tema] = {}
-        for t in sorted(self.temas.values(), key=lambda t: not t.nombre.startswith("mia_")):  # lo que enseñó la persona manda
+        for t in sorted(self.temas.values(), key=lambda t: (not t.nombre.startswith("mia_"), t.nombre not in propios)):  # lo que enseñó la persona manda; luego, lo de la PC
             for d in t.dichos:
                 self._exactos.setdefault(d, t)
                 self._exactos.setdefault(_sencillo(d), t)

@@ -339,17 +339,21 @@ def _audio_para_copiar(l: Lector):
     return hz, c
 
 
-def sacar_audio(origen: str, destino: str, avance: Callable[[int], bool] = lambda _: True) -> None:
-    """El sonido de un video en un .m4a. Casi todos traen AAC, y ese se copia tal cual: suena idéntico."""
+def sacar_audio(origen: str, destino: str, avance: Callable[[int], bool] = lambda _: True, desde: int = 0, hasta: int = 0) -> None:
+    """El sonido de un video en un .m4a. Casi todos traen AAC, y ese se copia tal cual: suena idéntico. desde, hasta: solo ese trozo, en ms."""
     l = Lector(origen)
     l.elige(CUALQUIERA, False)
     audio = _audio_para_copiar(l)
     if audio is None:
         raise NoSePuede("Ese video no tiene sonido.")
     e, cero = Escritor(destino, None, audio), None
+    if desde:
+        l.ir(desde)
     while True:
         _, f, cuando, m = l.lee(PRIMER_AUDIO)
-        if m:
+        if hasta and m and cuando >= hasta * 10000:
+            break
+        if m and cuando >= desde * 10000:
             cero = cuando if cero is None else cero
             m.pide(36, c_int64(cuando - cero), t=(c_int64,))
             e.pon(e.a, m)
@@ -368,8 +372,8 @@ def girar(y: np.ndarray, uv: np.ndarray, grados: int) -> tuple[np.ndarray, np.nd
     return (np.rot90(y, k), np.rot90(uv, k)) if k else (y, uv)
 
 
-def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.ndarray], None], avance: Callable[[int], bool] = lambda _: True) -> None:
-    """Hace `destino` igual a `origen` con lo que `dibuja(ms, y, uv)` ponga en cada cuadro (y: alto×ancho; uv: la mitad ×2). `avance(ms)` False = cancelar."""
+def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.ndarray], None], avance: Callable[[int], bool] = lambda _: True, desde: int = 0, hasta: int = 0) -> None:
+    """Hace `destino` igual a `origen` con lo que `dibuja(ms, y, uv)` ponga en cada cuadro (y: alto×ancho; uv: la mitad ×2). `avance(ms)` False = cancelar. desde, hasta: solo ese trozo, en ms."""
     l = Lector(origen, True)
     nat = l.nativo(PRIMER_VIDEO)
     if nat is None:
@@ -395,12 +399,15 @@ def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.
     sa, sl = (al, an) if giro in (90, 270) else (an, al)
     e = Escritor(destino, (sa, sl, (num, den), bits), audio)
     abiertas = 1 + (audio is not None)
-    pista_v, cero, dura = None, None, int(10_000_000 * den / num)
+    pista_v, cero, dura, acabadas = None, desde * 10000 or None, int(10_000_000 * den / num), set()
+    if desde:
+        l.ir(desde)
     while abiertas:
         i, f, cuando, m = l.lee()
         if f & 1:
             raise NoSePuede("Ese video está dañado y Windows no pudo leerlo completo.")
-        if f & _FINAL:
+        if (f & _FINAL or hasta and m is not None and cuando >= hasta * 10000) and i not in acabadas:
+            acabadas.add(i)
             abiertas -= 1
         if f & _CAMBIO and i == pista_v:
             ta, th = l.tipo(PRIMER_VIDEO).par(MEDIDA)
@@ -408,6 +415,8 @@ def copiar_con(origen: str, destino: str, dibuja: Callable[[int, np.ndarray, np.
             continue
         if pista_v is None:
             pista_v = next(k for k in range(16) if (n := l.nativo(k)) is not None and n.es(MAYOR, VIDEO))
+        if i in acabadas or cuando < desde * 10000:  # Windows empieza un poco antes, en el último cuadro completo
+            continue
         if cero is None:
             cero = cuando
         if i != pista_v:

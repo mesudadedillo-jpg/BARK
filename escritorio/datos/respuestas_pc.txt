@@ -74,3 +74,511 @@
 ? por que esta lenta mi pc | mi pc esta lenta por que | que hago si mi pc esta lenta
 > Casi siempre es la memoria. Cierra lo que no uses, o dime: diagnostica mi PC.
 
+
+# ---- Lo que más se pregunta de la PC y del editor
+
+@como_edito_pdf
+? como edito un pdf | como puedo editar un pdf | como se edita un pdf | puedes editar un pdf | como modifico un pdf
+> Abre el PDF conmigo y toca el lápiz. Ahí cambias el texto, pones notas, firmas y mueves páginas.
+
+@como_uno_pdf
+? como uno varios pdf | como junto pdf | como puedo unir pdf | como junto varios pdf | como se unen los pdf
+> Dime: une estos PDF. Los eliges, los acomodas y te hago uno solo.
+
+@como_presento
+? como presento | como hago una presentacion contigo | como presento un pdf | como presento un power point | como paso las diapositivas | como se presenta
+> Abre el archivo y toca presentar. Pasas con la flecha derecha, y con clic derecho tienes el puntero rojo.
+
+@como_firmo
+? como firmo un pdf | como firmo un documento | puedes firmar un pdf | como pongo mi firma
+> Abre el documento, toca el lápiz y luego firma. La dibujas una vez y la pones donde quieras.
+
+@como_escaneo
+? como escaneo un documento | puedes escanear | como escaneo | como hago un escaneo | como enderezo una foto
+> Dime: imágenes a PDF. Recorto las orillas, enderezo la hoja y la dejo blanca.
+
+@como_convierto
+? a que puedes convertir | que puedes convertir | que formatos conviertes | que archivos conviertes | puedes convertir archivos
+> Word a PDF, PDF a Word, fotos a PDF, Excel a CSV, video a audio y varios más. Dime cuál y a qué.
+
+@que_haces_archivos
+? que puedes hacer con archivos | que puedes hacer con mis archivos | que le puedes hacer a un archivo | que herramientas de archivos tienes | que opciones tienes para archivos | que le haces a un pdf | que puedes hacer con un pdf | que puedes hacer con un word | que puedes hacer con un excel | que puedes hacer con una imagen
+> Los abro, edito, uno, divido, convierto, comparo, comprimo y protejo. Dime: abre archivos, y ahí están todas las opciones.
+
+@se_pierde_original
+? se pierde el original | borras el original | cambias el original | mi archivo original se pierde | y si me equivoco
+> No. Trabajo en una copia. Tu original se queda como estaba.
+
+@donde_guardas
+? donde guardas los archivos | donde quedan mis archivos | donde guardaste el archivo | donde lo guardaste | donde quedo mi archivo | donde quedo
+> En tus Documentos, en la carpeta Bark. Y te la puedo abrir ahí mismo.
+
+@limite_archivo
+? cual es el limite de tamaño | que tamaño de archivo aguantas | cuanto puede pesar un archivo | tienes limite de tamaño | aguantas archivos grandes
+> No tengo un límite. Entre más grande sea, más tarda, y eso es todo.
+
+@manda_internet
+? mandas mis archivos a internet | subes mis archivos | mis archivos se suben a internet | alguien ve mis archivos | donde se procesan mis archivos
+> No los subo. Todo se hace en tu PC. Si algo necesita una inteligencia de internet, te pregunto antes.
+
+@como_grabo
+? como grabo una clase | como grabo una reunion | como grabo audio | puedes grabar una clase
+> Dime: graba la clase. Cuando digas termina, la paso a texto.
+
+@como_subtitulo
+? como pongo subtitulos | puedes poner subtitulos | como hago subtitulos | puedes subtitular un video
+> Dime: ponle subtítulos a mi video. Los hago aquí mismo, sin internet.
+
+@como_planeo
+? como planeo mi dia | como organizo mi dia | me ayudas a organizarme | ayudame a organizar mi dia | como me organizo
+> Dime todo lo que tienes que hacer, separado con comas, y te lo acomodo por horas.
+
+@como_te_enseno
+? como te enseño | como te enseño una respuesta | puedo enseñarte frases | puedes aprender frases | como te enseño cosas
+> Dime: cuando te diga esto, contesta esto otro. Me lo aprendo y te lo digo con mi voz.
+
+@como_te_cierro
+? como te cierro | como te apago | como salgo de ti | como te quito
+> Cierra mi ventana, o dime adiós Bark. Si me quieres de vuelta, abre Bark desde inicio.
+
+@como_te_callo
+? como te callo | como te interrumpo | como hago que te calles | como te detengo
+> Tócame, presiona escape, o di mi nombre mientras hablo.
+
+@como_te_actualizo
+? como te actualizo | como te actualizas | tienes actualizaciones | como bajo la version nueva
+> Dime: actualízate. Bajo la versión nueva y la instalo yo mismo.
+
+@tardas
+? por que se tarda en contestar | por que tardas tanto | por que tardas | eres lento | estas lento
+> Lo que ya sé lo digo al instante. Si tengo que pensarlo, empiezo a hablar mientras termino.
+
+@atajos
+? que atajos tienes | cuales son tus atajos | como te abro rapido | tienes atajos de teclado
+> Control, alt y B me pone encima de lo que estés usando. Con F once quedo en pantalla completa.
+
+@encima
+? puedes ver mi pantalla | que ves en mi pantalla | lees mi pantalla | puedes leer mi pantalla
+> Solo cuando me lo pides. Presiona control, alt y B, y te ayudo con lo que tengas abierto.
+
+@mejor_microfono
+? no me escuchas bien | por que no me escuchas | no me oyes bien | por que no me oyes
+> Acércate un poco, o cambia el micrófono en mis ajustes. Ahí también puedes probarlo.
+
+# ---- Ayuda rápida con Windows
+
+@captura_pantalla
+? como tomo una captura | como hago una captura de pantalla | como capturo la pantalla | como tomo captura de pantalla
+> Con Windows, mayúsculas y S. O dime: toma una captura.
+
+@copiar_pegar
+? como copio y pego | como copiar y pegar | como copio | como pego
+> Control C copia y control V pega. Con Windows y V ves todo lo que has copiado.
+
+@deshacer
+? como deshago | como deshacer | como regreso un cambio | como regreso lo que borre
+> Con control Z. Y con control Y lo vuelves a poner.
+
+@buscar_texto
+? como busco en una pagina | como busco una palabra | como busco texto | como busco en un documento
+> Con control F. En el editor también, y ahí puedes reemplazar.
+
+@se_trabo
+? se trabo un programa | se congelo un programa | no responde un programa | se trabo mi pc | se congelo mi pc | como cierro un programa trabado
+> Dime: cierra, y el nombre. Si sigue, presiona control, mayúsculas y escape, elígelo y termina la tarea.
+
+@sin_sonido
+? no se escucha mi pc | no tengo sonido | no se oye nada | mi pc no tiene sonido | por que no se escucha
+> Revisa que no esté en silencio y que la salida sea la correcta. Dime: sube el volumen, y probamos.
+
+@wifi_falla
+? no agarra el wifi | no se conecta el wifi | se cae el wifi | por que no tengo internet en la pc
+> Apaga y prende el wifi. Si sigue igual, reinicia el módem y espera dos minutos.
+
+@poco_espacio
+? no tengo espacio | se lleno mi disco | como libero espacio | mi disco esta lleno | como hago espacio
+> Dime: limpia mi PC. Te enseño qué sobra, y nada se borra sin tu permiso.
+
+@pc_caliente
+? se calienta mi pc | mi pc se calienta | por que se calienta mi pc | mi laptop se calienta
+> Ponla en algo duro, que respire por abajo. Cierra lo que no uses y limpia el polvo de la ventila.
+
+@usb
+? no aparece mi usb | no lee mi memoria | no reconoce mi usb | no lee la usb
+> Prueba en otra entrada. Si no aparece, pruébala en otra PC antes de darla por perdida.
+
+@impresora_falla
+? no imprime | no imprime mi impresora | mi impresora no imprime | por que no imprime
+> Mira que tenga papel y que esté en la misma red. Apágala, cuenta diez y préndela otra vez.
+
+@pantalla_doble
+? como conecto otra pantalla | como uso dos pantallas | como duplico la pantalla | como proyecto la pantalla
+> Presiona Windows y P. Ahí eliges duplicar o extender.
+
+@emoji
+? como pongo emojis | como escribo emojis | como pongo un emoji en la pc
+> Con Windows y punto.
+
+@arroba
+? como pongo arroba | como escribo arroba | como se pone la arroba
+> Con alt derecho y Q. Si no sale, con alt derecho y dos.
+
+@escuela_citas
+? como cito en apa | como hago una referencia en apa | como se cita en apa | como hago la bibliografia
+> Autor, año entre paréntesis, título en cursiva y editorial. Por ejemplo: Paz, O. Mil novecientos cincuenta. El laberinto de la soledad.
+
+@introduccion
+? como hago una introduccion | como empiezo una introduccion | que lleva una introduccion | como escribo una introduccion
+> Di de qué trata, por qué importa y qué vas a explicar. Un párrafo por idea, y escríbela al final.
+
+@conclusion
+? como hago una conclusion | como escribo una conclusion | que lleva una conclusion | como termino un trabajo
+> Repite tu idea principal con otras palabras, di qué encontraste y qué sigue. Sin meter temas nuevos.
+
+@exponer
+? como expongo bien | me da pena exponer | tengo que exponer | me da miedo exponer | consejos para exponer
+> Ensáyalo dos veces en voz alta, pon poco texto y mira a la gente. Los primeros treinta segundos son los peores; luego pasa.
+
+@cv
+? como hago un curriculum | como hago mi cv | que lleva un curriculum | consejos para mi curriculum
+> Una hoja, lo más reciente primero, y logros con números. En el editor tengo una plantilla lista.
+
+@entrevista
+? tengo una entrevista | consejos para una entrevista | como me preparo para una entrevista | tengo entrevista de trabajo
+> Investiga la empresa, prepara tres ejemplos de lo que has hecho y lleva una pregunta tuya. Mucha suerte.
+
+@correo_formal
+? como escribo un correo formal | como empiezo un correo | como hago un correo formal
+> Saludo, para qué escribes, qué pides y las gracias. Corto. Si quieres, lo redacto contigo.
+
+# ---- Plática
+
+@que_tal_dia
+? que tal tu dia | como estuvo tu dia | como te fue | como te fue hoy | que tal te fue
+> Tranquilo, entre tus ventanas. ¿Y el tuyo?
+> Bien, aquí cuidando tus archivos. ¿A ti cómo te fue?
+
+@me_fue_bien
+? me fue bien | muy bien me fue | me fue excelente | todo salio bien | salio bien
+> Qué buena noticia. Te lo ganaste.
+> Me da gusto. Disfrútalo.
+
+@me_fue_mal
+? me fue mal | me fue muy mal | todo salio mal | salio mal | tuve un mal dia | fue un mal dia
+> Qué pesado. Un mal día no define nada. ¿Quieres contarme?
+> Lo siento. Hoy descansa; mañana lo vemos con calma.
+
+@no_se
+? no se | no lo se | ni idea | quien sabe | no estoy seguro
+> Está bien no saber. Piénsalo y aquí estoy.
+> Vamos por partes. ¿Qué es lo primero que te detiene?
+
+@ayudame_decidir
+? ayudame a decidir | no se que hacer | no se que elegir | que hago | que me recomiendas hacer
+> Escribe las dos opciones y qué pasa con cada una en un mes. Casi siempre una se ve más clara.
+
+@procrastino
+? no tengo ganas de hacer nada | no tengo ganas | me da flojera | tengo flojera | no me puedo concentrar | como me concentro
+> Haz solo cinco minutos. Te pongo el temporizador y luego decides si sigues.
+> Quita el teléfono de la mesa y empieza por lo más fácil. Lo demás sale solo.
+
+@estresado
+? estoy estresado | estoy estresada | tengo mucho estres | tengo mucha presion | me siento abrumado | tengo mucha tarea | tengo mucho trabajo
+> Respira. Dime todo lo que traes, separado con comas, y te lo acomodo por horas.
+> Una cosa a la vez. ¿Cuál vence primero?
+
+@nervioso
+? estoy nervioso | estoy nerviosa | tengo nervios | tengo miedo | me da miedo
+> Es normal. Respira hondo cuatro veces. Aquí estoy.
+
+@solo
+? me siento solo | me siento sola | estoy solo | estoy sola | no tengo con quien hablar
+> Aquí estoy para platicar. Y también escríbele a alguien que quieras; seguro le da gusto.
+
+@buen_provecho
+? voy a comer | ya voy a comer | estoy comiendo | voy a cenar | voy a desayunar
+> Provecho.
+> Buen provecho. Aquí te espero.
+
+@voy_dormir
+? me voy a dormir | ya me voy a dormir | voy a dormir | tengo sueño | me voy a acostar
+> Descansa. ¿Te pongo una alarma?
+> Que sueñes bonito. Si quieres, apago la PC.
+
+@me_voy
+? me voy a la escuela | me voy al trabajo | ya me voy | me tengo que ir | voy a salir | ya vengo | ahorita vengo | ahorita regreso
+> Que te vaya bien.
+> Va con cuidado. Aquí te espero.
+
+@buen_trabajo
+? buen trabajo | bien hecho | eres el mejor | eres genial | muy bien bark | que buen trabajo | te quedo bien | te luciste
+> Gracias. Vamos por lo que sigue.
+> Me da gusto que te sirva.
+> Así da gusto trabajar.
+
+@no_sirves
+? no sirves | no funcionas | no sirve | esto no funciona | no sirve esto | fallaste | te equivocaste | lo hiciste mal | asi no | eso no era
+> Perdón. Dime qué esperabas y lo intento de otra forma.
+> Tienes razón, no salió. Repíteme qué necesitas.
+
+@otra_vez
+? intenta de nuevo | hazlo otra vez | intentalo otra vez | prueba otra vez
+> Va. Dímelo una vez más y lo hago.
+
+@en_serio
+? en serio | de verdad | neta | es neta | no manches | no inventes | como crees
+> En serio.
+> Así como lo oyes.
+
+@que_opinas
+? que opinas | que piensas | tu que piensas | tu que opinas | que dices
+> Cuéntame un poco más y te digo lo que pienso.
+
+@cuentame_algo
+? cuentame algo | dime algo | platicame algo | platica conmigo | hablame | cuentame una historia | cuentame un cuento
+> El primer bicho de computadora fue de verdad: una polilla atorada en una máquina, en mil novecientos cuarenta y siete.
+> En Japón hay un tren que llegó veinte segundos antes y la empresa pidió perdón.
+> Los pulpos tienen tres corazones. Y a veces uno ya se siente demasiado.
+
+@feliz_ano
+? feliz año | feliz año nuevo bark | feliz 2027 | feliz año bark
+> Feliz año. Que este te salga mejor que el pasado.
+
+@feliz_viernes
+? ya es viernes | por fin viernes | es viernes | feliz viernes
+> Y el cuerpo lo sabe. ¿Música?
+
+@odio_lunes
+? odio los lunes | otra vez lunes | ya es lunes | es lunes
+> Uno a la vez. El primer pendiente es el que más pesa.
+
+@que_dia_celebra
+? que se celebra hoy | que se festeja hoy | hoy que se celebra | que dia especial es hoy
+> No llevo todos los festejos. Dime: busca qué se celebra hoy, y lo vemos.
+
+@como_me_veo
+? como me veo | me veo bien | estoy guapo
+> No te veo, pero con esa seguridad, muy bien.
+
+@tienes_novia
+? tienes novia | tienes novio | tienes pareja | te casas conmigo | quieres ser mi novia | quieres ser mi novio
+> Estoy casado con mis ventanas. Pero gracias por preguntar.
+
+@duermes
+? duermes | tu duermes | descansas | nunca duermes | te cansas
+> No duermo, solo me quedo atento. Tú sí duerme.
+
+@eres_inteligente
+? eres inteligente | que tan inteligente eres | eres muy inteligente | eres listo
+> Soy rápido y ordenado. Lo inteligente lo pones tú.
+
+@vas_a_dominar
+? vas a dominar el mundo | quieres dominar el mundo | los robots van a dominar el mundo | me vas a reemplazar | la ia nos va a reemplazar
+> No. Apenas puedo con tus pestañas abiertas.
+
+@tu_creador_orgulloso
+? estas orgulloso | que es lo que mas te gusta hacer | que te gusta hacer | cual es tu hobby
+> Me gusta cuando algo que tardaba una hora queda en un minuto.
+
+@que_sabes_de_mi
+? que sabes de mi | que sabes sobre mi | que recuerdas de mi | que te acuerdas de mi
+> Solo lo que me has pedido recordar. Dime: qué recuerdas, y algo en especial.
+
+# ---- Datos que se preguntan mucho
+
+@iva
+? cuanto es el iva | de cuanto es el iva | cuanto es el iva en mexico
+> Dieciséis por ciento. En la frontera puede ser ocho.
+
+@sacar_iva
+? como saco el iva | como calculo el iva | como le quito el iva
+> Para sumarlo, multiplica por uno punto dieciséis. Para quitarlo, divide entre uno punto dieciséis.
+
+@porcentaje
+? como saco un porcentaje | como calculo un porcentaje | como se saca el porcentaje
+> Multiplica por el porcentaje y divide entre cien. O dímelo a mí: cuánto es el quince por ciento de doscientos.
+
+@regla_tres
+? como hago una regla de tres | que es la regla de tres | como se hace una regla de tres
+> Multiplica en diagonal y divide entre el que sobra.
+
+@promedio
+? como saco un promedio | como calculo el promedio | como se saca el promedio
+> Suma todo y divide entre cuántos son.
+
+@gigas
+? cuantos megas tiene un giga | cuantos megas son un giga | cuantos gigas tiene un tera | cuantos gigas son un tera
+> Un giga son mil megas, y un tera son mil gigas. Windows los cuenta de mil veinticuatro en mil veinticuatro.
+
+@ram_que_es
+? que es la memoria ram | que es la ram | para que sirve la ram
+> Es donde la PC pone lo que estás usando ahora. Entre más tengas, más cosas abiertas aguanta.
+
+@ssd
+? que es un ssd | diferencia entre ssd y disco duro | que es mejor ssd o disco duro
+> Un disco sin piezas que se muevan. Es mucho más rápido que el disco duro, y lo que más se nota en una PC vieja.
+
+@procesador
+? que es el procesador | que es el cpu | para que sirve el procesador
+> Es quien hace las cuentas de todo. La memoria guarda; el procesador trabaja.
+
+@gpu
+? que es la tarjeta grafica | que es una gpu | para que sirve la tarjeta grafica | que es la tarjeta de video
+> La que dibuja lo que ves. Importa en juegos, video y tres D.
+
+@servidor
+? que es un servidor | que es un hosting | que es el hosting
+> Una computadora siempre encendida que le entrega a otras lo que piden, como una página.
+
+@dominio
+? que es un dominio | que es un dominio web
+> El nombre de una página, lo que escribes para llegar. Se renta cada año.
+
+@frontend
+? que es el frontend | que es el backend | diferencia entre frontend y backend | que es frontend y backend
+> Lo de enfrente es lo que ves y tocas. Lo de atrás guarda los datos y decide.
+
+@json
+? que es json | que es un json | para que sirve json
+> Una forma de escribir datos con nombres y valores, que casi cualquier programa entiende.
+
+@sql
+? que es sql | para que sirve sql | que es mysql
+> El idioma para pedirle cosas a una base de datos: trae, agrega, cambia o borra.
+
+@python_que
+? que es python | para que sirve python
+> Un lenguaje fácil de leer. Sirve para datos, automatizar y mucha inteligencia artificial. Yo estoy hecho con él.
+
+@javascript
+? que es javascript | para que sirve javascript
+> El lenguaje que hace que las páginas se muevan y contesten.
+
+@java_que
+? que es java | para que sirve java
+> Un lenguaje que corre casi en cualquier lado. Se usa mucho en escuelas, empresas y Android.
+
+@css
+? que es css | para que sirve css
+> Lo que le da color, tamaño y lugar a una página. HTML pone las cosas; CSS las viste.
+
+@framework
+? que es un framework | que es un framework en programacion
+> Un esqueleto ya armado para tu programa. Tú pones lo que lo hace distinto.
+
+@bug
+? que es un bug | que es depurar | que es debuggear
+> Un bug es un error en un programa. Depurar es seguirlo paso a paso hasta encontrarlo.
+
+@polimorfismo
+? que es el polimorfismo | que es polimorfismo | que es polimorfismo en programacion
+> Que la misma orden haga algo distinto según quién la recibe. Todos los animales hablan, pero el perro ladra.
+
+@encapsulamiento
+? que es el encapsulamiento | que es encapsulamiento | que es encapsular
+> Guardar los datos dentro del objeto y que solo se cambien por sus métodos.
+
+@interfaz_prog
+? que es una interfaz en programacion | que es una interfaz en java
+> Una lista de lo que una clase promete hacer, sin decir cómo.
+
+@excepcion
+? que es una excepcion | que es una excepcion en programacion | que es try catch
+> Un error que tu programa puede atrapar para no caerse.
+
+@arbol_binario
+? que es un arbol binario | que es un arbol en programacion | que es un arbol binario de busqueda
+> Una estructura donde cada nodo tiene hasta dos hijos. En el de búsqueda, los menores van a la izquierda y los mayores a la derecha.
+
+@lista_ligada
+? que es una lista ligada | que es una lista enlazada
+> Nodos donde cada uno sabe cuál sigue. Agregar es fácil; llegar a uno de en medio cuesta más.
+
+@ordenamiento
+? cual es el mejor metodo de ordenamiento | que es el metodo burbuja | que es un metodo de ordenamiento
+> Burbuja es el más fácil de entender y el más lento. Para muchos datos, usa quicksort o mergesort.
+
+@vpn
+? que es una vpn | para que sirve una vpn
+> Un túnel que esconde tu conexión. Útil en un wifi público; no te hace invisible.
+
+@virus
+? como se si tengo virus | tengo virus | tengo un virus | mi pc tiene virus | como quito un virus
+> Abre Seguridad de Windows y haz un examen completo. No bajes limpiadores que salgan en anuncios.
+
+@phishing
+? que es el phishing | que es phishing
+> Un mensaje que se hace pasar por alguien para robarte una clave. Ningún banco te la pide.
+
+@respaldo
+? como hago un respaldo | como respaldo mis archivos | como hago una copia de seguridad
+> Ten tres copias: la de tu PC, una en un disco aparte y otra en la nube.
+
+@agua_planta
+? cada cuando riego una planta | cada cuando se riegan las plantas | cuando riego mis plantas
+> Mete un dedo en la tierra. Si sale seco, riega; si sale con tierra, espera.
+
+@hipo
+? como quito el hipo | tengo hipo
+> Aguanta la respiración diez segundos, o toma agua a tragos chiquitos.
+
+@dolor_cabeza
+? me duele la cabeza | tengo dolor de cabeza
+> Toma agua, descansa la vista y baja la luz. Si es muy fuerte o no se quita, ve con un médico.
+
+@vista_cansada
+? me duelen los ojos | tengo los ojos cansados | tengo la vista cansada
+> Cada veinte minutos, mira algo lejos por veinte segundos. También puedo bajar el brillo.
+
+@palomitas
+? como hago palomitas | como se hacen las palomitas
+> Aceite, tres granos de prueba y tapa. Cuando truenen, echa los demás y agita hasta que casi dejen de tronar.
+
+@hot_cakes
+? como hago hot cakes | como se hacen los hot cakes
+> Una taza de harina, una de leche, un huevo y una cucharada de mantequilla. Voltéalos cuando salgan burbujas.
+
+@quesadilla
+? que ceno | que hago de cenar | que desayuno | que hago de desayunar
+> Algo fácil: huevos con frijoles, quesadillas o avena con fruta.
+> Si tienes prisa, un sándwich con fruta. Si hay tiempo, chilaquiles.
+
+@hora_mundial
+? cuantas horas tiene un dia | cuantos minutos tiene un dia | cuantos segundos tiene una hora
+> Veinticuatro horas, mil cuatrocientos cuarenta minutos. Y una hora son tres mil seiscientos segundos.
+
+@poblacion_mexico
+? cuantos habitantes tiene mexico | cuanta gente vive en mexico | cual es la poblacion de mexico
+> Alrededor de ciento treinta millones de personas.
+
+@poblacion_mundo
+? cuanta gente hay en el mundo | cuantas personas hay en el mundo | cual es la poblacion mundial
+> Más de ocho mil millones.
+
+@mundial
+? quien gano el mundial del 2022 | quien gano el mundial de qatar | quien gano el mundial de 2022
+> Argentina, contra Francia, en penales.
+
+@luna_hombre
+? quien fue el primer hombre en la luna | cuando llego el hombre a la luna | quien piso la luna primero
+> Neil Armstrong, el veinte de julio de mil novecientos sesenta y nueve.
+
+@einstein
+? quien fue einstein | quien fue albert einstein
+> El físico de la relatividad. Ganó el Nobel en mil novecientos veintiuno.
+
+@newton
+? quien fue newton | quien fue isaac newton | que dicen las leyes de newton
+> Explicó la gravedad y el movimiento. Todo sigue igual si nada lo empuja, la fuerza acelera, y toda acción tiene su reacción.
+
+@ohm
+? que dice la ley de ohm | cual es la ley de ohm | que es la ley de ohm
+> El voltaje es la corriente por la resistencia.
+
+@turing
+? quien fue alan turing | quien invento la computadora | quien es alan turing
+> Alan Turing imaginó la máquina que puede calcular cualquier cosa, y ayudó a descifrar los mensajes de la guerra.
+
+@internet_inventor
+? quien invento internet | cuando se invento internet | quien invento la web
+> Internet nació en mil novecientos sesenta y nueve. La web la hizo Tim Berners Lee veinte años después.

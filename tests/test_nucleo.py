@@ -45,7 +45,7 @@ class TestNucleo(unittest.TestCase):
         self.assertTrue(_respuesta_directa("gracias"))
         self.assertEqual(
             _accion_directa("busca Python en google"),
-            ("abrir_en_navegador", {"url": "https://www.google.com/search?q=python"}),
+            ("buscar_en_sitio", {"consulta": "Python", "sitio": "Google"}),
         )
         self.assertEqual(
             _accion_directa("abre youtube"),

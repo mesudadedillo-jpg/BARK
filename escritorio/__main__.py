@@ -51,7 +51,7 @@ def pedir_al_abierto(que: str, datos: dict) -> dict | None:
 
 
 def crear():
-    from escritorio import centro, dia, editor, encima, limpieza, medios
+    from escritorio import archivos, centro, dia, editor, encima, limpieza, medios
     from escritorio.servidor import Servidor
     s = Servidor()
     editor.poner(s)
@@ -59,6 +59,7 @@ def crear():
     limpieza.poner(s)
     dia.poner(s)
     medios.poner(s)
+    archivos.poner(s)
     s.encima = encima.Encima(s)
     s.manejadores["ctl:abrir"] = lambda v, d, _: abrir(s, d)
     s.manejadores["ctl:pedir"] = lambda v, d, parte: s.manejadores[d["que"]](v, d.get("datos") or {}, parte) if d.get("que") in ("m:inicio", "m:para", "m:cancela") else {}

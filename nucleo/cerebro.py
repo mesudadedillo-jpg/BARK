@@ -747,8 +747,8 @@ def _accion_conectores(mensaje: str, texto: str):
 def _accion_directa(mensaje: str):
     """Atajos deterministas para controles comunes que un LLM pequeño confunde."""
     texto = _normalizar(mensaje).strip()
-    from conectores import dia, encima, limpieza, medios, ventanas
-    for modulo in (ventanas, dia, encima, limpieza, medios):
+    from conectores import dia, encima, limpieza, medios, pedidos, taller, ventanas
+    for modulo in (ventanas, dia, encima, limpieza, medios, taller, pedidos):
         propia = modulo.orden(mensaje.strip().rstrip(" .!"), texto.strip(" .!¿?¡"), _original)
         if propia:
             return propia

@@ -14,7 +14,7 @@ import time
 from nucleo import audio_vivo, fluir
 
 ESPERA, ESPERA_LARGA = 1.3, 9.0
-PENSANDO = ("A ver.", "Déjame pensar.", "Déjame ver.", "Mmm, a ver.", "Dame un segundo.")
+PENSANDO = ("A ver.", "Déjame pensar.", "Déjame ver.", "Dame un segundo.")
 TARDA = ("Ya casi.", "Sigo pensando.", "Un momento más.")
 MAXIMO = 420  # lo demás se lee en pantalla
 
