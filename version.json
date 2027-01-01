@@ -1,10 +1,11 @@
 {
- "version": "1.5.2",
- "fecha": "2026-12-31",
+ "version": "1.6.0",
+ "fecha": "2027-01-01",
  "novedades": [
-  "El núcleo pasa a azul en cuanto Bark empieza a hablar",
-  "Miniaturas de PowerPoint con el corte del logo",
-  "Audio y video con los botones de Bark, barras nuevas y clima con sus íconos"
+  "Bark empieza a hablar en cuanto tiene la primera frase",
+  "Ventana Archivos: unir, dividir, convertir, comparar, proteger, renombrar y más",
+  "Busca por lo que dicen tus archivos, no solo por su nombre",
+  "Cientos de órdenes y respuestas nuevas que contesta al instante"
  ],
  "archivos": {
   "Iniciar_Bark.bat": [
@@ -36,8 +37,8 @@
    72684
   ],
   "acciones/sistema.py": [
-   "7fef77f952a6ac742890d44b3d543c506ff60418de04cf82a0fd42119f0dd668",
-   18900
+   "bd0176bfa20e1ce8bac93b614bdbdb170e91cf0460771e9e666d226e4bc5d3c4",
+   19149
   ],
   "android/app/src/main/assets/clips.bin": [
    "19c3188302c8ea57173d9a877b492432691dfb0788d88b2f5141b1d31cc0e395",
@@ -460,8 +461,8 @@
    4909
   ],
   "conectores/__init__.py": [
-   "232983e161bb9605122f2a88dbad72cecbfa0beb5da94d5be0ff57709d7e8378",
-   2854
+   "3f492c4f7e72b9edd58a0045d8f2fdcf73ec5bbc472851731f9edd0bb1f48e7e",
+   2875
   ],
   "conectores/_util.py": [
    "63c81abb399b2bdfd26da3e4506ea8834f409af05956f3789a7168f5c0cad3d9",
@@ -516,12 +517,16 @@
    17835
   ],
   "conectores/medios.py": [
-   "0ad9f9e143b59e06b98b22d34eabc19f3ae9740f79cbc5207ec58709905a5023",
-   15684
+   "d45eceff64b008dd07190ae345d9a1b6da1546e3d24495a51c2dd67eb624fb2c",
+   15818
   ],
   "conectores/navegacion.py": [
    "7522fdcfa09ef2eb0c10fe899cd3e07215d8e19f3558260ea61ac3613c06e7e9",
    4319
+  ],
+  "conectores/pedidos.py": [
+   "f5597028b41c8dbb32487bc1b0de37b0d505f16e5b9eb29022b84280a8c85806",
+   34073
   ],
   "conectores/productividad.py": [
    "7b05c646eace6e0acc53c83d0aae9902bab874e45ed5207bc563705ffaca5518",
@@ -542,6 +547,10 @@
   "conectores/software.py": [
    "ce27627ef03fcbb5ee955a4e7523405324106a72467d39933fe6446ebbd56f26",
    7977
+  ],
+  "conectores/taller.py": [
+   "305ff95cc692c697838b900919268b7e2b5ebe4dd984c75e14460818aa85f808",
+   35186
   ],
   "conectores/teclado.py": [
    "8bea854ca3927b2c25d0828a37e138556d1af46f12ec238b4d549e75cab5a847",
@@ -608,28 +617,32 @@
    447
   ],
   "escritorio/__main__.py": [
-   "c7e05bc53f0791ce855accb64002f298c516d1d9db73f88ae8aa9785c991c38b",
-   4981
+   "231c7e24b3ca516ba77eca83030460771da9273440238ec464d3022f440aff13",
+   5013
   ],
   "escritorio/archivero.py": [
    "44c7b0d040e81f9c1373e6b5a32454383d6599ea17f91f9af9df225ca10bf656",
    14628
   ],
+  "escritorio/archivos.py": [
+   "afb0b0b45b2918e38b8bcd94e36e33074d416a771e802ee6e40ccd638f19d268",
+   13219
+  ],
   "escritorio/centro.py": [
-   "f3635be0c49d55aec50f893b78fa96539ee54d9641426a3d4820a7a26ef0d770",
-   11873
+   "ea7017fb1c7705d0c73c013281d7c516631a28dd976e0e24194296f4d4d31e76",
+   11920
   ],
   "escritorio/datos/clips_pc.bin": [
-   "db05eaa4f3694083281dfcd548ff246a9326675e5a8fcdc2d52518760049899e",
-   2306065
+   "53bdd0be8236f325913cd98aa23f3ffffc308156edb622b8ebd8e13bb2be6ef8",
+   9851376
   ],
   "escritorio/datos/fondo.onnx": [
    "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
    4574861
   ],
   "escritorio/datos/respuestas_pc.txt": [
-   "5140f8aab340f939155b846d13380521c89b3c40320f4e356abd436a761d093b",
-   2899
+   "4920e0536f57df5cad217564a27d2b891cec35d6e474f46578949ad21f14db3b",
+   25989
   ],
   "escritorio/datos/sonidos/amanecer.wav": [
    "99092ced658d3fd143f3d18010f39f6947746441f31c646811ccf45c308160b2",
@@ -652,8 +665,8 @@
    9570
   ],
   "escritorio/dialogos.py": [
-   "cbceea9fffa99dd8da50813ec8b786db1089bd284a0f7e1df0e1470ae8bb6964",
-   6174
+   "bb4455d2afea697ee592016b5879701d39740ffe6167237041333f0f8d0487c6",
+   6248
   ],
   "escritorio/dictado.py": [
    "fefe0dc0989cfc595ebbf1df7e597140a31302e2a0e1f21275a68dbcedbfbae4",
@@ -719,21 +732,25 @@
    "9252dd1780aefa471b994b1e38dfb9412060724b96d89ebc2376e7fc0a9b8bde",
    8782
   ],
+  "escritorio/web/centro/archivos.js": [
+   "60b1b1dbbe3b6014412958439aa99e1145ff5f5e5033c1a03211b5cbbeea0bb2",
+   18993
+  ],
   "escritorio/web/centro/bark.css": [
-   "0b3aadb090ed388e486c498649a0eca46bb6dbf8793b78c7aaab562897873e7c",
-   12259
+   "bab364c6ddbab0cf400e74523c32aa559155eb6d70886966ab4260a831c03d0e",
+   12277
   ],
   "escritorio/web/centro/bark.js": [
-   "762cccce752376373e79ac6c57b68d1f4b3171090559c64f113dfd0e7a527433",
-   14795
+   "67951ad2e84f4ce4e6ed801efacbf4b7202e74057673124c0882f8d81c887867",
+   15343
   ],
   "escritorio/web/centro/centro.css": [
-   "69db4c5c77a941226c0fb833ae3ab69dc5434475849ea9c0603e5b09125b5a18",
-   21984
+   "c2a4261edb6dfd918dc44c78bac6cc1024b11b02d15ba6ba05fa8b67072241a6",
+   24297
   ],
   "escritorio/web/centro/centro.js": [
-   "2015dda458dd2413a66e3633aea9784e11191eebe768745d27f12f554f32fadf",
-   25560
+   "2e51122068dbbfdf1d4ba7fda18734f4c309811f687ff9ff77518139dec88096",
+   26943
   ],
   "escritorio/web/centro/dia.js": [
    "1576a056ca90b3fb9e449edafbbace82a75e617358a43a8b8aa5f1072a37aeed",
@@ -744,8 +761,8 @@
    16148
   ],
   "escritorio/web/centro/index.html": [
-   "a78f9d048b383b14c3d69ca6c882ae2c2ae748ac7f5fd734bb9513d7492ba313",
-   1135
+   "4da9596cd0fd06cacbbefecb70270cd9098b24c9e508eeb33a35f3bc59e23070",
+   1181
   ],
   "escritorio/web/centro/limpieza.js": [
    "8cc8bb94eb7eae75f8dcf469e43938e0557d4a34be959dfdf4b1b5989a720b9f",
@@ -754,6 +771,10 @@
   "escritorio/web/centro/medios.js": [
    "2e1ab826d4b13db12b00f6b90d1ac02ba5ba4228e00608f5e2439022d4257ee3",
    30159
+  ],
+  "escritorio/web/centro/obras.js": [
+   "d32bcbfaa5c498da8d680dab1b8397c06fe9e2f36bd7d3f7b8c32c543e87a6bf",
+   57435
   ],
   "escritorio/web/centro/orbe.js": [
    "14b5f6275d3a979c03497853f3c3e69cfe53ad7184c6ee56a499fba5868df8fa",
@@ -900,8 +921,8 @@
    6578
   ],
   "interfaz/principal.py": [
-   "3118a6d592b946904cbf526b464536fa7c049887838be43cc71db656b5824e35",
-   26912
+   "d17c588f87db9e8223381e0e90e6e184c3daaf410bb1267e6ae224893679b402",
+   26983
   ],
   "interfaz/recursos/bark.ico": [
    "9bcb7e1976a403f313d1bcc2fe1f2ef08d9594ec31011ad89b8d764be85c5ba6",
@@ -916,8 +937,8 @@
    4521
   ],
   "interfaz/ui.py": [
-   "ce6644d34fa2f29e58719933504dfd94b4defc2ce9947b28d3cedc1d1f2cb137",
-   123823
+   "97497ba72f46c0d97212bb327c6db720d3189e1bcd0320ca466810b30bc6aa9d",
+   124371
   ],
   "main.py": [
    "73eda7565066a0a027ee44021e6ec69dd99e3d72d4c558c486aa5b0228d04919",
@@ -935,13 +956,17 @@
    "6aa982a6b212cd93b8c4a2b871d388c6f9333fa706df97ee71770ec40a8d2ff3",
    8472
   ],
+  "nucleo/al_vuelo.py": [
+   "2e91e675c2d2bb26c595d091658f61a1b8149e3bcd357fdda3a7d2e6147831f4",
+   9503
+  ],
   "nucleo/aplicar.py": [
    "f092d01c011ab5ceb7d4ea9783ed76e0b7b786aec1b53c5c5c7b05ca9521cd3f",
    6417
   ],
   "nucleo/atento.py": [
-   "535dc65c558c0542b96411bd3b11205c14de885ac11cd75e8a8bd5cb69ed46bd",
-   20429
+   "ee7aa36e54b4c40d0ac2cf00852cab6812689ed2ae150f6c608deee7e6d1300a",
+   21384
   ],
   "nucleo/audio_vivo.py": [
    "8f24b48e4e09ba80bf06c3cbe78852d7e784e3765263ae008cf7bfa7edf45a22",
@@ -952,12 +977,12 @@
    8208
   ],
   "nucleo/cerebro.py": [
-   "add2676f5a44c315c64f966e2bf40c6f16c5e8d68d29b69e68d53a40a50c8a80",
-   68352
+   "76fbcb035048764faae5bed62dcc8bdfc91766c33ffb7e33cff4b485801abbeb",
+   68931
   ],
   "nucleo/cinta.py": [
-   "37f6d4cc41a72fbdab0524c3f2e66b951c522291bc541c103f9f33e379df4f95",
-   19220
+   "9da0363b54e3c12afdc7351779babe9f503adf2bcfcd9cb499a005db50c46b82",
+   19802
   ],
   "nucleo/clips.py": [
    "453393978694ff7e5601027bb4b9248bde51e1bd7c9712131845795d1a265da0",
@@ -972,8 +997,8 @@
    17826
   ],
   "nucleo/dicho.py": [
-   "5774cc41a3731823a4442869646a8f2f8cce3842b247b1a1397d29eb5bbf11a2",
-   8201
+   "e8406a26b7ae40d42a3906e65a489d245378ce0db5d86e5aeae92a90e8458968",
+   17499
   ],
   "nucleo/enlaces.py": [
    "947d1671f5761208dd7989187ada4759bfc6c207802fc52c036a6fead3d06f2f",
@@ -984,8 +1009,12 @@
    3729
   ],
   "nucleo/escuchar.py": [
-   "12e373e8aeda898bfee263ac2e5f781866407b3a9cc7e50d4679dd8e5fbd85d8",
-   51624
+   "a5179a3a2dd344fdadf8f5c9239fed1e99246deeb26d44dfbaeec83dc5a44408",
+   52771
+  ],
+  "nucleo/fluir.py": [
+   "1d14fd4acc93d1680d429a304abeb6f4c002654dba45ab7d1a3e358bf56d3d53",
+   3057
   ],
   "nucleo/fotos.py": [
    "b455307822bdca200486cca61499480c0cb88d0107ee019ea7868c729c06a6d5",
@@ -1011,6 +1040,10 @@
    "c4b47be9036d7e139baac02177dc450628027390050f27c63de7072aea5a1c5d",
    2343
   ],
+  "nucleo/leer_todo.py": [
+   "14fd45a597430509b7bd5b6e015f5ed04e0c4b9e424c1adaab111777fe87d5ef",
+   4402
+  ],
   "nucleo/letras.py": [
    "3fa9a149548367136b59f690efb28f57429e43eff01774761939144f9fabf7e0",
    3428
@@ -1032,8 +1065,8 @@
    6454
   ],
   "nucleo/ollama_local.py": [
-   "ae0430525239feef792da92a43ac99603e9154e61c37328abeff6ff8eddc61dd",
-   8933
+   "2f17b6761bc29bacee8ad82c1f30a650028539978ef4c70ace9eac1b82639383",
+   10172
   ],
   "nucleo/pantalla.py": [
    "d600e528cda97f30f82ac2069d7270ca339bbc34794c70a69eb4935411681d64",
@@ -1044,8 +1077,8 @@
    5301
   ],
   "nucleo/proveedores.py": [
-   "84f77544ebe2deea1b278c88b778fdee4b2bede81a61d5a7742fdd4bee48eb53",
-   7030
+   "d75ded0d7e5fe9078860e59151ac1523d223f3e039d96736280e66f78c5f3027",
+   8522
   ],
   "nucleo/qr.py": [
    "78d70ff98789db98b7cbd542aa61d51ced858547cabeb783f4a04780fb7d8f90",
@@ -1076,8 +1109,8 @@
    20922
   ],
   "nucleo/respuestas.py": [
-   "4d73116381b49af7f7fae903263bb5f1fdb2bcb5b87fac99b0799fbff6f4f560",
-   6719
+   "3732276df8884ef381c3a727dc39b68278f39ebf977919c9b76a6bfdbc6e6bb5",
+   6792
   ],
   "nucleo/saber.py": [
    "cb9702d04b3825879ee7fc3624e290040a4a2ef279ad88709d6600e98c664330",
@@ -1111,13 +1144,17 @@
    "403126208f74b5f9d508e51bf271cb027fa42534d6be70e1bcf1ba458d3f9afb",
    3154
   ],
+  "nucleo/voz_guardada.py": [
+   "4b61d0fec6e414a9200f30aa8c21247d2e431e7faf86ac0bcf65a71a93519905",
+   3304
+  ],
   "nucleo/voz_local.py": [
-   "ca491fdd353b04fc83b1ec7600451c40602fba251a551a4824da96a85e237259",
-   17705
+   "fc3529016c63ee46c4edf4b1d077a515f22d27d1ff7e2805ce201f57535cfda1",
+   20215
   ],
   "nucleo/voz_supertonic.py": [
-   "7a50e8a61705c66aa4b38cf3830c70ad4f7ec2587acf277b727b36d921735535",
-   7316
+   "68584db72363d5f598b1124fbf3824c61573c4744e94df1c5a53c39c59ba15bc",
+   8031
   ],
   "requirements.txt": [
    "a3d8170f8f1e1f83569d58e56fe0a8d15337e8896d62316021d7362c9610759c",
