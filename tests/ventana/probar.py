@@ -121,7 +121,7 @@ class Editor:
         return self.js("document.querySelector('#tostada').hidden ? '' : document.querySelector('#tostada').textContent")
 
     def cierra(self):
-        self.js("window.barkPc.app.sucio = false")
+        self.js("if (window.barkPc) window.barkPc.app.sucio = false")
         self.ctx.close()
 
 
@@ -1703,7 +1703,7 @@ def archivos_pagina(e):
     c.p.wait_for_timeout(500)
     c.foto("91-elegidos")
     c.con_zoom("91-elegidos")
-    c.p.get_by_role("button", name="Antes").click()
+    c.p.get_by_role("button", name="Antes", exact=True).click()
     c.espera("/Apuntes/.test(document.querySelector('.a-f b').textContent)")
     c.p.get_by_role("searchbox").fill("unir")
     c.p.locator(".c-pieza", has_text="Unir en un PDF").click()

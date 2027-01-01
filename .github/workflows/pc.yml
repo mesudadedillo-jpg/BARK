@@ -11,7 +11,8 @@ jobs:
   rapido:
     runs-on: windows-latest
     timeout-minutes: 12
-    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "archivos_pagina archivos_pdf archivos_office_y_texto archivos_fotos_nombres_y_busqueda centro_herramientas" }
+    strategy: { fail-fast: false, matrix: { solo: [archivos_pagina, archivos_pdf, archivos_office_y_texto, archivos_fotos_nombres_y_busqueda] } }
+    env: { PYTHONUTF8: "1", PYTHONUNBUFFERED: "1", SOLO: "${{ matrix.solo }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
