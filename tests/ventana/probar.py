@@ -1645,6 +1645,53 @@ def diapositiva_con_foto(e):
         assert any("TRES " in z.read(x).decode("utf-8", "replace") for x in z.namelist() if x.startswith("ppt/slides/slide"))
 
 
+@prueba
+def pedidos_del_dia(e):
+    """Con un programa de verdad enfrente: acomodarlo, teclear en él, capturas y tema."""
+    import winreg
+    from conectores import pedidos
+    from nucleo import mirada
+    p, hwnd, sale = otro_programa("uno dos tres")
+    try:
+        mirada.al_frente(hwnd)
+        igual(mirada.ventana_de_trabajo(), hwnd)
+        igual(pedidos.acomodar_ventana("maximizar"), "Listo, en grande.")
+        time.sleep(.5)
+        ancho = mirada.rectangulo(hwnd)[2] - mirada.rectangulo(hwnd)[0]
+        print("MAXIMIZADA", mirada.rectangulo(hwnd), flush=True)
+        pedidos.acomodar_ventana("izquierda")
+        time.sleep(1.2)
+        x0, _y, x1, _z = mirada.rectangulo(hwnd)
+        print("IZQUIERDA", x0, x1, flush=True)
+        assert x0 < 20 and x1 - x0 < ancho * .75, (x0, x1, ancho)
+        mirada.al_frente(hwnd)
+        mirada.copiar("PEGADO ñ")
+        igual(pedidos.pulsar("pegar", dice="Pegado."), "Pegado.")
+        time.sleep(.5)
+        assert "PEGADO ñ" in str(mirada.leer(mirada.mirar(hwnd))), mirada.leer(mirada.mirar(hwnd))
+        igual(pedidos.pulsar("alt+f4"), "Ese atajo cierra cosas. Mejor dime qué cierro.")
+        n = len(COPIADOS)
+        igual(pedidos.captura("ventana"), "Guardé la captura y la dejé copiada.")
+        from PIL import Image
+        im = Image.open(COPIADOS[-1])
+        igual((len(COPIADOS), im.size), (n + 1, (mirada.rectangulo(hwnd)[2] - mirada.rectangulo(hwnd)[0], mirada.rectangulo(hwnd)[3] - mirada.rectangulo(hwnd)[1])))
+        k = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+        for oscuro in (True, False):
+            pedidos.tema_de_windows(oscuro)
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, k) as q:
+                igual(winreg.QueryValueEx(q, "AppsUseLightTheme")[0], 0 if oscuro else 1)
+        igual(pedidos.acomodar_ventana("minimizar"), "Listo, la escondí.")
+        time.sleep(.3)
+        assert mirada._u.IsIconic(hwnd)
+        mirada._u.ShowWindow(hwnd, 9)
+        mirada.al_frente(hwnd)
+        pedidos.cerrar_ventana()
+        p.wait(10)
+        print("SUENA", pedidos.que_suena(), flush=True)
+    finally:
+        p.kill()
+
+
 class Obras(Centro):
     """La página Archivos, manejada como cuando se le pide con la voz."""
 
@@ -1714,7 +1761,7 @@ def archivos_pagina(e):
     c.p.get_by_role("button", name="Copiar el archivo").click()
     c.espera("/Copiado/.test(document.querySelector('#tostada').textContent)")
     assert COPIADOS[-1].endswith("(unido).pdf"), COPIADOS
-    c.p.get_by_role("button", name="Hacerles algo más").click()
+    c.p.get_by_role("button", name="Hacerle algo más").click()
     c.espera("document.querySelectorAll('.a-f').length === 1 && !document.querySelector('.a-hecho')")
     c.p.get_by_role("searchbox").fill("marca")
     c.p.locator(".c-pieza", has_text="Marca de agua").click()

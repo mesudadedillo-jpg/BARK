@@ -2,6 +2,10 @@
 # un tema con el mismo nombre cambia sus respuestas; uno nuevo se agrega; «= quitar» lo elimina.
 # Cada respuesta está grabada en clips_pc.bin (python herramientas/voces_pc/grabar.py).
 
+@repite
+? repite lo que dijiste | repite eso | que fue lo que dijiste | vuelve a decirlo | dimelo otra vez | no te entendi bien
+= repetir
+
 @quien_eres
 > Soy Bark, tu asistente. Vivo en tu PC y hago casi todo sin internet.
 > Me llamo Bark. Abro tus programas, manejo tu música y tus archivos, y contesto lo que pueda.
