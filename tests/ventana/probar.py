@@ -1761,9 +1761,9 @@ def archivos_pdf(e):
     f, _ = o.haz("marca", [tres], texto="Confidencial")
     igual(pag(f[0]), 3)
     f, _ = o.haz("clave", [tres], clave="abc 123", otra="abc 123")
-    r = PdfReader(str(f[0]))
-    assert r.is_encrypted and not r.decrypt("mal") and r.decrypt("abc 123"), "contraseña"
+    assert b"/Encrypt" in f[0].read_bytes() and b"AESV" in f[0].read_bytes()
     assert "tiene contraseña" in o.falla("numerar", f)
+    o.falla("sinclave", f, clave="mal")
     g, _ = o.haz("sinclave", f, clave="abc 123")
     assert not PdfReader(str(g[0])).is_encrypted
     igual(pag(g[0]), 3)

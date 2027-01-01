@@ -2,7 +2,7 @@
 import { $, el, tostada, mensaje, cajon, cerrarCajon, esperar, peso } from './js/ui.js';
 import { pedirA, mandar, decir } from './js/puente.js';
 import { boton, ico, icono } from './centro.js';
-import { OBRAS, GRUPOS, sirve, extDe, tipoDe } from './obras.js';
+import { OBRAS, GRUPOS, prepara, sirve, extDe, tipoDe } from './obras.js';
 const P = $('pagina'), a = (q, d, parte) => pedirA('a:' + q, d, parte), plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const DIBUJO = { pdf: 'portada', word: 'documento', excel: 'tabla', csv: 'tabla', ppt: 'presentar', imagen: 'imagen', json: 'campo', texto: 'texto', zip: 'carpeta', audio: 'musica', video: 'audiovideo', otro: 'documento' };
 let elegidos = [], hechos = null, vivo = false, pinta = () => {}, hablar = false;
@@ -32,7 +32,7 @@ export async function haz(o, ya = null, directo = false) {
   if (o.renombra) { if (l.some(f => f.copia)) return tostada('Esos los arrastraste y aquí solo tengo una copia. Para renombrarlos, tráelos con «Elegir archivos».', 9000, null, true); try { const r = await esperar('Renombrando…', () => a('renombra', { rutas: l.map(f => f.ruta), ...q })); elegidos = r.lista; hechos = { t: 'Renombrados', l: r.lista, deshaz: true }; pinta(); } catch (e) { di(e); } return; }
   try {
     hechos = await esperar(o.t + '…', async d => {
-      const dice = t => { if (corta) throw Object.assign(new Error('cancelado'), { tipo: 'cancelado' }); d(t); }, r = await o.hace(l, q, dice); if (!Array.isArray(r)) return { t: o.t, ...r, o };
+      const dice = t => { if (corta) throw Object.assign(new Error('cancelado'), { tipo: 'cancelado' }); d(t); }; await prepara(); const r = await o.hace(l, q, dice); if (!Array.isArray(r)) return { t: o.t, ...r, o };
       const sale = r.filter(x => x && !x.nada), nada = r.filter(x => x?.nada).map(x => x.nada), L = []; let caja = null; const nuevos = sale.filter(x => !x.hecho); if (nuevos.length > 6) caja = (await a('caja', { nombre: l[0].nombre.replace(/\.[^.]+$/, '') + ' - ' + o.t.toLowerCase() })).ruta;
       for (const [i, x] of sale.entries()) { if (x.hecho) { L.push(x); continue; } if (sale.length > 1) dice(`Guardando ${i + 1} de ${sale.length}`); const g = await a('guarda', { id: await mandar(x.b), nombre: x.n, caja }); x.b = null; L.push({ ...g, dice: x.dice }); }
       return { t: L.length ? 'Listo' : 'No hizo falta', l: L, nada, caja, o };

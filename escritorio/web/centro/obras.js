@@ -10,6 +10,8 @@ import { Xlsx, Csv } from './js/xlsx.js';
 import { abrirImagen, imagenLista, aBlob, lienzo } from './js/imagenes.js';
 const ENC = new TextEncoder(), util = t => ENC.encode(t), falla = t => { throw new Error(t); }, sin = n => n.replace(/\.[^.]+$/, ''), n_ = (n, uno, varios) => `${n.toLocaleString('es-MX')} ${n === 1 ? uno : varios}`;
 const guion = src => new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); document.head.append(el('script', { src, on: { load: ok, error: no } })); });
+/** Lo que abre y cierra los Office y los ZIP. */
+export const prepara = () => guion('lib/fflate.js');
 const mod = { pdf: () => import('./js/v_pdf.js'), docx: () => import('./js/docx.js'), hoja: () => import('./js/v_hoja.js'), dia: () => import('./js/v_dia.js'), pptx: () => import('./js/pptx.js'), viejos: () => import('./js/antiguos.js'), imprimir: () => import('./js/imprimir.js'), paginar: () => import('./js/paginar.js'), ocr: () => import('./js/ocr.js'), escaner: () => import('./js/escaner.js') };
 
 // ------------------------------------------------------------ qué es cada archivo
