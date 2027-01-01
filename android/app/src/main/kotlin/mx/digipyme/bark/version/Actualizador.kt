@@ -110,14 +110,19 @@ object Actualizador {
             val b = ByteArray(64 * 1024); var tengo = f.length()
             for (x in p.pedidos) {
                 val salta = (tengo - hecho).coerceIn(0, x.largo); hecho += x.largo; if (salta == x.largo) continue
-                var i = x.nuevo + salta; val fin = x.nuevo + x.largo; var intentos = 0
+                var i = x.nuevo + salta; val fin = x.nuevo + x.largo; var intentos = 0; var negadas = 0
                 while (i < fin) {
                     if (cancelado) throw InterruptedException()
                     try {
                         val c = abrir(url, i, fin - 1)
                         try {
                             val r = c.responseCode
-                            if (r == 403 || r == 404 || r == 410) { if (url == fija) throw Falla("Esa versión ya no está en el sitio. Busca otra vez."); url = fija; continue } // la dirección prestada ya venció
+                            if (r == 403 || r == 404 || r == 410 || r == 429) {
+                                if (url != fija) { url = fija; continue } // la dirección prestada ya venció
+                                // Recién publicada, GitHub puede tardar en tener el archivo, o todavía lo están subiendo: se insiste un poco antes de rendirse.
+                                if (++negadas > 3) throw Falla(if (r == 404 || r == 410) "La ${n.nombre} todavía no está completa en GitHub. Espera unos minutos y toca «Actualizar»." else "GitHub no me dejó bajarla en este momento. Espera unos minutos y toca «Actualizar».")
+                                Thread.sleep(2000L * negadas); continue
+                            }
                             if (r != 206 && !(r == 200 && i == 0L && fin == n.peso)) throw IOException("respondió $r")
                             url = c.url.toString()
                             c.inputStream.use { e -> while (i < fin) { if (cancelado) throw InterruptedException(); val k = e.read(b, 0, minOf(b.size.toLong(), fin - i).toInt()); if (k < 0) break; o.write(b, 0, k); i += k; tengo += k; intentos = 0; val a = (tengo * 100 / p.baja).toInt(); if (a != avance) cambio(a = a) } }

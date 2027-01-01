@@ -6,6 +6,8 @@ di() { echo "VERSION: $*"; }; falla() { di "MAL: $*"; mal=1; }
 B=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
 arma() { mkdir -p "$W/$1/releases/latest/download" "$W/$1/releases/download/v0.15.0"; python3 herramientas/publicar.py "$2" "$W/$1/x" 16 0.15.0; mv "$W/$1/x/bark.json" "$W/$1/releases/latest/download/"; mv "$W/$1/x/Bark-0.15.0.apk" "$W/$1/releases/download/v0.15.0/"; }
 rm -rf $W; arma bueno "$2"; mkdir -p $W/nada
+# A medias: ya está el aviso, pero el archivo todavía no, como cuando se publica antes de acabar de subir.
+arma medias "$2"; mv "$W/medias/releases/download/v0.15.0/Bark-0.15.0.apk" /tmp/tarde.apk
 # Dañado: el aviso es el bueno, pero el archivo llega con otra cosa adentro.
 arma danado "$2"; python3 -c "
 f=open('$W/danado/releases/download/v0.15.0/Bark-0.15.0.apk','r+b'); f.seek(0,2); n=f.tell(); f.seek(0); b=bytearray(f.read(4096)); f.seek(0); f.write(bytes(x^255 for x in b)); f.seek(n-70000); b=f.read(70000); f.seek(n-70000); f.write(bytes(x^255 for x in b))"
@@ -57,6 +59,7 @@ sitio nada; abre; espera "Es la más nueva" 25 || falla "sin versión publicada 
 sitio bueno; abre; espera "Dar permiso" 40 || falla "no pidió permiso"; sleep 1; foto 2_permiso
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 
+sitio medias; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la que está a medias"; actualiza; espera "todavía no está completa" 60 || falla "no dijo que faltaba el archivo"; foto 2b_a_medias; [ "$(codigo)" = 15 ] || falla "instaló la que está a medias"
 sitio danado; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la dañada"; actualiza; espera "dañado" 60 || falla "no dijo que llegó dañada"; foto 3_danada; [ "$(codigo)" = 15 ] || falla "instaló la dañada"
 sitio otro; abre; espera 'text="Actualizar"' 60 || falla "no ofreció la de otra firma"; actualiza; sleep 2
 for _ in $(seq 20); do ve; grep -q "no aceptó\|no pudo instalarla\|No se instaló\|bloqueó" /tmp/v.xml && break; toca "Update|Actualizar app" >/dev/null; sleep 1; done; foto 4_otra_firma; grep -q "no aceptó\|no pudo instalarla\|bloqueó" /tmp/v.xml || falla "no explicó la de otra firma"; [ "$(codigo)" = 15 ] || falla "instaló la de otra firma"
